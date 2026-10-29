@@ -4,10 +4,16 @@ status: active
 currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
 blockers: []
-reviewedAt: 2026-10-28
+reviewedAt: 2026-10-29
 ---
 
 # Handoff: Dinodeck
+
+## 2026-10-29: söta ungar live, batch 5 pausad på grenen `batch-5`
+
+- **Live (`5bf44f2`):** de 12 kläckta ungarna i söt stil (`babySrc` i `src/cute.ts`, källor `img-src/cute/baby/`, brief `img-src/cute/BRIEF-baby.md`).
+- **Grenen `batch-5`, ej mergad:** 20 nya djur (research `docs/research/batch-5a.md`, `batch-5b.md`), data, vrål, läten, namn, alla 20 målningar, 8 av 20 söta bilder. Tidslinjens skaltak 120 (`MAX_PX_PER_MYA`). Söta vrål väntar på ElevenLabs 2026-11-06: `CUTE_ROAR_LATER` spelar filmvrålet så länge.
+- **Pausad av Patrik:** en annan agent har förtur på Codex. Starta inte förrän han säger till. Då: `bash img-src/run-art6b.sh` (gör bara saknade söta bilder och alla 20 målarbilder), sedan `tools/convert-art.py` och `tools/make-outlines.py`, tester, merge och push.
 
 ## 2026-10-28: söt stil, och tio nya djur på en gren
 
