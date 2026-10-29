@@ -7,13 +7,11 @@ import type { Dino } from './dinos.ts';
 const ids = (level: string): string[] => DINOS.filter((d) => d.colour === level).map((d) => d.id).sort();
 
 test('colour evidence follows docs/research/dinosaur-colour.md section 6', () => {
-  assert.deepEqual(ids('known'), ['archaeopteryx', 'borealopelta', 'microraptor', 'psittacosaurus']);
+  assert.deepEqual(ids('known'), ['archaeopteryx', 'borealopelta', 'caudipteryx', 'microraptor', 'psittacosaurus', 'yi-qi']);
   assert.deepEqual(ids('relatives'), [
-    'ankylosaurus', 'anurognathus', 'apatosaurus', 'compsognathus', 'deinonychus', 'ichthyosaurus', 'liopleurodon', 'mosasaurus', 'oviraptor',
-    'plesiosaurus', 'protoceratops', 'pteranodon', 'quetzalcoatlus', 'shonisaurus', 'styracosaurus', 'therizinosaurus', 'triceratops',
-    'velociraptor',
+    'ankylosaurus', 'anurognathus', 'apatosaurus', 'archelon', 'cartorhynchus', 'compsognathus', 'deinonychus', 'einiosaurus', 'epidexipteryx', 'ichthyosaurus', 'kosmoceratops', 'kunpengopterus', 'liopleurodon', 'mosasaurus', 'nyctosaurus', 'oviraptor', 'pachyrhinosaurus', 'plesiosaurus', 'protoceratops', 'pteranodon', 'pterodaustro', 'quetzalcoatlus', 'scelidosaurus', 'shonisaurus', 'styracosaurus', 'therizinosaurus', 'triceratops', 'velociraptor',
   ]);
-  assert.equal(ids('guess').length, 28);
+  assert.equal(ids('guess').length, 36);
   assert.deepEqual(DINOS.filter((d) => d.colourDisputed).map((d) => d.id).sort(), ['archaeopteryx', 'diplodocus', 'ichthyosaurus']);
 });
 

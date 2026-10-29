@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
-import { BOUNDS, layoutTimelineCompact, midMya, xOf } from './timeline.ts';
+import { BOUNDS, MAX_PX_PER_MYA, layoutTimelineCompact, midMya, xOf } from './timeline.ts';
 
 test('every animal sits inside the period its card names', () => {
   for (const d of DINOS) {
@@ -25,10 +25,10 @@ test('compact timeline fits phone and tablet rows without overlap or crossing th
     let placed: ReturnType<typeof layoutTimelineCompact> | null = null;
     let chosenScale = px;
     let lastError = '';
-    for (let scale = px; scale <= 70; scale += 2) {
+    for (let scale = px; scale <= MAX_PX_PER_MYA; scale += 2) {
       try { placed = layoutTimelineCompact(DINOS, scale, width, lanes); chosenScale = scale; break; } catch (error) { lastError = String(error); }
     }
-    assert.ok(placed, `no layout with ${lanes} rows from ${px} to 70 px: ${lastError}`);
+    assert.ok(placed, `no layout with ${lanes} rows from ${px} to ${MAX_PX_PER_MYA} px: ${lastError}`);
     assert.equal(placed.items.length, DINOS.length);
     const placedIds = new Set(placed.items.map((item) => item.id));
     for (const d of DINOS) assert.ok(placedIds.has(d.id), `missing ${d.id}`);
