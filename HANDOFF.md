@@ -4,10 +4,16 @@ status: active
 currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
 blockers: []
-reviewedAt: 2026-11-25
+reviewedAt: 2026-12-02
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-02: funktionspass (agent, worktree `_wt/dinodeck-1202a`, gren `feat/2026-12-02`, klart)
+
+- **Ingen produktkod ändrad.** De tolv förslagen för Dinodeck i `elwyn-dash/docs/proposals.json` saknar alla svar (`verdict` tomt), och inget av dem finns i koden (sökt i `src/`: ingen `storage.persist`, ingen frågetyp `listen` eller `dig`, inget Trumf, ingen speltimer, inga stavelser). Inget byggt utan ja.
+- **Backloggen:** varje öppen punkt kräver Patrik, riktig enhet, lyssning, nya Codex-bilder eller källsatt research (P2 alla sex, P3 cacheregeln, Appbutiker, ungar till 24 djur, ungarnas målarbilder). Mindre bilder för scenens fält är avskrivet två gånger 2026-11-25 (BACKLOG P3) och rördes inte.
+- **Verifierat:** `npm test` 76/76 och `npm run build` gröna på `31b824d`.
 
 ## 2026-11-25: inställningar och språk (agent, worktree `_wt/dinodeck-1125t`, gren `prefs/2026-11-25`, klart)
 
