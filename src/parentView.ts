@@ -1,4 +1,4 @@
-import type { State } from './state.ts';
+import { isBackup, type State } from './state.ts';
 import { buildTime, t } from './text.ts';
 
 export interface ParentContext {
@@ -15,6 +15,12 @@ export interface ParentContext {
   toggleMute(): void;
   toggleCute(): void;
   toggleLang(): void;
+  /** The whole saved state as text, for the save file. */
+  backup(): string;
+  /** How many won cards a save file holds, for the question before it replaces the collection. */
+  wonIn(raw: string): number;
+  /** Replaces the collection with a save file's (already checked with isBackup). */
+  restore(raw: string): void;
   reset(): void;
 }
 
@@ -91,6 +97,10 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       <button type="button" class="row" data-act="cute" role="switch" aria-checked="${state.cute}">${t(l, 'cute')} <span class="switch" aria-hidden="true"></span></button>
       <button type="button" class="row" data-act="lang">${t(l, 'language')} <b>${t(l, 'thisLang')}</b></button>
       ${printPickHtml(ctx)}
+      <button type="button" class="row" data-act="save">${t(l, 'saveFile')}</button>
+      <button type="button" class="row" data-act="load">${t(l, 'loadFile')}</button>
+      <input type="file" accept="application/json,.json" hidden>
+      ${matchMedia('(display-mode: standalone)').matches ? '' : `<p class="source">${t(l, 'homeScreen')}</p>`}
       <a class="big" href="#/">${t(l, 'done')}</a>
       <button type="button" class="row danger" data-act="reset">${t(l, 'reset')}</button>
       <p class="hint" role="status">${note}</p>
@@ -100,6 +110,23 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
 
   let armed = false;
   let resetTimer = 0;
+  const hint = view.querySelector<HTMLElement>('.hint')!;
+  const file = view.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const load = view.querySelector<HTMLButtonElement>('[data-act="load"]')!;
+  // A save file read and checked, waiting for the second tap: it replaces everything on this device.
+  let pending = '';
+  let loadTimer = 0;
+  const disarm = (): void => { pending = ''; load.textContent = t(l, 'loadFile'); load.classList.remove('confirm'); };
+  file.addEventListener('change', async () => {
+    const raw = await file.files?.[0]?.text().catch(() => '') ?? '';
+    file.value = ''; // the same file can be picked again
+    if (!isBackup(raw)) { hint.textContent = t(l, 'loadBad'); return; }
+    pending = raw;
+    hint.textContent = `${t(l, 'fileCards')}: ${ctx.wonIn(raw)}`;
+    load.textContent = t(l, 'loadSure');
+    load.classList.add('confirm');
+    loadTimer = window.setTimeout(() => { disarm(); hint.textContent = ''; }, 8000);
+  });
   const boxes = [...view.querySelectorAll<HTMLInputElement>('.pick-list input')];
   const go = view.querySelector<HTMLButtonElement>('[data-act="print"]')!;
   const count = (): void => {
@@ -122,6 +149,21 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     // No redraw: the list stays open with the same ticks, to print again or pick others.
     if (act === 'print') {
       ctx.print(boxes.filter((b) => b.checked).map((b) => b.value));
+      return;
+    }
+    if (act === 'save') {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ctx.backup()], { type: 'application/json' }));
+      a.download = `dinodeck-${new Date().toLocaleDateString('sv-SE')}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      return;
+    }
+    if (act === 'load') {
+      if (!pending) { file.click(); return; }
+      clearTimeout(loadTimer);
+      ctx.restore(pending);
+      renderParent(view, ctx, t(state.lang, 'loadDone'));
       return;
     }
     if (act === 'reset' && !armed) {

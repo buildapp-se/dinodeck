@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { advance, deckOrder, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, resetCollection, saveState, type State, toggleFavorite, wonThisWeek } from './state.ts';
+import { advance, deckOrder, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, resetCollection, saveState, type State, toggleFavorite, wonThisWeek } from './state.ts';
 
 const ids = DINOS.map((d) => d.id);
 
@@ -162,6 +162,15 @@ test('markSeen records a won card once, and parseState keeps only known ids in s
   const s = parseState(JSON.stringify({ won: ['spinosaurus'], seen: ['spinosaurus', 'dragon', 7] }), ids, 'sv');
   assert.deepEqual(s.won, ['spinosaurus']);
   assert.deepEqual(s.seen, ['spinosaurus']);
+});
+
+test('isBackup takes the app\'s own save file and refuses anything parseState would read as empty', () => {
+  const saved = JSON.stringify({ ...parseState(null, ['a', 'b'], 'sv'), won: ['a'], favorites: ['b'] });
+  assert.equal(isBackup(saved), true);
+  assert.deepEqual(parseState(saved, ['a', 'b'], 'en').won, ['a']); // and it reads back through parseState
+  for (const bad of ['', 'not json', saved.slice(0, 40), 'null', '[]', '{}', '{"v":2,"won":[]}', '{"v":1}', '{"v":1,"won":"a"}']) {
+    assert.equal(isBackup(bad), false, bad);
+  }
 });
 
 test('toggleFavorite adds then removes', () => {

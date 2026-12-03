@@ -15,7 +15,7 @@ import { attachHold, renderParent } from './parentView.ts';
 import { renderScene } from './sceneView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
-import { KEY, advance, deckOrder, loadState, markSeen, resetCollection, saveState, wonThisWeek, toggleFavorite } from './state.ts';
+import { KEY, advance, deckOrder, loadState, markSeen, parseState, resetCollection, saveState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupNote, num, t, weight, when } from './text.ts';
 
@@ -473,6 +473,8 @@ function renderChallenge(id: string, level?: Level): void {
     onWin(d) {
       if (!repeat && !state.won.includes(d.id)) { state.won = [...state.won, d.id]; state.wonOn = { ...state.wonOn, [d.id]: today() }; }
       saveState(state);
+      // Ask the browser not to clear the collection when it tidies up (Safari drops a whole site at a time). No prompt in Safari and Chrome.
+      void navigator.storage?.persist?.().catch(() => {});
       queue = [d.id, ...freshQueue().filter((x) => x !== d.id)]; // the new card on top, and the next to win dealt in
       renderNav();
     },
@@ -548,6 +550,9 @@ function render(): void {
       toggleCute: saved(() => { state.cute = !state.cute; }),
       toggleLang: saved(() => { state.lang = state.lang === 'sv' ? 'en' : 'sv'; }),
       reset: saved(() => { Object.assign(state, resetCollection(state)); }),
+      backup: () => JSON.stringify(state),
+      wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
+      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); })(),
     });
   } else if (dino && isOpen(dino)) renderDetail(dino);
   else if (dino) renderChallenge(dino.id);

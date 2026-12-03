@@ -519,6 +519,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 [aria-checked='true'] .switch::after { translate: 24px 0; }
 .row.danger { justify-content: center; margin-top: 32px; background: transparent; color: var(--heart); text-align: center; box-shadow: inset 0 0 0 2px var(--heart); }
 .row.danger.confirm { background: var(--heart); color: #fff; }
+.row.confirm { box-shadow: inset 0 0 0 2px var(--heart); }
 .parent .big { min-height: 56px; font-size: 1.25rem; }
 .print-pick summary { list-style: none; }
 .print-pick summary::-webkit-details-marker { display: none; }

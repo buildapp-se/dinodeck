@@ -99,6 +99,16 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
   };
 }
 
+/** Is this text a save file from parent mode? A broken or foreign file must be refused: parseState would read it as an empty collection. */
+export function isBackup(raw: string): boolean {
+  try {
+    const d: unknown = JSON.parse(raw);
+    return typeof d === 'object' && d !== null && (d as { v?: unknown }).v === 1 && Array.isArray((d as { won?: unknown }).won);
+  } catch {
+    return false;
+  }
+}
+
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style) stay. */
 export function resetCollection(state: State): State {
   return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {} };
