@@ -4,10 +4,19 @@ status: active
 currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
 blockers: []
-reviewedAt: 2026-12-02
+reviewedAt: 2026-12-03
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-03: de fem godkända förslagen (agent, worktree `_wt/dinodeck-1203c`, gren `ja/2026-12-03`, klart)
+
+- **Byggt**, en commit per förslag, detaljer och bevis i BACKLOG under "Godkända förslag 2026-12-02": `tools/check-facts.py` (`bee1762`), beständig lagring och sparfil (`1f036f9`), speltid (`bab9862`), Samling med sök och filter (`92b535e`), frågetypen gräv (`3f8438a`). CONTEXT uppdaterad: Sparande, Samling, Utmaningar (fyra typer), Föräldraläge.
+- **Nytt i sparat läge:** `timer` (0, 10, 20, 30) och `sleptOn` (lokalt datum). Nollställning behåller båda. Integritetssidan nämner vald speltid.
+- **Agentens val:** gräv delar nivå 3 till 5 lika med silhuett och räkning; stenen räknas på ett rutnät 8×6 i stället för pixlar (ett mycket snabbt drag räknar bara ändpunkterna, markerat `ponytail:`); filterknapparna tar ett val per sort; speltidens räknare ligger i minnet.
+- **Patrik:** läs de 11 flaggorna från `check-facts.py` (BACKLOG); prova på telefon: gräv med finger, sparfilen i Safari, speltiden.
+- **Verifierat:** `npm test` 84/84, `npm run build`, fyra Playwright-skript mot `vite preview` i `%TEMP%\aifabriken-lanes\ja-dinodeck\` (`save.mjs`, `timer.mjs`, `collection.mjs`, `dig.mjs`), `uv run tools/check-facts.py --selftest` och en full körning mot PBDB.
+- **Fälla:** en knapp som göms tappar fokus direkt, så flytta fokus innan `hidden` sätts (`stone` i `src/challengeView.ts`). `.options` har `display: grid`, så `hidden` kräver en egen CSS-regel.
 
 ## 2026-12-02: funktionspass (agent, worktree `_wt/dinodeck-1202a`, gren `feat/2026-12-02`, klart)
 
