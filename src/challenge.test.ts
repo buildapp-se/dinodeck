@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { LEVELS, makeQuestion, shuffle, type Option, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, digAt, dugOut, makeQuestion, shuffle, type Option, type Rand } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 
@@ -81,7 +81,7 @@ test('every question has three distinct options and a correct answer', () => {
       }
     }
   }
-  assert.deepEqual([...kinds].sort(), ['big:fact', 'big:math', 'big:silhouette', 'mid:math', 'mid:silhouette', 'small:count', 'small:silhouette']);
+  assert.deepEqual([...kinds].sort(), ['big:fact', 'big:math', 'big:silhouette', 'mid:math', 'mid:silhouette', 'small:count', 'small:dig', 'small:silhouette']);
 });
 
 test('no silhouette questions until three pictures exist', () => {
@@ -476,4 +476,40 @@ test('longest fact questions: 20 failed attempts give up and reroll type', () =>
   // Mutant <= 20 or tries-- allows a 21st attempt which succeeds and returns 'longest'.
   assert.equal(q.kind, 'fact');
   assert.equal(q.prompt.sv, 'Vad åt D1?');
+});
+
+test('dig questions: only for the youngest, a third of theirs, the hidden animal is the right answer among open cards', () => {
+  let digs = 0;
+  for (let seed = 1; seed <= 600; seed++) {
+    for (const level of LEVELS) {
+      const q = makeQuestion(level, seeded(seed), DINOS[0]!, DINOS, withImage);
+      if (q.kind !== 'dig') continue;
+      assert.equal(level, 'small', `seed ${seed}`);
+      digs++;
+      assert.ok(q.show && 'dig' in q.show && key(q.options[q.answer]!) === q.show.dig, `seed ${seed}`);
+      assert.ok(q.options.every((o) => withImage.includes(key(o))), `seed ${seed}: a locked animal shown`);
+      assert.equal(q.say, 'who');
+    }
+  }
+  assert.ok(digs > 150 && digs < 250, String(digs));
+  // Without three pictures there is nothing to choose between: no dig.
+  for (let seed = 1; seed <= 100; seed++) assert.notEqual(makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, withImage.slice(0, 2)).kind, 'dig');
+});
+
+test('digging: one touch is not enough, a touch outside does nothing, scraping most of the stone digs the animal out', () => {
+  const cleared = new Set<number>();
+  digAt(cleared, 0.5, 0.5);
+  assert.equal(cleared.size, 4);
+  assert.equal(dugOut(cleared), false);
+  digAt(cleared, 3, 3);
+  digAt(cleared, -1, 0.5);
+  assert.equal(cleared.size, 4);
+  // Row by row from the top: done after 60 % of the cells, not before.
+  const sizes: number[] = [];
+  for (let row = 0; row < DIG_ROWS && !dugOut(cleared); row++) {
+    for (let col = 0; col < DIG_COLS && !dugOut(cleared); col++) { digAt(cleared, (col + 0.5) / DIG_COLS, (row + 0.5) / DIG_ROWS); sizes.push(cleared.size); }
+  }
+  assert.ok(dugOut(cleared));
+  assert.ok(cleared.size >= 0.6 * DIG_COLS * DIG_ROWS && sizes.at(-2)! < 0.6 * DIG_COLS * DIG_ROWS);
+  assert.ok([...cleared].every((c) => Number.isInteger(c) && c >= 0 && c < DIG_COLS * DIG_ROWS));
 });

@@ -71,6 +71,8 @@ export const UI = {
   howOld: { sv: 'Hur gammal är du?', en: 'How old are you?' },
   years: { sv: 'år', en: 'years' },
   tryAgain: { sv: 'Försök igen!', en: 'Try again!' },
+  dig: { sv: 'Gräv', en: 'Dig' },
+  digHint: { sv: 'Gräv fram djuret med fingret!', en: 'Dig out the animal with your finger!' },
   youWon: { sv: 'Du vann', en: 'You won' },
   newCard: { sv: 'NY', en: 'NEW' },
   seeCard: { sv: 'Visa kortet', en: 'See the card' },
