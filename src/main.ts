@@ -17,7 +17,8 @@ import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { KEY, advance, deckOrder, loadState, markSeen, parseState, resetCollection, saveState, timeUp, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
-import { colourNote, dietName, groupNote, num, t, weight, when } from './text.ts';
+import { colourNote, dietName, groupName, groupNote, num, periodName, t, weight, when } from './text.ts';
+import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
 const ids = DINOS.map((d) => d.id);
 const byId = new Map(DINOS.map((d) => [d.id, d]));
@@ -411,18 +412,58 @@ function hatch(): void {
   dialog.showModal();
 }
 
+// Kept between visits, so coming back from a card shows the same selection.
+const filter: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
+
+/** The collection: every animal in a grid (locked ones as dark shapes that lead to their challenge), a search field and filters. */
 function renderFavorites(): void {
   const l = lang();
-  const favs = state.favorites.map((id) => byId.get(id)).filter((d): d is Dino => d !== undefined);
-  view.innerHTML = favs.length
-    ? `<ul class="grid">${favs.map((d) => `<li><a class="tile${isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}">${artHtml(d)}<span>${d.name}</span></a></li>`).join('')}</ul>
-      <button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>`
-    : `<div class="empty-favorites"><div class="empty-tile">${icon('heart')}</div><p>${t(l, 'noFavorites')}</p><a class="chip" href="#/">${t(l, 'deck')}</a></div>`;
-  const clear = view.querySelector<HTMLButtonElement>('#clear-favs');
+  const open = DINOS.filter(isOpen).length;
+  const chip = (key: 'period' | 'diet' | 'group', value: string, label: string): string =>
+    `<button type="button" class="chip" data-f="${key}" data-v="${value}" aria-pressed="${filter[key] === value}">${label}</button>`;
+  view.innerHTML = `
+    <section class="collection">
+      <p class="win-count" aria-label="${t(l, 'collected')}: ${open} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * open) / DINOS.length)}%"></i></span>${open} / ${DINOS.length}</p>
+      <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'search')}" autocomplete="off" enterkeyhint="search">
+      <div class="filters">
+        <div><button type="button" class="chip" data-f="fav" aria-pressed="${filter.fav}">${icon('heart')} ${t(l, 'favorites')}</button>${GROUPS.map((g) => chip('group', g, groupName(l, g))).join('')}</div>
+        <div>${PERIODS.map((p) => chip('period', p, periodName(l, p))).join('')}</div>
+        <div>${DIETS.map((d) => chip('diet', d, dietName(l, d))).join('')}</div>
+      </div>
+      <p class="hint" role="status"></p>
+      <div id="found"></div>
+    </section>`;
+  const q = view.querySelector<HTMLInputElement>('#q')!;
+  q.value = filter.q;
+  const found = view.querySelector<HTMLElement>('#found')!;
+  const draw = (): void => {
+    const shown = filterDinos(DINOS, filter, state.favorites);
+    view.querySelector('.collection .hint')!.textContent = `${shown.length} ${t(l, 'animals')}`;
+    found.innerHTML = shown.length
+      ? `<ul class="grid">${shown.map((d) => `<li><a class="tile${isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}">${artHtml(d).replace('<img ', '<img loading="lazy" ')}<span lang="la">${d.name}</span></a></li>`).join('')}</ul>
+        ${filter.fav ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
+      : filter.fav && !state.favorites.length
+        ? `<div class="empty-favorites"><div class="empty-tile">${icon('heart')}</div><p>${t(l, 'noFavorites')}</p><a class="chip" href="#/">${t(l, 'deck')}</a></div>`
+        : `<p class="empty">${t(l, 'noMatch')}</p>`;
+  };
+  draw();
+  q.addEventListener('input', () => { filter.q = q.value; draw(); });
+  view.querySelector('.filters')!.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLElement>('[data-f]');
+    if (!btn) return;
+    const key = btn.dataset.f as 'fav' | 'period' | 'diet' | 'group';
+    // One choice of each kind; a second press on the chosen one takes it away.
+    if (key === 'fav') filter.fav = !filter.fav;
+    else (filter[key] as string) = filter[key] === btn.dataset.v ? '' : btn.dataset.v!;
+    view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
+    draw();
+  });
   let armed = 0;
   let armedAt = 0;
   // Two taps, like the reset in parent mode: a child taps things to see what happens.
-  clear?.addEventListener('click', () => {
+  found.addEventListener('click', (e) => {
+    const clear = (e.target as Element).closest<HTMLButtonElement>('#clear-favs');
+    if (!clear) return;
     if (armed && performance.now() - armedAt < 600) return; // a double tap is one tap
     if (!armed) {
       armedAt = performance.now();
@@ -524,7 +565,7 @@ function renderNav(): void {
     <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${state.won.length} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="ico">${icon('challenge')}</span><span>${t(l, 'challenge')}</span></a>
     <a href="#/scen"${cur('scene')}><span class="ico">${icon('scene')}</span><span>${t(l, 'scene')}</span></a>
     <a href="#/tidslinje"${cur('time')}><span class="ico">${icon('timeline')}</span><span>${t(l, 'timeline')}</span></a>
-    <a href="#/favoriter"${cur('fav')} aria-label="${t(l, 'favorites')}, ${state.favorites.length}"><span class="ico">${icon('heart')}${state.favorites.length ? `<b class="badge">${state.favorites.length}</b>` : ''}</span><span>${t(l, 'favorites')}</span></a>`;
+    <a href="#/favoriter"${cur('fav')} aria-label="${t(l, 'collection')}, ${t(l, 'favorites')}: ${state.favorites.length}"><span class="ico">${icon('heart')}${state.favorites.length ? `<b class="badge">${state.favorites.length}</b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
 }
 
 /** What the whole page shows of the settings: its language, and no sound buttons when sound is off. */

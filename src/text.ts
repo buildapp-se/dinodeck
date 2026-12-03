@@ -3,6 +3,11 @@ import type { ColourEvidence, Diet, Dino, Group, Lang, Period } from './dinos.ts
 export const UI = {
   deck: { sv: 'Kort', en: 'Cards' },
   favorites: { sv: 'Favoriter', en: 'Favourites' },
+  collection: { sv: 'Samling', en: 'Collection' },
+  collected: { sv: 'Öppna kort', en: 'Open cards' },
+  search: { sv: 'Sök djur', en: 'Search animals' },
+  animals: { sv: 'djur', en: 'animals' },
+  noMatch: { sv: 'Inga djur passar. Ta bort ett val eller ändra sökningen.', en: 'No animals match. Take away a choice or change the search.' },
   noFavorites: {
     sv: 'Inga favoriter än. Svep ett kort åt höger eller tryck på hjärtat.',
     en: 'No favourites yet. Swipe a card right or tap the heart.',
@@ -170,6 +175,13 @@ export const colourNote = (lang: Lang, d: Pick<Dino, 'colour' | 'colourDisputed'
 
 export const periodName = (lang: Lang, p: Period): string => PERIOD[p][lang];
 export const dietName = (lang: Lang, d: Diet): string => DIET[d][lang];
+const GROUP_NAME: Record<Group, Record<Lang, string>> = {
+  dinosaur: { sv: 'Dinosaurier', en: 'Dinosaurs' },
+  pterosaur: { sv: 'Flygödlor', en: 'Flying reptiles' },
+  marine: { sv: 'Havsreptiler', en: 'Sea reptiles' },
+};
+/** The plural, for the collection's filter buttons. */
+export const groupName = (lang: Lang, g: Group): string => GROUP_NAME[g][lang];
 /** Empty for real dinosaurs: only the look-alikes carry a label. */
 export const groupNote = (lang: Lang, g: Group): string => (g === 'dinosaur' ? '' : GROUP[g][lang]);
 

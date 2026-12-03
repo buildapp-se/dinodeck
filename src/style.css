@@ -216,6 +216,16 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   text-decoration: none;
   box-shadow: var(--shadow-btn);
 }
+.collection { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; min-height: 100%; }
+.collection .win-count, .collection .hint { margin: 0 16px; }
+.search { margin: 0 16px; min-height: 48px; padding: 8px 16px; border: 2px solid var(--muted); border-radius: var(--r-pill); background: var(--card); color: var(--ink); font: inherit; font-size: 1.05rem; }
+.filters { display: grid; gap: 8px; padding: 0 16px; }
+.filters > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: var(--page-2); color: var(--ink); }
+.filters .chip svg { width: 18px; height: 18px; }
+.filters .chip[aria-pressed='true'] { background: var(--forest); color: var(--card); }
+.filters [data-f='fav'][aria-pressed='true'] svg { fill: currentColor; }
+#found { display: flex; flex-direction: column; flex: 1; }
 .empty { margin: auto; padding: 32px; max-width: 30ch; color: var(--ink); text-align: center; font-size: 1.2rem; line-height: 1.5; }
 .empty-favorites { display: grid; justify-items: center; gap: 16px; margin: auto; padding: 24px; max-width: 320px; text-align: center; }
 .empty-tile { width: 150px; aspect-ratio: 4 / 5; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: var(--r-l); color: var(--heart); }
