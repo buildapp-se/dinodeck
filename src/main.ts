@@ -15,7 +15,7 @@ import { attachHold, renderParent } from './parentView.ts';
 import { renderScene } from './sceneView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
-import { KEY, advance, deckOrder, loadState, markSeen, parseState, resetCollection, saveState, wonThisWeek, toggleFavorite } from './state.ts';
+import { KEY, advance, deckOrder, loadState, markSeen, parseState, resetCollection, saveState, timeUp, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupNote, num, t, weight, when } from './text.ts';
 
@@ -289,6 +289,35 @@ function fillDeck(): void {
   }
 }
 
+// The play timer (parent mode). ponytail: the count is kept in memory, so closing and opening the app starts it over; save it with the day if children learn that.
+let played = 0;
+const TICK = 5000;
+const asleep = (): boolean => state.timer > 0 && state.sleptOn === today();
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || parentOpen || asleep()) return;
+  played += TICK;
+  if (!timeUp(played, state.timer)) return;
+  state.sleptOn = today();
+  saveState(state);
+  document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+  // Away from a challenge or a card: its pending redraws check the address and stop.
+  if (location.hash === '' || location.hash === '#/') render();
+  else location.hash = '#/';
+}, TICK);
+
+/** Time is up: a calm night over the Jurassic painting, and nothing to press but the parent's cog. */
+function renderSleep(): void {
+  const l = lang();
+  const d = byId.get(state.favorites[0] ?? '') ?? DINOS[0]!;
+  view.innerHTML = `
+    <section class="sleep">
+      <h2>${t(l, 'asleep')}</h2>
+      <p>${t(l, 'seeYou')}</p>
+      <img src="img/${d.id}.webp" alt="">
+      <span class="zzz" aria-hidden="true">z z z</span>
+    </section>`;
+}
+
 const eggToday = (): boolean => eggChoices(today(), state.eggDay, DINOS.filter(isOpen).map((d) => d.id), state.hatched).length > 0;
 
 function renderDeck(): void {
@@ -511,6 +540,8 @@ function render(): void {
   const hash = location.hash;
   if (hash === '#/tidslinje' || hash === '#/favoriter') backTo = hash;
   if (hash !== '#/foralder') parentOpen = false;
+  nav.hidden = asleep() && !parentOpen;
+  if (nav.hidden) return renderSleep();
   view.scrollTop = 0; // a long favourites list scrolled down would open the next view halfway down
   const dino = hash.startsWith('#/dino/') ? byId.get(hash.slice('#/dino/'.length)) : undefined;
   // A card keeps its list in the history entry, so "back" still leads there after a reload or a return from another page.
@@ -549,6 +580,7 @@ function render(): void {
       toggleMute: saved(() => { state.muted = !state.muted; }),
       toggleCute: saved(() => { state.cute = !state.cute; }),
       toggleLang: saved(() => { state.lang = state.lang === 'sv' ? 'en' : 'sv'; }),
+      setTimer: (minutes) => saved(() => { state.timer = minutes; })(),
       reset: saved(() => { Object.assign(state, resetCollection(state)); }),
       backup: () => JSON.stringify(state),
       wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
@@ -568,6 +600,9 @@ attachHold(
   parentBtn,
   () => {
     parentOpen = true;
+    // The parent's long press also wakes the dinosaurs and starts the play time over.
+    played = 0;
+    if (state.sleptOn) { state.sleptOn = ''; saveState(state); }
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';
   },
@@ -611,6 +646,8 @@ document.addEventListener('visibilitychange', () => {
   const onDeck = location.hash === '' || location.hash === '#/';
   if (document.visibilityState === 'visible' && onDeck && !document.querySelector('dialog[open]') && eggToday() !== !!view.querySelector('#egg')) render();
 });
+// Asleep yesterday, resumed today: a new day wakes the dinosaurs.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !!view.querySelector('.sleep') !== asleep()) render(); });
 // The app open twice (a browser tab and the installed app): take the other copy's saves instead of overwriting them.
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return;

@@ -60,7 +60,17 @@ export interface State {
   eggDay: string;
   /** The local date (YYYY-MM-DD) each card was won on, for the parent's week. Cards won before 2026-11-25 have none. */
   wonOn: Record<string, string>;
+  /** Parent mode: minutes of play before the dinosaurs go to sleep. 0 is off. */
+  timer: Timer;
+  /** The local date (YYYY-MM-DD) the play time ran out: asleep for the rest of that day, until a parent's long press. */
+  sleptOn: string;
 }
+
+export const TIMERS = [0, 10, 20, 30] as const;
+export type Timer = (typeof TIMERS)[number];
+
+/** Has the play time run out? Never with the timer off. */
+export const timeUp = (playedMs: number, timer: Timer): boolean => timer > 0 && playedMs >= timer * 60_000;
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
@@ -68,7 +78,7 @@ export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {} };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '' };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -96,6 +106,8 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     wonOn: Object.fromEntries(
       Object.entries(typeof d.wonOn === 'object' && d.wonOn !== null ? d.wonOn : {}).filter(([id, day]) => knownIds.includes(id) && isDay(day)),
     ),
+    timer: TIMERS.find((m) => m === d.timer) ?? 0,
+    sleptOn: isDay(d.sleptOn) ? d.sleptOn : '',
   };
 }
 
@@ -109,9 +121,9 @@ export function isBackup(raw: string): boolean {
   }
 }
 
-/** Parent mode's reset: the collection starts over, the device's settings (language, sound, style) stay. */
+/** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {} };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn };
 }
 
 /** Cards won in the seven days up to and including `today` (YYYY-MM-DD), newest first. */

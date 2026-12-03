@@ -1,4 +1,4 @@
-import { isBackup, type State } from './state.ts';
+import { TIMERS, isBackup, type State, type Timer } from './state.ts';
 import { buildTime, t } from './text.ts';
 
 export interface ParentContext {
@@ -15,6 +15,7 @@ export interface ParentContext {
   toggleMute(): void;
   toggleCute(): void;
   toggleLang(): void;
+  setTimer(minutes: Timer): void;
   /** The whole saved state as text, for the save file. */
   backup(): string;
   /** How many won cards a save file holds, for the question before it replaces the collection. */
@@ -96,6 +97,10 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       <button type="button" class="row" data-act="mute" role="switch" aria-checked="${!state.muted}">${t(l, 'soundOn')} <span class="switch" aria-hidden="true"></span></button>
       <button type="button" class="row" data-act="cute" role="switch" aria-checked="${state.cute}">${t(l, 'cute')} <span class="switch" aria-hidden="true"></span></button>
       <button type="button" class="row" data-act="lang">${t(l, 'language')} <b>${t(l, 'thisLang')}</b></button>
+      <div class="row timer" role="group" aria-label="${t(l, 'playTime')}">${t(l, 'playTime')}
+        <span class="seg">${TIMERS.map((m) => `<button type="button" data-timer="${m}" aria-pressed="${state.timer === m}">${m ? `${m} min` : t(l, 'timerOff')}</button>`).join('')}</span>
+      </div>
+      <p class="source">${t(l, 'playTimeHint')}</p>
       ${printPickHtml(ctx)}
       <button type="button" class="row" data-act="save">${t(l, 'saveFile')}</button>
       <button type="button" class="row" data-act="load">${t(l, 'loadFile')}</button>
@@ -141,6 +146,12 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     if (pick) {
       for (const b of boxes) b.checked = pick.dataset.pick === 'all';
       count();
+      return;
+    }
+    const timer = (e.target as Element).closest<HTMLElement>('[data-timer]');
+    if (timer) {
+      ctx.setTimer(Number(timer.dataset.timer) as Timer);
+      renderParent(view, ctx);
       return;
     }
     const button = (e.target as Element).closest<HTMLElement>('[data-act]');
