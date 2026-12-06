@@ -4,10 +4,15 @@ status: active
 currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
 blockers: []
-reviewedAt: 2026-12-03
+reviewedAt: 2026-12-06
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-06: plus med figurer för 3 till 5 år (Claude, worktree `C:\dev\dinodeck-add`, gren `feat/addition`, klart)
+
+- **Byggt:** frågetypen `add` i `src/challenge.ts`: två grupper T. rex med ett plustecken emellan (`.count.add` i `src/style.css`), summan 2 till 5, samma uppläsning som räkning (`say: 'count'`). Tar hälften av räknefrågorna på 3 till 5 år. Önskemål från familjen: addition på nästa nivå var för svårt.
+- **Verifierat:** `npm test` 84/84, `npm run build`, Playwright mot `vite` i 375×667 och 844×390 (grupper och plustecken syns, svaren stämmer). **Ej provat på telefon.**
 
 ## 2026-12-03: de fem godkända förslagen (agent, worktree `_wt/dinodeck-1203c`, gren `ja/2026-12-03`, klart)
 

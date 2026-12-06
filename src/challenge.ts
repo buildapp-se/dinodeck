@@ -9,10 +9,10 @@ export const WINS_NEEDED = 5;
 export type Option = { text: L } | { dino: string };
 
 export interface Question {
-  kind: 'count' | 'math' | 'silhouette' | 'dig' | 'fact';
+  kind: 'count' | 'add' | 'math' | 'silhouette' | 'dig' | 'fact';
   prompt: L;
-  /** Things to count, the id of the animal shown as a dark shape, or the id of the one whose line drawing lies under stone. */
-  show?: { n: number } | { silhouette: string } | { dig: string };
+  /** Things to count, two groups to add, the id of the animal shown as a dark shape, or the id of the one whose line drawing lies under stone. */
+  show?: { n: number } | { add: [number, number] } | { silhouette: string } | { dig: string };
   /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. */
   say?: 'count' | 'who' | 'longest';
   options: Option[];
@@ -47,6 +47,18 @@ function numberQuestion(rand: Rand, q: Omit<Question, 'options' | 'answer'>, val
     if (n !== value && n >= 0) wrong.add(n);
   }
   return build(rand, q, { text: same(String(value)) }, [...wrong].map((n) => ({ text: same(String(n)) })));
+}
+
+// Addition for 3 to 5 years: two groups with a plus between, the total at most 5.
+// The child can still count them one by one; the groups teach that 2 and 3 make 5.
+function add(rand: Rand): Question {
+  const a = int(rand, 1, 4);
+  const b = int(rand, 1, 5 - a);
+  return numberQuestion(
+    rand,
+    { kind: 'add', prompt: { sv: 'Hur många dinosaurier?', en: 'How many dinosaurs?' }, show: { add: [a, b] }, say: 'count' },
+    a + b,
+  );
 }
 
 function count(rand: Rand, level: Level): Question {
@@ -158,7 +170,8 @@ export function makeQuestion(
     if (level === 'small' && r < 2 / 3) return silhouette(rand, pool, 'dig');
   }
   if (level === 'big') return rand() < 0.5 ? math(rand, level) : fact(rand, target, dinos);
-  return level === 'small' ? count(rand, level) : math(rand, level);
+  if (level === 'small') return rand() < 0.5 ? add(rand) : count(rand, level);
+  return math(rand, level);
 }
 
 /** The stone over a dig question, as a coarse grid: a finger clears the cells around it, and the animal is dug out when most are gone. */

@@ -34,6 +34,12 @@ test('every question has three distinct options and a correct answer', () => {
       assert.ok(right, where);
 
       if (q.kind === 'count' && q.show && 'n' in q.show) assert.equal(key(right), String(q.show.n), where);
+      if (q.kind === 'add' && q.show && 'add' in q.show) {
+        const [a, b] = q.show.add;
+        assert.equal(level, 'small', where);
+        assert.ok(a >= 1 && b >= 1 && a + b <= 5, where);
+        assert.equal(key(right), String(a + b), where);
+      }
       if (q.kind === 'silhouette' && q.show && 'silhouette' in q.show) {
         assert.equal(key(right), q.show.silhouette, where);
         assert.equal(q.prompt.sv, 'Vilken dinosaurie är det?', where);
@@ -81,7 +87,7 @@ test('every question has three distinct options and a correct answer', () => {
       }
     }
   }
-  assert.deepEqual([...kinds].sort(), ['big:fact', 'big:math', 'big:silhouette', 'mid:math', 'mid:silhouette', 'small:count', 'small:dig', 'small:silhouette']);
+  assert.deepEqual([...kinds].sort(), ['big:fact', 'big:math', 'big:silhouette', 'mid:math', 'mid:silhouette', 'small:add', 'small:count', 'small:dig', 'small:silhouette']);
 });
 
 test('no silhouette questions until three pictures exist', () => {
@@ -181,20 +187,21 @@ test('options are shuffled so the answer is not always at the same index', () =>
   assert.deepEqual([...answers].sort(), [0, 1, 2], 'answer must appear at all option indices');
 });
 
-test('count questions: prompt, range, audio, and non-negative options', () => {
+test('count and add questions: prompt, range, audio, and non-negative options', () => {
   const counts = new Set<number>();
+  const kinds = new Set<string>();
   let hasZeroOption = false;
 
   for (let seed = 1; seed <= 400; seed++) {
     const q = makeQuestion('small', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, []);
-    assert.equal(q.kind, 'count');
+    kinds.add(q.kind);
     assert.equal(q.prompt.sv, 'Hur många dinosaurier?');
     assert.equal(q.prompt.en, 'How many dinosaurs?');
     assert.equal(q.say, 'count');
-    assert.ok(q.show && 'n' in q.show);
-    const n = q.show.n;
-    assert.ok(n >= 1 && n <= 5, `count for small must be between 1 and 5, got ${n}`);
-    counts.add(n);
+    assert.ok(q.show && ('n' in q.show || 'add' in q.show));
+    const n = 'n' in q.show ? q.show.n : q.show.add[0] + q.show.add[1];
+    assert.ok(n >= 1 && n <= 5, `total for small must be between 1 and 5, got ${n}`);
+    if (q.kind === 'count') counts.add(n);
 
     for (const opt of q.options) {
       assert.ok('text' in opt);
@@ -205,6 +212,7 @@ test('count questions: prompt, range, audio, and non-negative options', () => {
   }
 
   assert.deepEqual([...counts].sort((a, b) => a - b), [1, 2, 3, 4, 5], 'count must cover 1 to 5');
+  assert.deepEqual([...kinds].sort(), ['add', 'count']);
   assert.ok(hasZeroOption, '0 should be possible as a distractor option');
 });
 

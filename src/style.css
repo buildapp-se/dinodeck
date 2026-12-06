@@ -315,6 +315,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes star-in { from { scale: 0; } 60% { scale: 1.25; } to { scale: 1; } }
 .count { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .count img { width: 52px; height: 52px; object-fit: contain; }
+.count.add { align-items: center; flex-wrap: nowrap; gap: 10px; }
+.count.add span { display: flex; flex-wrap: wrap; justify-content: center; max-width: 116px; }
+.count.add b { font-size: 2.5rem; line-height: 1; color: var(--ink); }
 .prize, .shape { display: flex; height: min(34vh, 260px); }
 /* The dig question: the line drawing under a canvas of stone. The finger scrapes, so the page must not scroll under it. */
 .shape.dig { position: relative; aspect-ratio: 3 / 2; max-width: 100%; margin: 0 auto; border-radius: var(--r-l); overflow: hidden; background: var(--card); }

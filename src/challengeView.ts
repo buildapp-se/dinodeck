@@ -138,7 +138,9 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
 
   const showHtml = (q: Question): string => {
     if (!q.show) return '';
-    if ('n' in q.show) return `<div class="count" aria-hidden="true">${Array.from({ length: q.show.n }, () => `<img src="img/tyrannosaurus-rex.webp" alt="">`).join('')}</div>`;
+    const dinos = (n: number): string => Array.from({ length: n }, () => `<img src="img/tyrannosaurus-rex.webp" alt="">`).join('');
+    if ('n' in q.show) return `<div class="count" aria-hidden="true">${dinos(q.show.n)}</div>`;
+    if ('add' in q.show) return `<div class="count add" aria-hidden="true"><span>${dinos(q.show.add[0])}</span><b>+</b><span>${dinos(q.show.add[1])}</span></div>`;
     if ('dig' in q.show) return `<div class="shape dig"><img src="img/line/${q.show.dig}.webp" alt=""><canvas aria-hidden="true"></canvas></div><p class="dig-row"><button type="button" class="chip" data-dig>${t(l, 'dig')}</button></p>`;
     const d = byId.get(q.show.silhouette);
     return d ? `<div class="shape locked">${ctx.artHtml(d)}</div>` : '';
