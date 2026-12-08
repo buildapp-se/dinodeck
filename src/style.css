@@ -397,7 +397,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   cursor: pointer;
 }
 .scene .seg button { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 6px 8px 6px 6px; background: var(--page-2); color: var(--ink); font-size: .8125rem; }
-.scene .seg button img { width: 36px; }
+/* On a narrow phone the thumbnail gives way, not the name ("Cretaceous" was cut at 375 px). */
+.scene .seg button img { width: 36px; flex-shrink: 1; min-width: 0; }
 .seg button[aria-pressed='true'] { background: var(--ochre); color: var(--ink); }
 .seg button img { width: 44px; height: 32px; border-radius: var(--r-pill); object-fit: cover; }
 .stage {
