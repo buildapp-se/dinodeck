@@ -9,6 +9,12 @@ reviewedAt: 2026-12-08
 
 # Handoff: Dinodeck
 
+## 2026-12-08: nattpass 2 (agent, worktree `_wt/dinodeck-1208q`, gren `natt5/2026-12-08`, klart)
+
+- **Backloggen** har fortfarande inga punkter en agent kan göra ensam, så appen kördes med Playwright mot `vite preview` på små telefoner (360×640, 375×667), 390×844, liggande och 1 440 px. Två fel rättade (BACKLOG P3): silhuettfrågans svar under menyn på liten telefon (`dceb631`), engelska periodnamn kapade i scenen (`0f08db4`).
+- **Verifierat:** `npm test` 85/85, `npm run build`, `fit.mjs` och `seg.mjs` i `%TEMP%\aifabriken-lanes\natt5-dinodeck\` röda före och gröna efter. Inte mätt: vinstskärmen på liten telefon.
+- **Fälla för skript:** sätt `localStorage` och ladda om sidan innan hashbyten; ett hashbyte läser inte om det sparade läget.
+
 ## 2026-12-08: nattpass (agent, worktree `_wt/dinodeck-1208m`, gren `natt2/2026-12-08`, klart)
 
 - **Backloggen** saknar punkter en agent kan göra ensam (alla öppna kräver Patrik, riktig enhet, lyssning, nya bilder eller källsatt research), så appen kördes med Playwright mot `vite preview` och två fel rättades (BACKLOG P3): söt stil saknades i räkning, plus, tidslinje och sovskärm (`0105ad8`), och sökningen i Samling hittade inte "T. rex" (`ec6c110`).
