@@ -4,10 +4,16 @@ status: active
 currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
 blockers: []
-reviewedAt: 2026-12-06
+reviewedAt: 2026-12-08
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-08: nattpass (agent, worktree `_wt/dinodeck-1208m`, gren `natt2/2026-12-08`, klart)
+
+- **Backloggen** saknar punkter en agent kan göra ensam (alla öppna kräver Patrik, riktig enhet, lyssning, nya bilder eller källsatt research), så appen kördes med Playwright mot `vite preview` och två fel rättades (BACKLOG P3): söt stil saknades i räkning, plus, tidslinje och sovskärm (`0105ad8`), och sökningen i Samling hittade inte "T. rex" (`ec6c110`).
+- **Inte ändrat, Patriks val:** grävfrågan i söt stil visar målningens linjeteckning under stenen men leksaksfigurer som svar. Antingen får de söta bilderna egna linjeteckningar (Codex, `img-src/BRIEF-line.md`, granskas för ögat), eller så ligger den söta bilden i färg under stenen, eller så får det vara (linjeteckningen visar den riktiga formen, som målarbilderna).
+- **Verifierat:** `npm test` 85/85, `npm run build`, `cute.mjs` och `search.mjs` i `%TEMP%\aifabriken-lanes\natt2-dinodeck\` rött live och grönt lokalt.
 
 ## 2026-12-06: plus med figurer för 3 till 5 år (Claude, worktree `C:\dev\dinodeck-add`, gren `feat/addition`, klart)
 
