@@ -34,3 +34,8 @@ test('every filter button finds at least one animal, and each kind of button cov
     assert.equal(counts.reduce((a, b) => a + b, 0), DINOS.length, key);
   }
 });
+
+test('search finds an animal by its short name, with or without the dot, space or dash', () => {
+  for (const q of ['T. rex', 't rex', 'trex', 'T-rex', 'tyranno saurus']) assert.deepEqual(ids({ q }), ['tyrannosaurus-rex'], q);
+  assert.deepEqual(ids({ q: '.' }), DINOS.map((d) => d.id));
+});
