@@ -314,7 +314,7 @@ function renderSleep(): void {
     <section class="sleep">
       <h2>${t(l, 'asleep')}</h2>
       <p>${t(l, 'seeYou')}</p>
-      <img src="img/${d.id}.webp" alt="">
+      <img src="${artSrc(d.id, state.cute)}" alt="">
       <span class="zzz" aria-hidden="true">z z z</span>
     </section>`;
 }
@@ -536,6 +536,7 @@ function renderChallenge(id: string, level?: Level): void {
     repeat,
     level,
     artHtml,
+    art: (id) => artSrc(id, state.cute),
     oneMore(lv) {
       history.replaceState(null, '', '#/utmaning');
       renderChallenge('', lv);
@@ -631,7 +632,7 @@ function render(): void {
   else if (dino) renderChallenge(dino.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
   else if (hash.startsWith('#/scen')) renderScene(view, { lang: lang(), open: DINOS.filter(isOpen), scene: state.scene, selectId: hash.split('/')[2], art: (id) => artSrc(id, state.cute), save: () => saveState(state), print: (scene) => void printSheet(sceneSheet(scene)), roar: (id, el) => { if (!state.muted) roar(id, el); } });
-  else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen });
+  else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
   else if (hash.startsWith('#/favoriter')) renderFavorites();
   else renderDeck();
   renderNav();
