@@ -51,8 +51,9 @@ let parentOpen = false;
 /** `withBaby`: the hatched baby stands beside the adult (open cards and the detail view only, never a silhouette). */
 function artHtml(d: Dino, withBaby = false): string {
   const baby = withBaby && state.hatched.includes(d.id) ? `<img class="baby" src="${babySrc(d.id, state.cute)}" alt="${t(lang(), 'baby')}">` : '';
-  // The placeholder sits behind the image and stays if the image is missing.
-  return `<div class="art"><span class="art-missing" aria-hidden="true">${icon('lock')}</span><img src="${artSrc(d.id, state.cute)}" alt="" decoding="async">${baby}</div>`;
+  // The placeholder sits behind the image and stays if the image is missing (offline before it came, say).
+  // A picture icon, not a padlock: the card may well be open.
+  return `<div class="art"><span class="art-missing" aria-hidden="true">${icon('scene')}</span><img src="${artSrc(d.id, state.cute)}" alt="" decoding="async">${baby}</div>`;
 }
 
 /** Animal as a dark shape beside a child, same scale. Sized by fitScale once it is in the page. */
