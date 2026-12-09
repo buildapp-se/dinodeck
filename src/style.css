@@ -644,6 +644,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   body { display: grid; grid-template: "nav view" minmax(0, 1fr) / auto minmax(0, 1fr); height: 100dvh; }
   .top { position: fixed; z-index: 4; top: max(8px, env(safe-area-inset-top)); left: calc(env(safe-area-inset-left) + 18px); padding: 0; }
   .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Shown while it has keyboard focus, so Tab never lands on something invisible. */
+  .top h1:focus-within { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .nav { grid-area: nav; grid-template-columns: none; grid-auto-rows: minmax(0, 1fr); width: calc(84px + env(safe-area-inset-left)); padding: calc(max(8px, env(safe-area-inset-top)) + 56px) 4px max(8px, env(safe-area-inset-bottom)) env(safe-area-inset-left); }
   .nav a { min-height: 0; }
   #view { grid-area: view; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0; }
