@@ -9,13 +9,21 @@ reviewedAt: 2026-12-09
 
 # Handoff: Dinodeck
 
+## 2026-12-09: nattpass 13, tomma lägen och fellägen (agent, worktree `_wt/dinodeck-1209g`, gren `natt13/2026-12-09`, klart)
+
+- **Backloggen** har inga `[ready-for-agent]`-punkter. Appen kördes med Playwright (Chromium, 390 px) mot `vite preview` i lägen en riktig besökare hamnar i: första besöket med tomt `localStorage` och med `localStorage` som kastar (privat läge) på alla vyer plus en utmaning, Samlingens sökning utan träffar och med extrem text (2 000 tecken, regextecken, emoji, bara mellanslag), Slow 3G första besök, bilder som aldrig svarar, nätet borta efter laddning (utmaning på tre nivåer, kortlek, tidslinje). Inga sidfel; "Inga djur passar" visas när sökningen inte träffar.
+- **Rättat** (BACKLOG P3): utmaningen väntade på alla bilder innan första frågan, 19 s på Slow 3G och för alltid om en bild inte svarar (`1054973`); ett öppet kort utan bild visade ett hänglås (`214da36`).
+- **Inte ändrat:** en sökning med bara tecken som inte är bokstäver eller siffror (`.*(`, emoji) visar alla 50 djur, eftersom `filterDinos` jämför bara bokstäver och siffror. Dagens ägg-knappen är en tom cirkel när äggbilden inte laddats (samma läge, nätet borta före första bilden).
+- **Verifierat:** `npm test` 85/85, `npm run build`; i `%TEMP%\aifabriken-lanes\natt13-dinodeck\`: `slow.mjs` och `ph.mjs` röda före och gröna efter, `kinds.mjs` (silhuett och gräv kommer fortfarande på vanligt nät), `probe.mjs` och `net.mjs` utan sidfel.
+- **Rättat i dokumenten:** sökvägar i nattpass 5, 7 och 10 där bakåtsnedstrecken blivit radbrytning, tabb och sidmatning (`natt10-dinodeck`, `natt5-dinodeck\fit.mjs`, `natt7-dinodeck\win.mjs`).
+- **Fälla för skript:** ett bakåtsnedstreck i text som skrivs via heredoc i Bash-verktyget kan försvinna; skriv filen med Write-verktyget och bygg sökvägen med `String.fromCharCode(92)`.
+
 ## 2026-12-09: nattpass 10 (agent, worktree `_wt/dinodeck-1209d`, gren `natt10/2026-12-09`, klart)
 
 - **Backloggen** har fortfarande inga punkter en agent kan göra ensam. Appen kördes med Playwright mot `vite preview` där tidigare pass inte gått: 200 % text (Chromium) och Firefox på det som byggts efter 2026-11-25 (Samlingens filter, föräldralägets nya rader, sovskärmen, alla frågetyper på tre nivåer) på 360, 390 och 1 440 px, sv och en; bara tangentbord i Chromium och Firefox på sju vyer; Slow 3G första besök (gränssnittet efter cirka 4,2 s, första bilden 7 till 14 s, inga fel).
 - **Rättat** (BACKLOG P3, `498fe34`): föräldraläget trycktes ihop och speltidsknapparna låg utanför sin rad, en följd av `dceb631`.
 - **Inte ändrat:** i Firefox hamnar ett fokuserat kort i Samling delvis under menyn på 360 px (ovankanten och fokusringen syns, Firefox rullar inte fram ett delvis synligt element); WCAG 2.4.11 kräver bara att det inte döljs helt.
-- **Verifierat:** `npm test` 85/85, `npm run build`, `timer.mjs` i `%TEMP%aifabriken-lanes
-att10-dinodeck` rött före och grönt efter, `big.mjs`, `kb.mjs`, `natt5-dinodeckit.mjs` och `natt7-dinodeckwin.mjs` gröna.
+- **Verifierat:** `npm test` 85/85, `npm run build`, `timer.mjs` i `%TEMP%\aifabriken-lanes\natt10-dinodeck\` rött före och grönt efter, `big.mjs`, `kb.mjs`, `natt5-dinodeck\fit.mjs` och `natt7-dinodeck\win.mjs` gröna.
 - **Fälla för skript:** en annan sessions server kan lyssna på samma port på `127.0.0.1` medan `vite preview` lyssnar på `[::1]`; Firefox valde den andra servern. Använd `http://[::1]:<port>/`.
 
 ## 2026-12-09: nattpass 7 (agent, worktree `_wt/dinodeck-1209a`, gren `natt7/2026-12-09`, klart)
