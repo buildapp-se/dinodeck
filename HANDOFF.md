@@ -4,10 +4,17 @@ status: active
 currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
 blockers: []
-reviewedAt: 2026-12-08
+reviewedAt: 2026-12-09
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-09: nattpass 7 (agent, worktree `_wt/dinodeck-1209a`, gren `natt7/2026-12-09`, klart)
+
+- **Backloggen** har fortfarande inga punkter en agent kan göra ensam. Appen kördes med Playwright mot `vite preview` i Chromium och WebKit: alla vyer på 360, 390, 667×375, 844×390, 820×1180 och 1 440 px (sv och en), vinstskärmen till slut på fem storlekar (ryms överallt), och funktionerna sedan WebKit-passet 2026-11-25: Samlingens sök och filter, spara och läsa in samlingen, gräv. Två fel rättade (BACKLOG P3): en dålig sparfil efter en bra lät knappen ersätta samlingen med den första filen (`c052d8b`), dold länk fick tangentbordsfokus på liggande telefon (`048d0ee`).
+- **Inte ändrat:** länkarna Integritet och Licenser i föräldraläget är 22 px höga, men står i en textrad med mellanrum (WCAG 2.5.8 undantag).
+- **Verifierat:** `npm test` 85/85, `npm run build`, `load2.mjs` och `focus.mjs` i `%TEMP%\aifabriken-lanes\natt7-dinodeck\` röda före och gröna efter; `win.mjs`, `explore.mjs`, `flows.mjs` gröna.
+- **Fälla för skript:** utmaningens knappar animeras (skakning, puls), så Playwrights `click` väntar på "stable" tills tiden går ut; klicka med `force: true`.
 
 ## 2026-12-08: nattpass 2 (agent, worktree `_wt/dinodeck-1208q`, gren `natt5/2026-12-08`, klart)
 
