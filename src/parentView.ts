@@ -125,6 +125,9 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
   file.addEventListener('change', async () => {
     const raw = await file.files?.[0]?.text().catch(() => '') ?? '';
     file.value = ''; // the same file can be picked again
+    // A new pick replaces an earlier one still waiting for its second tap, and its timer.
+    clearTimeout(loadTimer);
+    disarm();
     if (!isBackup(raw)) { hint.textContent = t(l, 'loadBad'); return; }
     pending = raw;
     hint.textContent = `${t(l, 'fileCards')}: ${ctx.wonIn(raw)}`;
