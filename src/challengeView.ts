@@ -26,6 +26,10 @@ export interface ChallengeContext {
   say(key: string): void;
 }
 
+// A slow network must not hold the first question back (19 s on Slow 3G, forever if a picture never answers):
+// a picture that is not in by then sits this game out, and the next game asks again.
+const PROBE_MS = 1500;
+
 /** Resolves to the ids whose picture actually loads. Missing art is normal until the images are made. */
 function findImages(dinos: readonly Dino[]): Promise<string[]> {
   const probe = (d: Dino) =>
@@ -33,6 +37,7 @@ function findImages(dinos: readonly Dino[]): Promise<string[]> {
       const img = new Image();
       img.onload = () => resolve(d.id);
       img.onerror = () => resolve(null);
+      setTimeout(() => resolve(null), PROBE_MS);
       img.src = `img/${d.id}.webp`;
     });
   return Promise.all(dinos.map(probe)).then((ids) => ids.filter((id): id is string => id !== null));
