@@ -9,6 +9,15 @@ reviewedAt: 2026-12-09
 
 # Handoff: Dinodeck
 
+## 2026-12-09: nattpass 10 (agent, worktree `_wt/dinodeck-1209d`, gren `natt10/2026-12-09`, klart)
+
+- **Backloggen** har fortfarande inga punkter en agent kan göra ensam. Appen kördes med Playwright mot `vite preview` där tidigare pass inte gått: 200 % text (Chromium) och Firefox på det som byggts efter 2026-11-25 (Samlingens filter, föräldralägets nya rader, sovskärmen, alla frågetyper på tre nivåer) på 360, 390 och 1 440 px, sv och en; bara tangentbord i Chromium och Firefox på sju vyer; Slow 3G första besök (gränssnittet efter cirka 4,2 s, första bilden 7 till 14 s, inga fel).
+- **Rättat** (BACKLOG P3, `498fe34`): föräldraläget trycktes ihop och speltidsknapparna låg utanför sin rad, en följd av `dceb631`.
+- **Inte ändrat:** i Firefox hamnar ett fokuserat kort i Samling delvis under menyn på 360 px (ovankanten och fokusringen syns, Firefox rullar inte fram ett delvis synligt element); WCAG 2.4.11 kräver bara att det inte döljs helt.
+- **Verifierat:** `npm test` 85/85, `npm run build`, `timer.mjs` i `%TEMP%aifabriken-lanes
+att10-dinodeck` rött före och grönt efter, `big.mjs`, `kb.mjs`, `natt5-dinodeckit.mjs` och `natt7-dinodeckwin.mjs` gröna.
+- **Fälla för skript:** en annan sessions server kan lyssna på samma port på `127.0.0.1` medan `vite preview` lyssnar på `[::1]`; Firefox valde den andra servern. Använd `http://[::1]:<port>/`.
+
 ## 2026-12-09: nattpass 7 (agent, worktree `_wt/dinodeck-1209a`, gren `natt7/2026-12-09`, klart)
 
 - **Backloggen** har fortfarande inga punkter en agent kan göra ensam. Appen kördes med Playwright mot `vite preview` i Chromium och WebKit: alla vyer på 360, 390, 667×375, 844×390, 820×1180 och 1 440 px (sv och en), vinstskärmen till slut på fem storlekar (ryms överallt), och funktionerna sedan WebKit-passet 2026-11-25: Samlingens sök och filter, spara och läsa in samlingen, gräv. Två fel rättade (BACKLOG P3): en dålig sparfil efter en bra lät knappen ersätta samlingen med den första filen (`c052d8b`), dold länk fick tangentbordsfokus på liggande telefon (`048d0ee`).
