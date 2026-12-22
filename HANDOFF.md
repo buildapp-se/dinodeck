@@ -1,17 +1,19 @@
 ---
 schemaVersion: 1
 status: active
-currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
-nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
+currentGoal: 70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
+nextAction: Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)
 blockers: []
 reviewedAt: 2026-12-22
 ---
 
 # Handoff: Dinodeck
 
-## 2026-12-22: grenen `batch-5` uppdaterad med main och pushad
+## 2026-12-22: batch 5 klar, 70 djur
 
-Grenen bygger på dagens main igen och finns på GitHub. Fortfarande inte mergad: 12 av 20 söta bilder, alla 20 målarbilder och de söta vrålen saknas. Nästa steg står under 2026-10-29 nedan.
+- Alla 20 målningar, söta bilder och linjeteckningar låg klara i `img-src/` sedan 2026-10-29, bara konverteringen saknades. Körd nu, varje bild granskad på översiktsark. Kort, söta bilder och målarbilder finns för alla 70 djur.
+- **Fälla:** `img-src/ids6.txt` har Windows radslut (CRLF), så sista djuret på varje rad "saknas" om listan läses rakt av i bash. `convert-art.py` underkänner Tanystropheus (täckning 14 %, gränsen är 15), men bilden är rätt: det är halsen.
+- **Kvar:** söta vrål för de 20 nya (`CUTE_ROAR_LATER` spelar filmvrålet så länge) och uppläsning för batch 4 och 5 (OmniVoice).
 
 ## 2026-10-29: söta ungar live, batch 5 pausad på grenen `batch-5`
 
