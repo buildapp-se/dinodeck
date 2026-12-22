@@ -102,6 +102,27 @@ NAMES: dict[str, dict[str, str]] = {
     "psittacosaurus": {"sv": f"sˌɪtakuː{S}", "en": f"sˌɪtəkə{E}"},
     "borealopelta": {"sv": "bˌuːrɛˌaluːpˈɛlta", "en": "bˌɔːɹiːˌaləʊpˈɛltə"},
     "corythosaurus": {"sv": f"kˌuːrytuː{S}", "en": f"kəɹˌɪθə{E}"},
+    # Batch 5, 2026-10-29.
+    "tanystropheus": {"sv": "tˌanystrˈoːfɛʉːs", "en": "tˌaniːstɹˈəʊfiːəs"},
+    "cartorhynchus": {"sv": "kˌartuːrˈyŋkʉːs", "en": "kˌɑːtəʊɹˈɪŋkəs"},
+    "heterodontosaurus": {"sv": f"hˌeːtɛruːdˌɔntuː{S}", "en": f"hˌɛtəɹəʊdˌɒntə{E}"},
+    "scelidosaurus": {"sv": f"skˌeːlɪduː{S}", "en": f"skɛlˌaɪdə{E}"},
+    "shunosaurus": {"sv": f"ɧˌʉːnuː{S}", "en": f"ʃˌuːnə{E}"},
+    "miragaia": {"sv": "mˌiːraɡˈaja", "en": "mˌɪəɹəɡˈaɪə"},
+    "monolophosaurus": {"sv": f"mˌuːnuːlˌuːfuː{S}", "en": f"mˌɒnəlˌəʊfə{E}"},
+    "yi-qi": {"sv": "iɕˈiː", "en": "ˈiː tʃˈiː"},
+    "epidexipteryx": {"sv": "ˌeːpɪdɛksˈɪptɛryks", "en": "ˌɛpɪdɛksˈɪptəɹɪks"},
+    "kunpengopterus": {"sv": "kˌʉnpɛŋˈɔptɛrʉs", "en": "kˌuːnpɛŋˈɒptəɹəs"},
+    "pachyrhinosaurus": {"sv": f"pˌakyrˌiːnuː{S}", "en": f"pˌakiːɹˌaɪnə{E}"},
+    "archelon": {"sv": "ˈarkɛlɔn", "en": "ˈɑːkəlˌɒn"},
+    "einiosaurus": {"sv": f"ˌɛjnɪuː{S}", "en": f"ˌaɪniːə{E}"},
+    "kosmoceratops": {"sv": "kˌɔsmuːsˈeːratɔps", "en": "kˌɒzməʊsˈɛɹətˌɒps"},
+    "pterodaustro": {"sv": "tˌeːruːdˈaʉstruː", "en": "tˌɛɹəʊdˈaʊstɹəʊ"},
+    "nyctosaurus": {"sv": f"nˌyktuː{S}", "en": f"nˌɪktə{E}"},
+    "caudipteryx": {"sv": "kaʉdˈɪptɛryks", "en": "kɔːdˈɪptəɹɪks"},
+    "mononykus": {"sv": "mˌuːnuːnˈyːkʉs", "en": "mˌɒnəʊnˈaɪkəs"},
+    "hesperornis": {"sv": "hˌɛspɛrˈuːɳɪs", "en": "hˌɛspəɹˈɔːnɪs"},
+    "jakapil": {"sv": "jˌakapˈiːl", "en": "jˌɑːkəpˈiːl"},
 }
 
 
@@ -169,8 +190,9 @@ def main() -> None:
             sf.write(path, y, sr, format="MP3")
             seconds.append(len(y) / sr)
             # A name takes roughly 0.06 to 0.2 s per sound. Far outside that, the voice skipped or stuttered.
+            # The 0.1 s is the voice's fixed onset and release, which outweighs a three-sound name like Yi qi.
             sounds = len(re.sub(r"[ˈˌː ]", "", said[lang]))
-            if not 0.05 * sounds <= len(y) / sr <= 0.22 * sounds:
+            if not 0.05 * sounds <= len(y) / sr <= 0.22 * sounds + 0.1:
                 problems.append(f"{path.name}: {len(y) / sr:.2f} s for {sounds} sounds")
         for key, said in PROMPTS.items():
             if lang not in said:

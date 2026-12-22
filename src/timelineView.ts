@@ -1,6 +1,6 @@
 import type { Dino, Lang, Period } from './dinos.ts';
 import { periodName, t } from './text.ts';
-import { BOUNDS, START_MYA, layoutTimelineCompact, xOf } from './timeline.ts';
+import { BOUNDS, MAX_PX_PER_MYA, START_MYA, layoutTimelineCompact, xOf } from './timeline.ts';
 
 export interface TimelineContext {
   lang: Lang;
@@ -26,7 +26,7 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   let PX_PER_MYA = tablet ? 14 : 18;
   let items: ReturnType<typeof layoutTimelineCompact>['items'] = [];
   // The end of the Cretaceous is crowded: a denser catalogue gets a longer strip, never smaller cards.
-  for (; PX_PER_MYA <= 70; PX_PER_MYA += 2) {
+  for (; PX_PER_MYA <= MAX_PX_PER_MYA; PX_PER_MYA += 2) {
     try { items = layoutTimelineCompact(ctx.dinos, PX_PER_MYA, ITEM_W, lanes).items; break; }
     catch { /* try the next scale */ }
   }

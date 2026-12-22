@@ -22,6 +22,9 @@ export interface Placed {
 }
 
 /** Fixed number of rows for the compact strip. Never let an animal cross the asteroid marker. */
+/** Scale ceiling: the crowded late Jurassic needs 116 px with four rows of 112 px cards (70 animals, 2026-10-29). */
+export const MAX_PX_PER_MYA = 120;
+
 export function layoutTimelineCompact(dinos: readonly Dino[], pxPerMya: number, itemW: number, maxLanes: number): { items: Placed[]; lanes: number } {
   const gap = 6;
   const items: Placed[] = [];

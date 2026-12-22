@@ -100,6 +100,27 @@ RECIPES: dict[str, dict[str, list | str]] = {
     "borealopelta": {"roar": [L("bison")], "call": [L("alligator", 1, tune=1.05)]},
     # Its card says the hollow crest worked like a wind instrument, as for Parasaurolophus.
     "corythosaurus": {"roar": [L("elephant", tune=1.05)], "call": "horn"},
+    # Batch 5, 2026-10-29.
+    "tanystropheus": {"roar": [L("alligator", 1, tune=1.1)], "call": [L("alligator", 2, tune=1.15)]},
+    "cartorhynchus": {"roar": [L("gull", 1, tune=1.2)], "call": [L("dove", tune=1.3)]},
+    "heterodontosaurus": {"roar": [L("crane", tune=1.2)], "call": [L("grouse", tune=1.2)]},
+    "scelidosaurus": {"roar": [L("bison", tune=1.1)], "call": [L("alligator", 1, tune=1.1)]},
+    "shunosaurus": {"roar": [L("elephant")], "call": [L("bison")]},
+    "miragaia": {"roar": [L("bison", tune=1.05)], "call": [L("alligator", tune=1.05)]},
+    "monolophosaurus": {"roar": [L("lion", 1, tune=1.1)], "call": [L("alligator", 1, tune=1.1)]},
+    "yi-qi": {"roar": [L("raven", tune=1.3)], "call": [L("gull", tune=1.3)]},
+    "epidexipteryx": {"roar": [L("gull", tune=1.3)], "call": [L("dove", tune=1.4)]},
+    "kunpengopterus": {"roar": [L("gull", 1, tune=1.2)], "call": [L("gull", tune=1.25)]},
+    "pachyrhinosaurus": {"roar": [L("bison")], "call": [L("bison", tune=1.05)]},
+    "archelon": {"roar": [L("alligator", 1, tune=0.95)], "call": [L("alligator", 2)]},
+    "einiosaurus": {"roar": [L("bison", tune=1.05)], "call": [L("bison", tune=1.1)]},
+    "kosmoceratops": {"roar": [L("bison")], "call": [L("bison", tune=1.08)]},
+    "pterodaustro": {"roar": [L("gull", 1, tune=1.1)], "call": [L("gull", tune=1.1)]},
+    "nyctosaurus": {"roar": [L("gull", 1)], "call": [L("gull", tune=1.05)]},
+    "caudipteryx": {"roar": [L("crane", tune=1.1)], "call": [L("dove", 1, tune=1.2)]},
+    "mononykus": {"roar": [L("gull", tune=1.2)], "call": [L("grouse", tune=1.3)]},
+    "hesperornis": {"roar": [L("gull", 1)], "call": [L("crane", 1)]},
+    "jakapil": {"roar": [L("bison", tune=1.2)], "call": [L("grouse", tune=1.2)]},
 }
 
 
