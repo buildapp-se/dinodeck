@@ -9,10 +9,10 @@ export const WINS_NEEDED = 5;
 export type Option = { text: L } | { dino: string };
 
 export interface Question {
-  kind: 'count' | 'math' | 'silhouette' | 'fact';
+  kind: 'count' | 'add' | 'math' | 'silhouette' | 'dig' | 'fact';
   prompt: L;
-  /** Things to count, or the id of the animal shown as a dark shape. */
-  show?: { n: number } | { silhouette: string };
+  /** Things to count, two groups to add, the id of the animal shown as a dark shape, or the id of the one whose line drawing lies under stone. */
+  show?: { n: number } | { add: [number, number] } | { silhouette: string } | { dig: string };
   /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. */
   say?: 'count' | 'who' | 'longest';
   options: Option[];
@@ -49,6 +49,18 @@ function numberQuestion(rand: Rand, q: Omit<Question, 'options' | 'answer'>, val
   return build(rand, q, { text: same(String(value)) }, [...wrong].map((n) => ({ text: same(String(n)) })));
 }
 
+// Addition for 3 to 5 years: two groups with a plus between, the total at most 5.
+// The child can still count them one by one; the groups teach that 2 and 3 make 5.
+function add(rand: Rand): Question {
+  const a = int(rand, 1, 4);
+  const b = int(rand, 1, 5 - a);
+  return numberQuestion(
+    rand,
+    { kind: 'add', prompt: { sv: 'Hur många dinosaurier?', en: 'How many dinosaurs?' }, show: { add: [a, b] }, say: 'count' },
+    a + b,
+  );
+}
+
 function count(rand: Rand, level: Level): Question {
   const n = int(rand, 1, level === 'small' ? 5 : 9);
   return numberQuestion(
@@ -80,13 +92,21 @@ function math(rand: Rand, level: Level): Question {
   return numberQuestion(rand, { kind: 'math', prompt: same(`${text} = ?`) }, value);
 }
 
-function silhouette(rand: Rand, withImage: readonly string[]): Question {
-  const [right, ...wrong] = shuffle(rand, withImage).slice(0, 3) as [string, string, string];
+/** Small two-legged meat-eaters whose dark shapes are hard to tell apart. */
+const LOOKALIKES: readonly string[] = ['coelophysis', 'herrerasaurus', 'eoraptor', 'compsognathus'];
+
+function silhouette(rand: Rand, pool: readonly Dino[], kind: 'silhouette' | 'dig' = 'silhouette'): Question {
+  const right = pool[int(rand, 0, pool.length - 1)]!;
+  // Wrong options with another body shape first, so the dark shape stands apart from them;
+  // a look-alike of the right one only when nothing else is left.
+  const rest = shuffle(rand, pool.filter((d) => d !== right));
+  const rank = (d: Dino): number => d.group !== right.group ? 0 : LOOKALIKES.includes(d.id) && LOOKALIKES.includes(right.id) ? 2 : 1;
+  const wrong = [0, 1, 2].flatMap((n) => rest.filter((d) => rank(d) === n)).slice(0, 2);
   return build(
     rand,
-    { kind: 'silhouette', prompt: { sv: 'Vilken dinosaurie är det?', en: 'Who is it?' }, show: { silhouette: right }, say: 'who' },
-    { dino: right },
-    wrong.map((dino) => ({ dino })),
+    { kind, prompt: { sv: 'Vilken dinosaurie är det?', en: 'Who is it?' }, show: kind === 'dig' ? { dig: right.id } : { silhouette: right.id }, say: 'who' },
+    { dino: right.id },
+    wrong.map((d) => ({ dino: d.id })),
   );
 }
 
@@ -131,7 +151,7 @@ function fact(rand: Rand, target: Dino, dinos: readonly Dino[]): Question {
 }
 
 /**
- * One question for the level. `withImage` lists the animals whose picture exists:
+ * One question for the level. `withImage` lists the ids of the animals whose picture exists:
  * silhouette questions need three of them and are left out until then.
  */
 export function makeQuestion(
@@ -141,8 +161,31 @@ export function makeQuestion(
   dinos: readonly Dino[],
   withImage: readonly string[],
 ): Question {
-  const canMatch = withImage.length >= 3;
+  const pool = dinos.filter((d) => withImage.includes(d.id));
+  // Silhouettes on every level once three pictures exist; a third of the questions at 8 to 10.
+  // The youngest also dig: a third each of digging, dark shapes and counting.
+  if (pool.length >= 3) {
+    const r = rand();
+    if (r < (level === 'mid' ? 0.5 : 1 / 3)) return silhouette(rand, pool);
+    if (level === 'small' && r < 2 / 3) return silhouette(rand, pool, 'dig');
+  }
   if (level === 'big') return rand() < 0.5 ? math(rand, level) : fact(rand, target, dinos);
-  if (canMatch && rand() < 0.5) return silhouette(rand, withImage);
-  return level === 'small' ? count(rand, level) : math(rand, level);
+  if (level === 'small') return rand() < 0.5 ? add(rand) : count(rand, level);
+  return math(rand, level);
 }
+
+/** The stone over a dig question, as a coarse grid: a finger clears the cells around it, and the animal is dug out when most are gone. */
+export const DIG_COLS = 8;
+export const DIG_ROWS = 6;
+
+/** Clears the cells whose centre lies within one cell of the point. `x` and `y` are fractions of the stone's width and height. */
+export function digAt(cleared: Set<number>, x: number, y: number): void {
+  for (let row = 0; row < DIG_ROWS; row++) {
+    for (let col = 0; col < DIG_COLS; col++) {
+      if (Math.hypot(x * DIG_COLS - (col + 0.5), y * DIG_ROWS - (row + 0.5)) <= 1) cleared.add(row * DIG_COLS + col);
+    }
+  }
+}
+
+/** Dug out at 60 %: enough to see who it is, without making a small child scrape every corner. */
+export const dugOut = (cleared: ReadonlySet<number>): boolean => cleared.size >= 0.6 * DIG_COLS * DIG_ROWS;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { LEVELS, makeQuestion, shuffle, type Option, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, digAt, dugOut, makeQuestion, shuffle, type Option, type Rand } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 
@@ -34,6 +34,12 @@ test('every question has three distinct options and a correct answer', () => {
       assert.ok(right, where);
 
       if (q.kind === 'count' && q.show && 'n' in q.show) assert.equal(key(right), String(q.show.n), where);
+      if (q.kind === 'add' && q.show && 'add' in q.show) {
+        const [a, b] = q.show.add;
+        assert.equal(level, 'small', where);
+        assert.ok(a >= 1 && b >= 1 && a + b <= 5, where);
+        assert.equal(key(right), String(a + b), where);
+      }
       if (q.kind === 'silhouette' && q.show && 'silhouette' in q.show) {
         assert.equal(key(right), q.show.silhouette, where);
         assert.equal(q.prompt.sv, 'Vilken dinosaurie är det?', where);
@@ -81,12 +87,81 @@ test('every question has three distinct options and a correct answer', () => {
       }
     }
   }
-  assert.deepEqual([...kinds].sort(), ['big:fact', 'big:math', 'mid:math', 'mid:silhouette', 'small:count', 'small:silhouette']);
+  assert.deepEqual([...kinds].sort(), ['big:fact', 'big:math', 'big:silhouette', 'mid:math', 'mid:silhouette', 'small:add', 'small:count', 'small:dig', 'small:silhouette']);
 });
 
 test('no silhouette questions until three pictures exist', () => {
   for (let seed = 1; seed <= 200; seed++) {
     assert.notEqual(makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, ['a', 'b']).kind, 'silhouette');
+  }
+});
+
+test('small triassic look-alikes are never options to each other while others are open', () => {
+  const alike = ['coelophysis', 'herrerasaurus', 'eoraptor', 'compsognathus'];
+  // The four plus just enough others to fill two wrong options.
+  const ids = [...alike, 'tyrannosaurus-rex', 'triceratops'];
+  let asked = 0;
+  for (let seed = 1; seed <= 600; seed++) {
+    const q = makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, ids);
+    if (q.kind !== 'silhouette' || !q.show || !('silhouette' in q.show) || !alike.includes(q.show.silhouette)) continue;
+    asked++;
+    const shown = q.options.flatMap((o) => ('dino' in o ? [o.dino] : []));
+    assert.equal(shown.filter((id) => alike.includes(id)).length, 1, `seed ${seed}: ${shown.join(', ')}`);
+  }
+  assert.ok(asked > 0, 'a look-alike must sometimes be the answer');
+});
+
+test('silhouette questions also on level 8 to 10', () => {
+  let silhouettes = 0;
+  let rest = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    const q = makeQuestion('big', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, withImage);
+    if (q.kind !== 'silhouette') {
+      rest++;
+      continue;
+    }
+    silhouettes++;
+    assert.ok(q.show && 'silhouette' in q.show, `big seed ${seed}`);
+    const right = q.options[q.answer];
+    assert.ok(right && 'dino' in right, `big seed ${seed}`);
+    assert.equal(right.dino, q.show.silhouette, `big seed ${seed}`);
+  }
+  assert.ok(silhouettes > 0, 'big level must sometimes ask silhouette questions');
+  assert.ok(rest > 0, 'big level must still ask math and fact questions');
+});
+
+test('silhouette questions: wrong options have another body shape than the one shown', () => {
+  const dinoA: Dino = { ...DINOS[0]!, id: 'dino-a', group: 'dinosaur' };
+  const dinoB: Dino = { ...DINOS[0]!, id: 'dino-b', group: 'dinosaur' };
+  const ptero: Dino = { ...DINOS[0]!, id: 'ptero', group: 'pterosaur', wingspan: true };
+  const marine: Dino = { ...DINOS[0]!, id: 'marine', group: 'marine' };
+  const pool = [dinoA, dinoB, ptero, marine];
+  const ids = pool.map((d) => d.id);
+  const byId = new Map(pool.map((d) => [d.id, d]));
+
+  for (let seed = 1; seed <= 200; seed++) {
+    const prng = seeded(seed);
+    let first = true;
+    const rand: Rand = () => {
+      if (first) {
+        first = false;
+        return 0.1; // < 0.5 triggers silhouette
+      }
+      return prng();
+    };
+    const q = makeQuestion('small', rand, DINOS[0]!, pool, ids);
+    assert.equal(q.kind, 'silhouette', `seed ${seed}`);
+    assert.ok(q.show && 'silhouette' in q.show, `seed ${seed}`);
+    const shown = byId.get(q.show.silhouette)!;
+    const right = q.options[q.answer];
+    assert.ok(right && 'dino' in right, `seed ${seed}`);
+    assert.equal(right.dino, shown.id, `seed ${seed}`);
+    for (const o of q.options) {
+      if (o === right) continue;
+      assert.ok('dino' in o, `seed ${seed}`);
+      const d = byId.get(o.dino)!;
+      assert.notEqual(d.group, shown.group, `seed ${seed}: option ${d.id} has the same body shape as the shown ${shown.id}`);
+    }
   }
 });
 
@@ -112,20 +187,21 @@ test('options are shuffled so the answer is not always at the same index', () =>
   assert.deepEqual([...answers].sort(), [0, 1, 2], 'answer must appear at all option indices');
 });
 
-test('count questions: prompt, range, audio, and non-negative options', () => {
+test('count and add questions: prompt, range, audio, and non-negative options', () => {
   const counts = new Set<number>();
+  const kinds = new Set<string>();
   let hasZeroOption = false;
 
   for (let seed = 1; seed <= 400; seed++) {
     const q = makeQuestion('small', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, []);
-    assert.equal(q.kind, 'count');
+    kinds.add(q.kind);
     assert.equal(q.prompt.sv, 'Hur många dinosaurier?');
     assert.equal(q.prompt.en, 'How many dinosaurs?');
     assert.equal(q.say, 'count');
-    assert.ok(q.show && 'n' in q.show);
-    const n = q.show.n;
-    assert.ok(n >= 1 && n <= 5, `count for small must be between 1 and 5, got ${n}`);
-    counts.add(n);
+    assert.ok(q.show && ('n' in q.show || 'add' in q.show));
+    const n = 'n' in q.show ? q.show.n : q.show.add[0] + q.show.add[1];
+    assert.ok(n >= 1 && n <= 5, `total for small must be between 1 and 5, got ${n}`);
+    if (q.kind === 'count') counts.add(n);
 
     for (const opt of q.options) {
       assert.ok('text' in opt);
@@ -136,6 +212,7 @@ test('count questions: prompt, range, audio, and non-negative options', () => {
   }
 
   assert.deepEqual([...counts].sort((a, b) => a - b), [1, 2, 3, 4, 5], 'count must cover 1 to 5');
+  assert.deepEqual([...kinds].sort(), ['add', 'count']);
   assert.ok(hasZeroOption, '0 should be possible as a distractor option');
 });
 
@@ -407,4 +484,40 @@ test('longest fact questions: 20 failed attempts give up and reroll type', () =>
   // Mutant <= 20 or tries-- allows a 21st attempt which succeeds and returns 'longest'.
   assert.equal(q.kind, 'fact');
   assert.equal(q.prompt.sv, 'Vad åt D1?');
+});
+
+test('dig questions: only for the youngest, a third of theirs, the hidden animal is the right answer among open cards', () => {
+  let digs = 0;
+  for (let seed = 1; seed <= 600; seed++) {
+    for (const level of LEVELS) {
+      const q = makeQuestion(level, seeded(seed), DINOS[0]!, DINOS, withImage);
+      if (q.kind !== 'dig') continue;
+      assert.equal(level, 'small', `seed ${seed}`);
+      digs++;
+      assert.ok(q.show && 'dig' in q.show && key(q.options[q.answer]!) === q.show.dig, `seed ${seed}`);
+      assert.ok(q.options.every((o) => withImage.includes(key(o))), `seed ${seed}: a locked animal shown`);
+      assert.equal(q.say, 'who');
+    }
+  }
+  assert.ok(digs > 150 && digs < 250, String(digs));
+  // Without three pictures there is nothing to choose between: no dig.
+  for (let seed = 1; seed <= 100; seed++) assert.notEqual(makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, withImage.slice(0, 2)).kind, 'dig');
+});
+
+test('digging: one touch is not enough, a touch outside does nothing, scraping most of the stone digs the animal out', () => {
+  const cleared = new Set<number>();
+  digAt(cleared, 0.5, 0.5);
+  assert.equal(cleared.size, 4);
+  assert.equal(dugOut(cleared), false);
+  digAt(cleared, 3, 3);
+  digAt(cleared, -1, 0.5);
+  assert.equal(cleared.size, 4);
+  // Row by row from the top: done after 60 % of the cells, not before.
+  const sizes: number[] = [];
+  for (let row = 0; row < DIG_ROWS && !dugOut(cleared); row++) {
+    for (let col = 0; col < DIG_COLS && !dugOut(cleared); col++) { digAt(cleared, (col + 0.5) / DIG_COLS, (row + 0.5) / DIG_ROWS); sizes.push(cleared.size); }
+  }
+  assert.ok(dugOut(cleared));
+  assert.ok(cleared.size >= 0.6 * DIG_COLS * DIG_ROWS && sizes.at(-2)! < 0.6 * DIG_COLS * DIG_ROWS);
+  assert.ok([...cleared].every((c) => Number.isInteger(c) && c >= 0 && c < DIG_COLS * DIG_ROWS));
 });

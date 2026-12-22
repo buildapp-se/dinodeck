@@ -1,4 +1,4 @@
-import type { State } from './state.ts';
+import { TIMERS, isBackup, type State, type Timer } from './state.ts';
 import { buildTime, t } from './text.ts';
 
 export interface ParentContext {
@@ -6,12 +6,22 @@ export interface ParentContext {
   /** ISO time of the build. */
   build: string;
   /** How far the child has come, for the summary at the top. Names newest first. */
-  progress: { won: number; toWin: number; hatched: number; babies: number; latest: string[] };
+  progress: { won: number; toWin: number; hatched: number; babies: number; latest: string[]; week: string[] };
+  /** The animals the child has open: only those can be printed, as on their own card. */
+  printable: { id: string; name: string }[];
+  print(ids: string[]): void;
   /** Each changes the state and saves it; the view then redraws itself. */
   toggleUnlock(): void;
   toggleMute(): void;
   toggleCute(): void;
   toggleLang(): void;
+  setTimer(minutes: Timer): void;
+  /** The whole saved state as text, for the save file. */
+  backup(): string;
+  /** How many won cards a save file holds, for the question before it replaces the collection. */
+  wonIn(raw: string): number;
+  /** Replaces the collection with a save file's (already checked with isBackup). */
+  restore(raw: string): void;
   reset(): void;
 }
 
@@ -54,7 +64,26 @@ function summaryHtml(ctx: ParentContext): string {
       <dt>${t(l, 'babiesHatched')}</dt><dd>${meter(p.hatched, p.babies)} ${p.hatched} / ${p.babies}</dd>
       <dt>${t(l, 'favorites')}</dt><dd>${ctx.state.favorites.length}</dd>
       <dt>${t(l, 'latestWon')}</dt><dd lang="la">${p.latest.length ? p.latest.join(', ') : `<span lang="${l}">${t(l, 'noneYet')}</span>`}</dd>
+      <dt>${t(l, 'wonThisWeek')}</dt><dd lang="la">${p.week.length ? p.week.join(', ') : `<span lang="${l}">${t(l, 'noneThisWeek')}</span>`}</dd>
     </dl>`;
+}
+
+/** Colouring pages for several animals at once. The child's favourites start ticked. */
+function printPickHtml(ctx: ParentContext): string {
+  const l = ctx.state.lang;
+  const ticked = ctx.printable.filter((d) => ctx.state.favorites.includes(d.id)).length;
+  return `
+    <details class="print-pick">
+      <summary class="row">${t(l, 'printMany')}</summary>
+      <div class="pick-tools">
+        <button type="button" class="chip" data-pick="all">${t(l, 'pickAll')}</button>
+        <button type="button" class="chip" data-pick="none">${t(l, 'pickNone')}</button>
+      </div>
+      <ul class="pick-list">${ctx.printable
+        .map((d) => `<li><label lang="la"><input type="checkbox" value="${d.id}"${ctx.state.favorites.includes(d.id) ? ' checked' : ''}>${d.name}</label></li>`)
+        .join('')}</ul>
+      <button type="button" class="big" data-act="print"${ticked ? '' : ' disabled'}>${t(l, 'printGo')} (${ticked})</button>
+    </details>`;
 }
 
 export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): void {
@@ -68,6 +97,15 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       <button type="button" class="row" data-act="mute" role="switch" aria-checked="${!state.muted}">${t(l, 'soundOn')} <span class="switch" aria-hidden="true"></span></button>
       <button type="button" class="row" data-act="cute" role="switch" aria-checked="${state.cute}">${t(l, 'cute')} <span class="switch" aria-hidden="true"></span></button>
       <button type="button" class="row" data-act="lang">${t(l, 'language')} <b>${t(l, 'thisLang')}</b></button>
+      <div class="row timer" role="group" aria-label="${t(l, 'playTime')}">${t(l, 'playTime')}
+        <span class="seg">${TIMERS.map((m) => `<button type="button" data-timer="${m}" aria-pressed="${state.timer === m}">${m ? `${m} min` : t(l, 'timerOff')}</button>`).join('')}</span>
+      </div>
+      <p class="source">${t(l, 'playTimeHint')}</p>
+      ${printPickHtml(ctx)}
+      <button type="button" class="row" data-act="save">${t(l, 'saveFile')}</button>
+      <button type="button" class="row" data-act="load">${t(l, 'loadFile')}</button>
+      <input type="file" accept="application/json,.json" hidden>
+      ${matchMedia('(display-mode: standalone)').matches ? '' : `<p class="source">${t(l, 'homeScreen')}</p>`}
       <a class="big" href="#/">${t(l, 'done')}</a>
       <button type="button" class="row danger" data-act="reset">${t(l, 'reset')}</button>
       <p class="hint" role="status">${note}</p>
@@ -77,11 +115,71 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
 
   let armed = false;
   let resetTimer = 0;
+  const hint = view.querySelector<HTMLElement>('.hint')!;
+  const file = view.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const load = view.querySelector<HTMLButtonElement>('[data-act="load"]')!;
+  // A save file read and checked, waiting for the second tap: it replaces everything on this device.
+  let pending = '';
+  let loadTimer = 0;
+  const disarm = (): void => { pending = ''; load.textContent = t(l, 'loadFile'); load.classList.remove('confirm'); };
+  file.addEventListener('change', async () => {
+    const raw = await file.files?.[0]?.text().catch(() => '') ?? '';
+    file.value = ''; // the same file can be picked again
+    // A new pick replaces an earlier one still waiting for its second tap, and its timer.
+    clearTimeout(loadTimer);
+    disarm();
+    if (!isBackup(raw)) { hint.textContent = t(l, 'loadBad'); return; }
+    pending = raw;
+    hint.textContent = `${t(l, 'fileCards')}: ${ctx.wonIn(raw)}`;
+    load.textContent = t(l, 'loadSure');
+    load.classList.add('confirm');
+    loadTimer = window.setTimeout(() => { disarm(); hint.textContent = ''; }, 8000);
+  });
+  const boxes = [...view.querySelectorAll<HTMLInputElement>('.pick-list input')];
+  const go = view.querySelector<HTMLButtonElement>('[data-act="print"]')!;
+  const count = (): void => {
+    const n = boxes.filter((b) => b.checked).length;
+    go.textContent = `${t(l, 'printGo')} (${n})`;
+    go.disabled = n === 0;
+  };
+  view.querySelector('.pick-list')!.addEventListener('change', count);
   // One listener on the section: it is replaced with the markup on every redraw, so nothing piles up.
   view.querySelector('.parent')!.addEventListener('click', (e) => {
+    const pick = (e.target as Element).closest<HTMLElement>('[data-pick]');
+    if (pick) {
+      for (const b of boxes) b.checked = pick.dataset.pick === 'all';
+      count();
+      return;
+    }
+    const timer = (e.target as Element).closest<HTMLElement>('[data-timer]');
+    if (timer) {
+      ctx.setTimer(Number(timer.dataset.timer) as Timer);
+      renderParent(view, ctx);
+      return;
+    }
     const button = (e.target as Element).closest<HTMLElement>('[data-act]');
     if (!button) return;
     const act = button.dataset.act;
+    // No redraw: the list stays open with the same ticks, to print again or pick others.
+    if (act === 'print') {
+      ctx.print(boxes.filter((b) => b.checked).map((b) => b.value));
+      return;
+    }
+    if (act === 'save') {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ctx.backup()], { type: 'application/json' }));
+      a.download = `dinodeck-${new Date().toLocaleDateString('sv-SE')}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      return;
+    }
+    if (act === 'load') {
+      if (!pending) { file.click(); return; }
+      clearTimeout(loadTimer);
+      ctx.restore(pending);
+      renderParent(view, ctx, t(state.lang, 'loadDone'));
+      return;
+    }
     if (act === 'reset' && !armed) {
       // Two taps: the only thing in here that cannot be undone.
       armed = true;

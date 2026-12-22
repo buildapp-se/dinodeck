@@ -45,6 +45,8 @@ export interface State {
   favorites: string[];
   /** Ids won in challenges. Starters are open without being listed here. */
   won: string[];
+  /** Won cards that have been turned over: the NY badge on the front is gone. */
+  seen: string[];
   scene: Scene;
   /** Parent mode: every card open without touching what has been won. */
   unlockAll: boolean;
@@ -56,13 +58,27 @@ export interface State {
   hatched: string[];
   /** The local date (YYYY-MM-DD) the last egg was opened: one egg a day. */
   eggDay: string;
+  /** The local date (YYYY-MM-DD) each card was won on, for the parent's week. Cards won before 2026-11-25 have none. */
+  wonOn: Record<string, string>;
+  /** Parent mode: minutes of play before the dinosaurs go to sleep. 0 is off. */
+  timer: Timer;
+  /** The local date (YYYY-MM-DD) the play time ran out: asleep for the rest of that day, until a parent's long press. */
+  sleptOn: string;
 }
+
+export const TIMERS = [0, 10, 20, 30] as const;
+export type Timer = (typeof TIMERS)[number];
+
+/** Has the play time run out? Never with the timer off. */
+export const timeUp = (playedMs: number, timer: Timer): boolean => timer > 0 && playedMs >= timer * 60_000;
+
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '' };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '' };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -79,23 +95,54 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     lang: d.lang === 'sv' || d.lang === 'en' ? d.lang : fallbackLang,
     favorites: idList(d.favorites),
     won: idList(d.won),
+    seen: idList(d.seen),
     scene: parseScene(d.scene, knownIds),
     unlockAll: d.unlockAll === true,
     muted: d.muted === true,
     cute: d.cute === true,
     onboarded: d.onboarded === true,
     hatched: idList(d.hatched),
-    eggDay: typeof d.eggDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.eggDay) ? d.eggDay : '',
+    eggDay: isDay(d.eggDay) ? d.eggDay : '',
+    wonOn: Object.fromEntries(
+      Object.entries(typeof d.wonOn === 'object' && d.wonOn !== null ? d.wonOn : {}).filter(([id, day]) => knownIds.includes(id) && isDay(day)),
+    ),
+    timer: TIMERS.find((m) => m === d.timer) ?? 0,
+    sleptOn: isDay(d.sleptOn) ? d.sleptOn : '',
   };
 }
 
-/** Parent mode's reset: the collection starts over, the device's settings (language, sound, style) stay. */
+/** Is this text a save file from parent mode? A broken or foreign file must be refused: parseState would read it as an empty collection. */
+export function isBackup(raw: string): boolean {
+  try {
+    const d: unknown = JSON.parse(raw);
+    return typeof d === 'object' && d !== null && (d as { v?: unknown }).v === 1 && Array.isArray((d as { won?: unknown }).won);
+  } catch {
+    return false;
+  }
+}
+
+/** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '' };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn };
+}
+
+/** Cards won in the seven days up to and including `today` (YYYY-MM-DD), newest first. */
+export function wonThisWeek(wonOn: Readonly<Record<string, string>>, today: string): string[] {
+  const [y, m, d] = today.split('-').map(Number);
+  const from = new Date(Date.UTC(y!, m! - 1, d! - 6)).toISOString().slice(0, 10);
+  return Object.entries(wonOn)
+    .filter(([, day]) => day >= from && day <= today)
+    .sort((a, b) => b[1].localeCompare(a[1]))
+    .map(([id]) => id);
 }
 
 export function toggleFavorite(favorites: readonly string[], id: string): string[] {
   return favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
+}
+
+/** A won card keeps its NY badge until it has been turned over once. */
+export function markSeen(seen: readonly string[], id: string): string[] {
+  return seen.includes(id) ? [...seen] : [...seen, id];
 }
 
 /** The top card goes to the back: nothing is ever dismissed for good. */

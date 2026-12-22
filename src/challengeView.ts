@@ -1,4 +1,4 @@
-import { LEVELS, WINS_NEEDED, makeQuestion, type Level, type Option, type Question } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, WINS_NEEDED, digAt, dugOut, makeQuestion, type Level, type Option, type Question } from './challenge.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { t } from './text.ts';
 import { icon } from './icons.ts';
@@ -15,6 +15,8 @@ export interface ChallengeContext {
   /** Set by "One more": play straight away at the level just played. */
   level?: Level;
   artHtml(d: Dino): string;
+  /** The picture file for an animal in the chosen style (src/cute.ts). */
+  art(id: string): string;
   oneMore(level: Level): void;
   onWin(d: Dino): void;
   roar(d: Dino): void;
@@ -24,6 +26,10 @@ export interface ChallengeContext {
   say(key: string): void;
 }
 
+// A slow network must not hold the first question back (19 s on Slow 3G, forever if a picture never answers):
+// a picture that is not in by then sits this game out, and the next game asks again.
+const PROBE_MS = 1500;
+
 /** Resolves to the ids whose picture actually loads. Missing art is normal until the images are made. */
 function findImages(dinos: readonly Dino[]): Promise<string[]> {
   const probe = (d: Dino) =>
@@ -31,6 +37,7 @@ function findImages(dinos: readonly Dino[]): Promise<string[]> {
       const img = new Image();
       img.onload = () => resolve(d.id);
       img.onerror = () => resolve(null);
+      setTimeout(() => resolve(null), PROBE_MS);
       img.src = `img/${d.id}.webp`;
     });
   return Promise.all(dinos.map(probe)).then((ids) => ids.filter((id): id is string => id !== null));
@@ -42,6 +49,61 @@ const stars = (count: number, l: Lang): string => `<div class="progress" aria-la
 
 // Short buzzes where the device has them (Android); iPhones ignore this.
 const buzz = (pattern: number | number[]): void => { try { navigator.vibrate?.(pattern); } catch { /* not allowed here */ } };
+
+/**
+ * Covers the line drawing with stone that a finger, a mouse or the Dig button scrapes away. Calls `done` once, when enough is gone.
+ * ponytail: progress is counted on a coarse grid (challenge.ts), not from the pixels; a very fast stroke marks only its two ends.
+ */
+function stone(box: HTMLElement, btn: HTMLButtonElement, done: () => void): void {
+  const canvas = box.querySelector('canvas')!;
+  const w = (canvas.width = box.clientWidth || 300);
+  const h = (canvas.height = box.clientHeight || 200);
+  const g = canvas.getContext('2d');
+  if (!g) return done(); // no canvas: the drawing is simply shown
+  g.fillStyle = '#8d8377';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = i % 2 ? 'rgba(60, 52, 44, .22)' : 'rgba(255, 248, 235, .16)';
+    g.beginPath();
+    g.ellipse(Math.random() * w, Math.random() * h, 4 + Math.random() * 22, 3 + Math.random() * 10, Math.random() * 3, 0, 7);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'destination-out';
+  g.lineCap = 'round';
+  g.lineWidth = (2 * w) / DIG_COLS;
+  const cleared = new Set<number>();
+  const check = (): void => {
+    if (!dugOut(cleared)) return;
+    canvas.remove();
+    done(); // before the button goes: hiding it drops the focus that done() moves on
+    btn.hidden = true;
+  };
+  let last: [number, number] | null = null;
+  const scrape = (e: PointerEvent): void => {
+    if (!e.buttons && e.type !== 'pointerdown') return;
+    const r = canvas.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * w;
+    const y = ((e.clientY - r.top) / r.height) * h;
+    g.beginPath();
+    g.moveTo(...(last ?? [x, y]));
+    g.lineTo(x, y);
+    g.stroke();
+    last = [x, y];
+    digAt(cleared, x / w, y / h);
+    check();
+  };
+  canvas.addEventListener('pointerdown', (e) => { last = null; canvas.setPointerCapture(e.pointerId); scrape(e); });
+  canvas.addEventListener('pointermove', scrape);
+  // Without a pointer: every press takes a quarter of the stone, left to right.
+  let presses = 0;
+  btn.addEventListener('click', () => {
+    const cols = DIG_COLS / 4;
+    g.clearRect((presses * cols * w) / DIG_COLS, 0, (cols * w) / DIG_COLS, h);
+    for (let row = 0; row < DIG_ROWS; row++) for (let col = presses * cols; col < (presses + 1) * cols; col++) cleared.add(row * DIG_COLS + col);
+    presses++;
+    check();
+  });
+}
 
 /** 24 dots flying out from the centre: the win here and the hatched egg. */
 export const burstHtml = (): string => `<div class="burst" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => { const r = i % 2 ? 80 : 140; return `<span style="--dx:${Math.round(Math.cos(i * Math.PI / 12) * r)}px;--dy:${Math.round(Math.sin(i * Math.PI / 12) * r)}px"></span>`; }).join('')}</div>`;
@@ -55,7 +117,7 @@ export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): voi
       <h2>${ctx.repeat ? t(l, 'allWon') : `${t(l, 'winThis')} ${ctx.target.name}`}</h2>
       <p class="hint">${t(l, 'howOld')} ${sayBtn('how-old', l)}</p>
       <div class="levels">
-        ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}" aria-label="${AGES[lv][0]} ${l === 'sv' ? 'till' : 'to'} ${AGES[lv].at(-1)} ${t(l, 'years')}"><span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join('')}</span><small>${t(l, 'years')}</small></button>`).join('')}
+        ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}"><span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join(' ')}</span> <small>${t(l, 'years')}</small></button>`).join('')}
       </div>
     </section>`;
   ctx.say('how-old');
@@ -83,7 +145,10 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
 
   const showHtml = (q: Question): string => {
     if (!q.show) return '';
-    if ('n' in q.show) return `<div class="count" aria-hidden="true">${Array.from({ length: q.show.n }, () => `<img src="img/tyrannosaurus-rex.webp" alt="">`).join('')}</div>`;
+    const dinos = (n: number): string => Array.from({ length: n }, () => `<img src="${ctx.art('tyrannosaurus-rex')}" alt="">`).join('');
+    if ('n' in q.show) return `<div class="count" aria-hidden="true">${dinos(q.show.n)}</div>`;
+    if ('add' in q.show) return `<div class="count add" aria-hidden="true"><span>${dinos(q.show.add[0])}</span><b>+</b><span>${dinos(q.show.add[1])}</span></div>`;
+    if ('dig' in q.show) return `<div class="shape dig"><img src="img/line/${q.show.dig}.webp" alt=""><canvas aria-hidden="true"></canvas></div><p class="dig-row"><button type="button" class="chip" data-dig>${t(l, 'dig')}</button></p>`;
     const d = byId.get(q.show.silhouette);
     return d ? `<div class="shape locked">${ctx.artHtml(d)}</div>` : '';
   };
@@ -91,6 +156,7 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
   const ask = (): void => {
     if (gone()) return;
     const q = makeQuestion(level, Math.random, ctx.target, ctx.dinos, withImage);
+    let misses = 0;
     view.innerHTML = `
       <section class="challenge">
         <p class="win-count" aria-label="${ctx.wonCount} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="collect"><i style="width:${Math.round((100 * ctx.wonCount) / toWin)}%"></i></span>${ctx.wonCount} / ${toWin}</p>
@@ -103,7 +169,21 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
       </section>`;
     // Read aloud for the two younger levels, a moment after the question appears.
     const say = q.say;
-    if (say && level !== 'big') setTimeout(() => { if (!gone()) ctx.say(say); }, 300);
+    const digBtn = view.querySelector<HTMLButtonElement>('[data-dig]');
+    if (digBtn) {
+      // The answers and the spoken question wait until the animal is dug out.
+      const options = view.querySelector<HTMLElement>('.options')!;
+      const msg = view.querySelector('#msg')!;
+      options.hidden = true;
+      msg.textContent = t(l, 'digHint');
+      stone(view.querySelector<HTMLElement>('.shape.dig')!, digBtn, () => {
+        const viaButton = document.activeElement === digBtn;
+        options.hidden = false;
+        msg.innerHTML = '&nbsp;';
+        if (viaButton) options.querySelector<HTMLButtonElement>('[data-i]')?.focus();
+        if (say && !gone()) ctx.say(say);
+      });
+    } else if (say && level !== 'big') setTimeout(() => { if (!gone()) ctx.say(say); }, 300);
     view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((btn) =>
       btn.addEventListener('click', () => {
         if (Number(btn.dataset.i) !== q.answer) {
@@ -113,6 +193,8 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
           ctx.chime('wrong');
           if (level !== 'big') ctx.say('try-again');
           view.querySelector('#msg')!.textContent = t(l, 'tryAgain');
+          // After two misses only the right answer is left: let it pulse.
+          if (++misses === 2) view.querySelector(`[data-i="${q.answer}"]`)?.classList.add('hint');
           return;
         }
         right++;

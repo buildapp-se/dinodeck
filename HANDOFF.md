@@ -4,16 +4,178 @@ status: active
 currentGoal: 50 djur live, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Batch 5 (20 djur) researchas med Codex. Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Batch 5: data ur docs/research/batch-5a.md och batch-5b.md, målning, söt bild och målarbild (Codex), vrål, läte och uttal (lokalt); söta vrål först efter 2026-11-06 (ElevenLabs). Uppläsning för batch 4 och 5 saknas (OmniVoice). Äldre: `uv run tools/retake-read.py audio-src/read/check.log`
 blockers: []
-reviewedAt: 2026-10-29
+reviewedAt: 2026-12-22
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-22: grenen `batch-5` uppdaterad med main och pushad
+
+Grenen bygger på dagens main igen och finns på GitHub. Fortfarande inte mergad: 12 av 20 söta bilder, alla 20 målarbilder och de söta vrålen saknas. Nästa steg står under 2026-10-29 nedan.
 
 ## 2026-10-29: söta ungar live, batch 5 pausad på grenen `batch-5`
 
 - **Live (`5bf44f2`):** de 12 kläckta ungarna i söt stil (`babySrc` i `src/cute.ts`, källor `img-src/cute/baby/`, brief `img-src/cute/BRIEF-baby.md`).
 - **Grenen `batch-5`, ej mergad:** 20 nya djur (research `docs/research/batch-5a.md`, `batch-5b.md`), data, vrål, läten, namn, alla 20 målningar, 8 av 20 söta bilder. Tidslinjens skaltak 120 (`MAX_PX_PER_MYA`). Söta vrål väntar på ElevenLabs 2026-11-06: `CUTE_ROAR_LATER` spelar filmvrålet så länge.
 - **Pausad av Patrik:** en annan agent har förtur på Codex. Starta inte förrän han säger till. Då: `bash img-src/run-art6b.sh` (gör bara saknade söta bilder och alla 20 målarbilder), sedan `tools/convert-art.py` och `tools/make-outlines.py`, tester, merge och push.
+
+## 2026-12-09: nattpass 13, tomma lägen och fellägen (agent, worktree `_wt/dinodeck-1209g`, gren `natt13/2026-12-09`, klart)
+
+- **Backloggen** har inga `[ready-for-agent]`-punkter. Appen kördes med Playwright (Chromium, 390 px) mot `vite preview` i lägen en riktig besökare hamnar i: första besöket med tomt `localStorage` och med `localStorage` som kastar (privat läge) på alla vyer plus en utmaning, Samlingens sökning utan träffar och med extrem text (2 000 tecken, regextecken, emoji, bara mellanslag), Slow 3G första besök, bilder som aldrig svarar, nätet borta efter laddning (utmaning på tre nivåer, kortlek, tidslinje). Inga sidfel; "Inga djur passar" visas när sökningen inte träffar.
+- **Rättat** (BACKLOG P3): utmaningen väntade på alla bilder innan första frågan, 19 s på Slow 3G och för alltid om en bild inte svarar (`1054973`); ett öppet kort utan bild visade ett hänglås (`214da36`).
+- **Inte ändrat:** en sökning med bara tecken som inte är bokstäver eller siffror (`.*(`, emoji) visar alla 50 djur, eftersom `filterDinos` jämför bara bokstäver och siffror. Dagens ägg-knappen är en tom cirkel när äggbilden inte laddats (samma läge, nätet borta före första bilden).
+- **Verifierat:** `npm test` 85/85, `npm run build`; i `%TEMP%\aifabriken-lanes\natt13-dinodeck\`: `slow.mjs` och `ph.mjs` röda före och gröna efter, `kinds.mjs` (silhuett och gräv kommer fortfarande på vanligt nät), `probe.mjs` och `net.mjs` utan sidfel.
+- **Rättat i dokumenten:** sökvägar i nattpass 5, 7 och 10 där bakåtsnedstrecken blivit radbrytning, tabb och sidmatning (`natt10-dinodeck`, `natt5-dinodeck\fit.mjs`, `natt7-dinodeck\win.mjs`).
+- **Fälla för skript:** ett bakåtsnedstreck i text som skrivs via heredoc i Bash-verktyget kan försvinna; skriv filen med Write-verktyget och bygg sökvägen med `String.fromCharCode(92)`.
+
+## 2026-12-09: nattpass 10 (agent, worktree `_wt/dinodeck-1209d`, gren `natt10/2026-12-09`, klart)
+
+- **Backloggen** har fortfarande inga punkter en agent kan göra ensam. Appen kördes med Playwright mot `vite preview` där tidigare pass inte gått: 200 % text (Chromium) och Firefox på det som byggts efter 2026-11-25 (Samlingens filter, föräldralägets nya rader, sovskärmen, alla frågetyper på tre nivåer) på 360, 390 och 1 440 px, sv och en; bara tangentbord i Chromium och Firefox på sju vyer; Slow 3G första besök (gränssnittet efter cirka 4,2 s, första bilden 7 till 14 s, inga fel).
+- **Rättat** (BACKLOG P3, `498fe34`): föräldraläget trycktes ihop och speltidsknapparna låg utanför sin rad, en följd av `dceb631`.
+- **Inte ändrat:** i Firefox hamnar ett fokuserat kort i Samling delvis under menyn på 360 px (ovankanten och fokusringen syns, Firefox rullar inte fram ett delvis synligt element); WCAG 2.4.11 kräver bara att det inte döljs helt.
+- **Verifierat:** `npm test` 85/85, `npm run build`, `timer.mjs` i `%TEMP%\aifabriken-lanes\natt10-dinodeck\` rött före och grönt efter, `big.mjs`, `kb.mjs`, `natt5-dinodeck\fit.mjs` och `natt7-dinodeck\win.mjs` gröna.
+- **Fälla för skript:** en annan sessions server kan lyssna på samma port på `127.0.0.1` medan `vite preview` lyssnar på `[::1]`; Firefox valde den andra servern. Använd `http://[::1]:<port>/`.
+
+## 2026-12-09: nattpass 7 (agent, worktree `_wt/dinodeck-1209a`, gren `natt7/2026-12-09`, klart)
+
+- **Backloggen** har fortfarande inga punkter en agent kan göra ensam. Appen kördes med Playwright mot `vite preview` i Chromium och WebKit: alla vyer på 360, 390, 667×375, 844×390, 820×1180 och 1 440 px (sv och en), vinstskärmen till slut på fem storlekar (ryms överallt), och funktionerna sedan WebKit-passet 2026-11-25: Samlingens sök och filter, spara och läsa in samlingen, gräv. Två fel rättade (BACKLOG P3): en dålig sparfil efter en bra lät knappen ersätta samlingen med den första filen (`c052d8b`), dold länk fick tangentbordsfokus på liggande telefon (`048d0ee`).
+- **Inte ändrat:** länkarna Integritet och Licenser i föräldraläget är 22 px höga, men står i en textrad med mellanrum (WCAG 2.5.8 undantag).
+- **Verifierat:** `npm test` 85/85, `npm run build`, `load2.mjs` och `focus.mjs` i `%TEMP%\aifabriken-lanes\natt7-dinodeck\` röda före och gröna efter; `win.mjs`, `explore.mjs`, `flows.mjs` gröna.
+- **Fälla för skript:** utmaningens knappar animeras (skakning, puls), så Playwrights `click` väntar på "stable" tills tiden går ut; klicka med `force: true`.
+
+## 2026-12-08: nattpass 2 (agent, worktree `_wt/dinodeck-1208q`, gren `natt5/2026-12-08`, klart)
+
+- **Backloggen** har fortfarande inga punkter en agent kan göra ensam, så appen kördes med Playwright mot `vite preview` på små telefoner (360×640, 375×667), 390×844, liggande och 1 440 px. Två fel rättade (BACKLOG P3): silhuettfrågans svar under menyn på liten telefon (`dceb631`), engelska periodnamn kapade i scenen (`0f08db4`).
+- **Verifierat:** `npm test` 85/85, `npm run build`, `fit.mjs` och `seg.mjs` i `%TEMP%\aifabriken-lanes\natt5-dinodeck\` röda före och gröna efter. Inte mätt: vinstskärmen på liten telefon.
+- **Fälla för skript:** sätt `localStorage` och ladda om sidan innan hashbyten; ett hashbyte läser inte om det sparade läget.
+
+## 2026-12-08: nattpass (agent, worktree `_wt/dinodeck-1208m`, gren `natt2/2026-12-08`, klart)
+
+- **Backloggen** saknar punkter en agent kan göra ensam (alla öppna kräver Patrik, riktig enhet, lyssning, nya bilder eller källsatt research), så appen kördes med Playwright mot `vite preview` och två fel rättades (BACKLOG P3): söt stil saknades i räkning, plus, tidslinje och sovskärm (`0105ad8`), och sökningen i Samling hittade inte "T. rex" (`ec6c110`).
+- **Inte ändrat, Patriks val:** grävfrågan i söt stil visar målningens linjeteckning under stenen men leksaksfigurer som svar. Antingen får de söta bilderna egna linjeteckningar (Codex, `img-src/BRIEF-line.md`, granskas för ögat), eller så ligger den söta bilden i färg under stenen, eller så får det vara (linjeteckningen visar den riktiga formen, som målarbilderna).
+- **Verifierat:** `npm test` 85/85, `npm run build`, `cute.mjs` och `search.mjs` i `%TEMP%\aifabriken-lanes\natt2-dinodeck\` rött live och grönt lokalt.
+
+## 2026-12-06: plus med figurer för 3 till 5 år (Claude, worktree `C:\dev\dinodeck-add`, gren `feat/addition`, klart)
+
+- **Byggt:** frågetypen `add` i `src/challenge.ts`: två grupper T. rex med ett plustecken emellan (`.count.add` i `src/style.css`), summan 2 till 5, samma uppläsning som räkning (`say: 'count'`). Tar hälften av räknefrågorna på 3 till 5 år. Önskemål från familjen: addition på nästa nivå var för svårt.
+- **Verifierat:** `npm test` 84/84, `npm run build`, Playwright mot `vite` i 375×667 och 844×390 (grupper och plustecken syns, svaren stämmer). **Ej provat på telefon.**
+
+## 2026-12-03: de fem godkända förslagen (agent, worktree `_wt/dinodeck-1203c`, gren `ja/2026-12-03`, klart)
+
+- **Byggt**, en commit per förslag, detaljer och bevis i BACKLOG under "Godkända förslag 2026-12-02": `tools/check-facts.py` (`bee1762`), beständig lagring och sparfil (`1f036f9`), speltid (`bab9862`), Samling med sök och filter (`92b535e`), frågetypen gräv (`3f8438a`). CONTEXT uppdaterad: Sparande, Samling, Utmaningar (fyra typer), Föräldraläge.
+- **Nytt i sparat läge:** `timer` (0, 10, 20, 30) och `sleptOn` (lokalt datum). Nollställning behåller båda. Integritetssidan nämner vald speltid.
+- **Agentens val:** gräv delar nivå 3 till 5 lika med silhuett och räkning; stenen räknas på ett rutnät 8×6 i stället för pixlar (ett mycket snabbt drag räknar bara ändpunkterna, markerat `ponytail:`); filterknapparna tar ett val per sort; speltidens räknare ligger i minnet.
+- **Patrik:** läs de 11 flaggorna från `check-facts.py` (BACKLOG); prova på telefon: gräv med finger, sparfilen i Safari, speltiden.
+- **Verifierat:** `npm test` 84/84, `npm run build`, fyra Playwright-skript mot `vite preview` i `%TEMP%\aifabriken-lanes\ja-dinodeck\` (`save.mjs`, `timer.mjs`, `collection.mjs`, `dig.mjs`), `uv run tools/check-facts.py --selftest` och en full körning mot PBDB.
+- **Fälla:** en knapp som göms tappar fokus direkt, så flytta fokus innan `hidden` sätts (`stone` i `src/challengeView.ts`). `.options` har `display: grid`, så `hidden` kräver en egen CSS-regel.
+
+## 2026-12-02: funktionspass (agent, worktree `_wt/dinodeck-1202a`, gren `feat/2026-12-02`, klart)
+
+- **Ingen produktkod ändrad.** De tolv förslagen för Dinodeck i `elwyn-dash/docs/proposals.json` saknar alla svar (`verdict` tomt), och inget av dem finns i koden (sökt i `src/`: ingen `storage.persist`, ingen frågetyp `listen` eller `dig`, inget Trumf, ingen speltimer, inga stavelser). Inget byggt utan ja.
+- **Backloggen:** varje öppen punkt kräver Patrik, riktig enhet, lyssning, nya Codex-bilder eller källsatt research (P2 alla sex, P3 cacheregeln, Appbutiker, ungar till 24 djur, ungarnas målarbilder). Mindre bilder för scenens fält är avskrivet två gånger 2026-11-25 (BACKLOG P3) och rördes inte.
+- **Verifierat:** `npm test` 76/76 och `npm run build` gröna på `31b824d`.
+
+## 2026-11-25: inställningar och språk (agent, worktree `_wt/dinodeck-1125t`, gren `prefs/2026-11-25`, klart)
+
+- **Kört** (playwright-core ur aifabriken, `%TEMP%\aifabriken-lanes\prefs-dinodeck\prefs.mjs`, tio vyer: kortlek, baksida, favoriter, utmaning, fråga, scen, tidslinje, detaljvy, föräldraläget, integritetssidan): mörkt läge, minskad rörelse, 200 % text på 1 280 och 390 px, 200 % zoom och `forced-colors`. Appen har inget mörkt läge (färgerna lika med och utan mörkt läge); minskad rörelse stoppar animationerna, ingen mjuk scroll.
+- **Rättat** (se BACKLOG P3): långa namn utanför rutan med stor text, menyetiketter på bred skärm, tidslinjens rutor, kanter och valt läge i kontrastläge, Maiasauras namnbetydelse lika på kortet och i ungens text.
+- **Språk:** all svensk text i `src/text.ts`, katalogen (alla 50 djur och 12 ungar), vyerna, `index.html`, `integritet.html` och manifestet genomläst. Inga andra klara fel: decimalkomma, tusentalsmellanrum och datum stämmer, inga tankstreck (testerna fäller dem redan).
+- **Agentens val:** tidslinjens texter har ett tak (15 till 18 px) i stället för att remsan görs om; på 390 px bryts menyetiketterna mitt i ordet med 200 % text, eftersom fem flikar inte rymmer dem hela.
+- **Verifierat:** `npm test` 76/76, `npm run build`, skriptet grönt lokalt mot `vite preview`.
+
+## 2026-11-25: webbläsarpass WebKit och Firefox (agent, worktree `_wt/dinodeck-1125x`, gren `xb/2026-11-25`, klart)
+
+- **Kört** (playwright-core 1.64.1 ur aifabriken: WebKit 27.2, Firefox 157.0, Chromium 156; skript i `%TEMP%\aifabriken-lanes\xb-dinodeck\`, `xb.mjs`): WebKit (Playwright) med iPhone 13-profilen, Chromium med Pixel 7, Firefox, WebKit och Chromium i 1 440×900. Flöden: första laddning, vändning och dold sida `inert`, svep till favorit, utmaning till vinst, scen (lägg till, dra, större), tidslinje till kort, detaljvy, föräldraspärren (fel och rätt svar, källan öppnas), föräldraläget med 3 s tryck och språkbyte, sparat läge efter omladdning, dagens ägg, snabba flikbyten med vyövergångar, offline via service workern (639 filer, servern avstängd: kortlek, tidslinje, scen, integritetssidan). Intl (`12 500,5`, datum, byggtid) lika i alla tre. Appen har inga datum-, tid- eller decimalfält, ingen urklipps- eller delningsknapp, ingen IndexedDB.
+- **Rättat:** WebKit (Playwright) saknar `AudioContext`, och ett tryck på en åldersknapp kastade då ett fel så att ingen fråga kom. `audioCtx()` i `src/sound.ts`: utan Web Audio blir det tyst. `src/sound.test.ts` rött före, grönt efter. En riktig iPhone har `AudioContext`; ändringen gör bara appen tålig där det saknas.
+- **Fälla, inte ett fel i appen:** WebKit (Playwright) på Windows följer inte `backface-visibility: hidden`, så kortets baksida syns spegelvänd genom framsidan. Samma fel med ett minimalt exempel utan appens CSS (`bf.mjs`); Chromium och Firefox visar framsidan. Skärmbilder av kortleken i den byggen säger alltså inget om Safari.
+- **Inte testat:** riktig iPhone eller iOS, riktiga pekhändelser (svep och långt tryck kördes som mus i en touch-profil), utskrift i WebKit och Firefox, ljud i WebKit.
+
+## 2026-11-25: funktionspass P3 (agent, worktree `_wt/dinodeck-1125p`, gren `p3/2026-11-25`, klart)
+
+- **Byggt:** "Vunna senaste veckan" i föräldralägets sammanfattning (BACKLOG Design, `76e3a39`). Nytt fält `wonOn` i det sparade läget; gamla vinster saknar datum.
+- **Inte byggt:** målarbilder av ungarna (kräver Codex-teckningar och ett val om knappens plats), övriga P3 kräver Patrik eller är avskrivna i BACKLOG.
+- **Verifierat:** `npm test` 75/75, `npm run build`, `%TEMP%\aifabriken-lanes\p3-dinodeck\week.mjs` mot `vite preview` (8 av 8).
+
+## 2026-11-25: scenarier i flera steg (agent, worktree `_wt/dinodeck-1125c`, gren `scen/2026-11-25`, klart)
+
+- **Körda** (Playwright mot `vite preview`, skript i `%TEMP%\aifabriken-lanes\scen-dinodeck\`): en vecka i ett svep (`s1-week.mjs`: favoriter, vinst, NY-märke, scen med storlek, vändning, ta bort och lägg tillbaka, rensa favoriter, föräldraläget med språkbyte och nollställning, samma kort vunnet igen), två kopior samtidigt (`s2-two-tabs.mjs`, `s3-egg-two-copies.mjs`), stor och gammal sparad data (`s4-volume.mjs`: 50 vunna och favoriter med dubbletter och okända id, 60 scendjur, ett sparat läge utan de senare fälten; 390 och 1 440 px), gårdagens installerade bygge som står öppet medan dagens installeras och nätet sedan försvinner (`s6-upgrade.mjs`), bredd- och vridbyte mitt i utmaning, scen, detaljvy, vänt kort och tidslinje (`s7-width.mjs`, 390×844, 844×390, 1 440×900, 360×640). Inloggning och import/export finns inte i appen.
+- **Rättat** (se BACKLOG P3): en sparning i den andra kopian tömde en pågående utmaning, nollställning där lämnade kortleken full av silhuetter, dagens ägg gav två ungar om det var öppet i båda kopiorna.
+- **Inte ändrat:** mindre bilder för scenens fält (BACKLOG P3, samma filer som kortleken). Lagring som tar slut mitt i en session ger inga sidfel, men det sparas inte; som tänkt.
+- **Verifierat:** `npm test` 73/73, `npm run build`, alla sex skript gröna. Inga nya enhetstester: rättningarna är DOM-kod i `src/main.ts` som `node --test` inte kör.
+
+## 2026-11-25: fart, tillgänglighet och metadata (agent, worktree `_wt/dinodeck-1125s`, gren `speed/2026-11-25`, klart)
+
+- **Mätt live** före och efter deploy med Playwright (Slow 4G, 4x CPU, 390 px; och 1 440 px utan strypning), kall cache, service worker avstängd, sju vyer. Före och efter per vy och rättningarna: BACKLOG P3, raderna Speed och WCAG i CONTEXT. Skripten: `%TEMP%\aifabriken-lanes\speed-dinodeck\` (`measure.mjs` med axe ur aifabriken, `flow.mjs`, `tl.mjs`).
+- **Rättat:** tidslinjens bilder laddas när de rullas fram, scenens periodknappar har egna små bilder (`public/img/bg-*-thumb.webp`, gjorda en gång med Pillow ur bakgrunderna: görs bakgrunderna om, gör om dem i 120×80), tre axe-fel, canonical och djurantalet i beskrivningen.
+- **Inte ändrat:** bilder utan `width`/`height` (CLS högst 0,033 ändå, rutorna har fast storlek i CSS), `fetchpriority` på scenens bakgrund (provat, ingen mätbar skillnad: fältets djurbilder delar samma bandbredd), cachetiden för `assets/` (Cloudflare-regel, Patriks beslut).
+- **Fälla:** porten 6743 var upptagen av en annan session; kontrollera med `netstat` före `--strictPort`.
+
+## 2026-11-24: andra felsökningen som användare (agent, worktree `_wt/dinodeck-1124k`, gren `hunt2/2026-11-24`, klart)
+
+- **Gått igenom** (Playwright mot `vite preview`, 390 och 1440 px, sv och en): alla 50 detaljsidor, okända adresser (`#/xyz`, och `#/dino/`, `#/utmaning/`, `#/scen/` med okänt id), föräldraläget och dess länkar, alla kort vunna, trasigt sparat läge, bilder och ljud som inte laddas, service worker-uppdatering mellan två byggen och offline efter installation. Alla 50 källänkar ger 200 med djurets namn i titeln (NHM:s "undefined"-fälla kontrollerad), buildapp.se-sidorna 200. Inga sidfel, inga trasiga bilder, inget vågrätt spill, ingen decimalpunkt i svensk text, siffrorna i katalogen lika på sv och en.
+- **Rättat** (se BACKLOG P3): "Tillbaka" efter omladdning, föräldraadressen och okänt kort (de två första parkerade av första felsökningen), integritetssidan och licenserna offline, integritetssidans text om nollställning.
+- **Verifierat:** `npm test` 73/73, `npm run build`, skripten i `%TEMP%\aifabriken-lanes\hunt2-dinodeck\` (`walk.mjs`, `flows.mjs`, `back.mjs`, `offline.mjs`, `update.mjs`). Inga nya enhetstester: DOM- och service worker-kod som `node --test` inte kör.
+- **Fälla:** Playwrights `waitForFunction` med en `async`-funktion väntar inte, löftet räknas som sant direkt. Polla med `evaluate` i en slinga.
+
+## 2026-11-24: felsökning som användare (agent, worktree `_wt/dinodeck-1124h`, gren `hunt/2026-11-24`, klart)
+
+- Alla flöden körda med Playwright mot `vite preview` på 390 och 1440 px, svenska och engelska: kortlek, utmaning till vinst, scen, tidslinje, favoriter, föräldraläge, dagens ägg, källfrågan (tom, 0, -1, decimalkomma), bakåt och omladdning, bara tangentbord, offline via service workern. Inga sidfel, inget vågrätt spill, offline fungerar på alla fem flikar.
+- **Rättat** (se BACKLOG P3): kortets dolda sida nåbar med Tab, scenens djur gick inte att flytta med tangentbord, dialoger låg kvar modala efter bakåt. Varje fel sett rött live och grönt lokalt med samma skript. Inga enhetstester: rättningarna är DOM-kod som `node --test` inte kör.
+- **Fynd, inte rättat:** omladdning på `#/foralder` visar kortleken med föräldraadressen kvar (föräldraläget kräver avsiktligt 3 s tryck); omladdning på ett kort öppnat från tidslinjen gör att "Tillbaka" leder till favoriterna (`backTo` i `src/main.ts` sparas inte). Båda ofarliga.
+
+## 2026-11-24: funktionspass (agent, worktree `dinodeck-1124f`, gren `feat/2026-11-24`, klart)
+
+- **Scenen döljer djur som blivit låsta igen** (`2b824e7`): ett djur som ställts ut medan "Alla kort öppna" var på stod kvar i färg, och i scenens målarbild, när brytaren slogs av. Nu döljs det men ligger kvar i det sparade (`shownItems` i `src/sceneView.ts`). Valt av agenten: dölja, inte ta bort, så att brytaren går att slå på igen utan förlust. Dolda djur räknas fortfarande mot taket på 20.
+- **Dagens ägg efter midnatt** (`9c9a606`): en app som återupptas utan omladdning visade inget nytt ägg förrän ett flikbyte. `visibilitychange` ritar om kortleken när äggets läge ändrats.
+- **Verifierat:** `npm test` 73/73, `npm run build`, Playwright-skript mot `vite preview` (scen och utskrift med brytaren av och på, ägg med låtsasklocka över midnatt och kläckning). Inte testat: riktig telefon.
+- **Backloggen rättad:** de tre scenbakgrunderna finns sedan 2026-10-03, alternativ bildstil är söt stil (2026-10-28).
+
+## 2026-11-24: djupsvep (agent, worktree `dinodeck-deep-1124`, gren `deep/2026-11-24`, klart)
+
+- **Backlog:** npm audit-raden stängd (`npm audit`: 0 sårbarheter med samma picomatch 4.0.7). Pteranodons 25 kg håller mot kortets källa (Wikipedia citerar Witton och Habib 2010: övre gräns 20 till 35 kg), inte ändrad. Innehållsraden (dubbletter, kannibalraden) lämnad: omskrivna rader måste läsas in på nytt av OmniVoice och avlyssnas, och kannibalraden är Patriks val.
+- **Mutation** (Stryker 10, command-löparen med filens egen test, concurrency 2): `text.ts` 24,71 till 100 % (tester i `text.test.ts`, två oanvända UI-nycklar borttagna), `babies.ts` och `scale.ts` 100 % redan, `sceneView.ts` 4,10 till 6,31 %: `startSize` exporteras och testas, all ren logik dödad. De 297 överlevarna är `renderScene`, DOM-kod som `node --test` inte kör utan ett DOM-bibliotek; inget tillagt för det.
+- **UX-granskning:** 7 av 7 skriptkontroller på alla fem flikar, skärmbilder telefon och dator. Inget fynd att rätta. Fälla: Git Bash gör om `"#/utmaning"` till en Windows-sökväg, kör `ux-checks.mjs` med `MSYS_NO_PATHCONV=1`; portarna 5287 och 5391 var upptagna av andra sessioners servrar, kontrollera att det är den egna bygget som svarar (asset-hash).
+
+## 2026-11-24: djupsvep, andra varvet (agent, samma worktree och gren, klart)
+
+- **Fel rättat:** två flikbyten snabbare än vyövergången kastade ett ofångat `Transition was skipped` (sett live i Chromium, 9 fel på 5 snabba byten; `ready` avvisas när en ny övergång tar över). `ready.catch` i `hashchange` i `src/main.ts`; lokalt bygge 0 fel på tre körningar med samma skript.
+- **Mutation:** `cute.ts` 33,33 till 100 % (en mutant med tom sökväg klarade `existsSync('public/')`, nu testas exakta sökvägar), `state.ts` 94,48 till 94,80 % (återställningstestet kontrollerar att söt stil faktiskt lästes in). De 9 överlevarna i `state.ts` är ekvivalenta typvakter.
+- Resten av backloggen kräver Patrik, riktig enhet, lyssning, nya bilder eller källsatt research (ungar till 24 djur).
+
+## 2026-11-24: backlogsvep (agent, worktree `dinodeck-sweep-1124`, gren `sweep/2026-11-24`, klart)
+
+- **Dagens ägg** sitter uppe till höger i kortleken (täckte ljudknappen uppe till vänster); NY-märket på översta kortet flyttar ned under ägget. Mätt i Chromium på fyra storlekar med ett Playwright-skript: krock med ljudknappen före på alla fyra, ingen krock efter. Placeringen är agentens val.
+- **Silhuettfrågan:** de fyra små tvåbenta (Coelophysis, Herrerasaurus, Eoraptor, Compsognathus) blir fel svar till varandra bara när inget annat djur finns (`LOOKALIKES` i `src/challenge.ts`). Nytt test sett rött före rättningen.
+- **Pteranodons källa:** AMNH och Museums Victoria ger CAPTCHA även i Chromium. UCMP Berkeley prövad, inte bytt (saknar vingfingret, vikten avviker), se BACKLOG P2.
+- Kvar i P2 kräver Patrik, riktig enhet, lyssning eller nya bilder.
+- Batch 5 ligger på grenen `batch-5` i huvudkopian, orörd av svepet.
+
+## 2026-11-18: backlogsvep (agent)
+
+- Manifestet har `screenshots` (tre för telefon, två breda, WebP i `public/screenshots/`, 195 kB, följer med i service workerns cache). `src/manifest.test.ts` fäller om en bild saknas eller har annan storlek än manifestet säger; sett rött med fel storlek. Chromium tolkar manifestet utan fel. Featuregrafiken väntar på Patrik (BACKLOG `[needs-info]`).
+- Pteranodons museikälla: ingen som går att kontrollera hittad, sökningen står i BACKLOG P2.
+- Fynd, inte rättat: dagens ägg täcker kortets ljudknapp (BACKLOG P2).
+
+## 2026-11-17: uppdateringsrunda
+
+- vite 8.3.8 och @types/node 26.6.6 inom intervallen. `npm test` 64/64 och `npm run build` gröna. Kvar 4 high i dev-kedjan (picomatch, ingen fix finns), se BACKLOG P3. Pushad till main, som deployar.
+
+## 2026-10-30: flera målarbilder på en gång
+
+- **Live:** föräldraläget har "Skriv ut målarbilder": en utfällbar lista med djuren barnet har öppna (som på kortet, låsta visas inte), favoriterna förvalda, knapparna Alla och Inga, en utskriftsdialog för hela valet.
+- **Så funkar det:** `printSheet(...sheets)` lägger varje ark i en egen `.print-sheet`. `tall` sitter nu per ark, så varje djur väljer riktning själv. Valet sparas inte: omritning av vyn (en brytare) nollställer till favoriterna.
+- **Testfälla:** `page.pdf` utlöser `afterprint`, som tar bort `colouring`. Andra PDF:en i rad skriver därför ut appen: bygg arket på nytt före varje PDF.
+- **Verifierat:** `npm test`; riktigt flöde i Chromium (håll knappen, välj, skriv ut, inga konsolfel); PDF med blandade djur: 4 sidor, rätt riktning per sida, också med `size` borttagen ur `@page`.
+- **Inte verifierat:** riktig telefon, skrivare och papper, och utskrift av alla 50 på en gång.
+
+## 2026-10-30: målarbilden vrids på stående papper
+
+- **Problem (Patrik):** på mobilen blev utskriften stående fast den ska vara liggande. Webbläsare som struntar i `@page size` ger stående papper. Vilken telefon det gällde är inte känt.
+- **Lösning:** `style.css`, `@container (max-width: 200mm)` på `body`: blir sidan smal vrids det breda arket 90 grader. Höga djur (`.tall`) rörs inte.
+- **Fälla:** `@media print and (orientation)` följer pappersinställningen, inte `@page`: Chromium svarar `portrait` på en liggande sida. Vridning via mediefrågan hade förstört datorutskriften. Mätt med PDF.
+- **Verifierat:** PDF i Chromium med telefonbredd, tittat på resultatet: med `@page` som förut (T. rex och scen liggande, Brachiosaurus stående), utan `size` i `@page` (simulerar telefonen) ligger T. rex och scen vridna på stående A4, en sida var. `npm test`, `npm run build`.
+- **Inte verifierat:** riktig telefon. iOS och Android har egna utskriftsdialoger, och reglen hjälper bara om deras layout faktiskt blir stående bredd.
+- **Linjetjocklek:** 1,1 till 2,3 mm på papper, median 1,8 mm över 50 djur (uppmätt på `public/img/line/`). Avsiktligt: briefen ber om 1 % av bildbredden, `make-outlines.py` förtjockar ytterligare. Oförändrat.
 
 ## 2026-10-28: söt stil, och tio nya djur på en gren
 

@@ -12,24 +12,48 @@ export interface SceneContext {
   /** Image path per animal: the cute style swaps some (src/cute.ts). */
   art(id: string): string;
   save(): void;
-  /** The scene as a colouring page. */
-  print(): void;
+  /** The scene as a colouring page: the animals it shows, no locked ones. */
+  print(scene: Scene): void;
   /** Two quick taps on a placed animal. */
   roar(id: string, el: HTMLElement): void;
 }
 
 const PERIODS: readonly Period[] = ['triassic', 'jurassic', 'cretaceous'];
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+/** A keyboard step for the selected animal, as a fraction of the scene. */
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-0.03, 0], ArrowRight: [0.03, 0], ArrowUp: [0, -0.03], ArrowDown: [0, 0.03] };
+
+export interface StageFrame {
+  worldWidth: number;
+  worldHeight: number;
+  left: number;
+  top: number;
+}
+
+/** How an item sits on the stage. The position goes in `translate`, never left/top: left/top would run layout on every pointermove while dragging. */
+export const itemStyle = (f: StageFrame, item: SceneItem): { translate: string; width: string; transform: string } => ({
+  translate: `${f.left + item.x * f.worldWidth}px ${f.top + item.y * f.worldHeight}px`,
+  width: `${item.size * f.worldWidth}px`,
+  transform: `translate(-50%, -50%) scaleX(${item.flip ? -1 : 1})`,
+});
 
 /** Bigger animals start bigger, so a Diplodocus dwarfs a Velociraptor before anyone resizes anything. */
-const startSize = (d: Dino): number => clamp(0.12 + (d.lengthM / 35) * 0.5, MIN_SIZE, MAX_SIZE);
+export const startSize = (d: Dino): number => clamp(0.12 + (d.lengthM / 35) * 0.5, MIN_SIZE, MAX_SIZE);
+
+/** Only open animals stand in the scene. One placed while parent mode had every card open is hidden once that is off,
+ *  and kept in the save, so it is back when the switch is (or the card is won). */
+export const shownItems = (items: readonly SceneItem[], open: readonly Dino[]): SceneItem[] =>
+  items.filter((i) => open.some((d) => d.id === i.id));
 
 export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const { lang: l, scene } = ctx;
   let selected: SceneItem | null = null;
+  // Set when an animal is placed right now: it drops in with a bounce instead of just appearing.
+  let fresh: SceneItem | null = null;
   const fromPrize = ctx.open.find((animal) => animal.id === ctx.selectId);
   if (fromPrize && scene.items.length < MAX_SCENE_ITEMS) {
     selected = { id: fromPrize.id, x: 0.5, y: 0.7, size: startSize(fromPrize), flip: false };
+    fresh = selected;
     scene.items.push(selected);
     ctx.save();
   }
@@ -39,7 +63,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   view.innerHTML = `
     <section class="scene">
       <div class="seg" role="group">
-        ${PERIODS.map((p) => `<button type="button" data-bg="${p}"><img src="img/bg-${p}.webp" alt="">${periodName(l, p)}</button>`).join('')}
+        ${PERIODS.map((p) => `<button type="button" data-bg="${p}"><img src="img/bg-${p}-thumb.webp" alt="" width="120" height="80">${periodName(l, p)}</button>`).join('')}
         <button type="button" class="print-btn" data-print aria-label="${t(l, 'printColour')}">${icon('print')}</button>
       </div>
       <div class="stage"></div>
@@ -56,7 +80,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
 
   const stage = view.querySelector<HTMLElement>('.stage')!;
   const tools = view.querySelector<HTMLElement>('.tools')!;
-  const frame = () => {
+  const frame = (): StageFrame => {
     const { width, height } = stage.getBoundingClientRect();
     const worldHeight = Math.max(height, width / 1.5);
     const worldWidth = worldHeight * 1.5;
@@ -71,11 +95,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   });
 
   const place = (el: HTMLElement, item: SceneItem): void => {
-    const f = frame();
-    el.style.left = `${f.left + item.x * f.worldWidth}px`;
-    el.style.top = `${f.top + item.y * f.worldHeight}px`;
-    el.style.width = `${item.size * f.worldWidth}px`;
-    el.style.transform = `translate(-50%, -50%) scaleX(${item.flip ? -1 : 1})`;
+    const s = itemStyle(frame(), item);
+    el.style.translate = s.translate;
+    el.style.width = s.width;
+    el.style.transform = s.transform;
     el.classList.toggle('selected', item === selected);
   };
 
@@ -83,7 +106,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     stage.dataset.bg = scene.bg;
     stage.classList.toggle('empty-stage', scene.items.length === 0);
     stage.innerHTML = `<img class="bg" src="img/bg-${scene.bg}.webp" alt="">`;
-    for (const item of scene.items) {
+    for (const item of shownItems(scene.items, ctx.open)) {
       const el = document.createElement('img');
       el.className = 'item';
       el.src = ctx.art(item.id);
@@ -94,9 +117,23 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       stage.append(el);
     }
     tools.classList.toggle('on', selected !== null);
-    view.querySelectorAll<HTMLButtonElement>('[data-bg]').forEach((b) =>
+    view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.bg === scene.bg)),
     );
+  };
+
+  /** A new animal falls in from above and lands with a bounce. The last keyframe is place()'s own transform. */
+  const dropIn = (item: SceneItem): void => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = stage.querySelectorAll<HTMLElement>('.item')[shownItems(scene.items, ctx.open).indexOf(item)];
+    if (!el) return;
+    const s = item.flip ? -1 : 1;
+    el.animate([
+      { transform: `translate(-50%, -50%) translateY(-140%) scaleX(${s})`, easing: 'ease-in' },
+      { transform: `translate(-50%, -50%) translateY(5%) scaleX(${s})`, offset: 0.65, easing: 'ease-out' },
+      { transform: `translate(-50%, -50%) translateY(-2.5%) scaleX(${s})`, offset: 0.82 },
+      { transform: `translate(-50%, -50%) scaleX(${s})` },
+    ], 600);
   };
 
   const drag = (el: HTMLElement, item: SceneItem): void => {
@@ -150,7 +187,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     draw();
   });
 
-  view.querySelectorAll<HTMLButtonElement>('[data-bg]').forEach((b) =>
+  view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
     b.addEventListener('click', () => {
       scene.bg = b.dataset.bg as Period;
       ctx.save();
@@ -161,15 +198,17 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   view.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((b) =>
     b.addEventListener('click', () => {
       const d = ctx.open.find((x) => x.id === b.dataset.add);
+      // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
       if (!d || scene.items.length >= MAX_SCENE_ITEMS) return;
       selected = { id: d.id, x: 0.5 + [0, -0.1, 0.1, -0.2, 0.2][scene.items.length % 5]!, y: 0.7, size: startSize(d), flip: false };
       scene.items.push(selected);
       ctx.save();
       draw();
+      dropIn(selected);
     }),
   );
 
-  view.querySelector('[data-print]')!.addEventListener('click', () => ctx.print());
+  view.querySelector('[data-print]')!.addEventListener('click', () => ctx.print({ ...scene, items: shownItems(scene.items, ctx.open) }));
 
   tools.addEventListener('click', (e) => {
     const tool = (e.target as Element).closest<HTMLElement>('[data-tool]')?.dataset.tool;
@@ -192,18 +231,36 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     draw();
   });
 
-  // Delete (Backspace on a Mac keyboard) does what the take-away button does.
+  // Delete (Backspace on a Mac keyboard) does what the take-away button does; the arrows move it, as a drag would.
   const onKey = (e: KeyboardEvent): void => {
     if (!stage.isConnected) return document.removeEventListener('keydown', onKey);
-    if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+    if (!selected) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       tools.querySelector<HTMLElement>('[data-tool="remove"]')!.click();
+    }
+    const step = ARROWS[e.key];
+    if (step) {
+      e.preventDefault();
+      selected.x = clamp(selected.x + step[0], 0, 1);
+      selected.y = clamp(selected.y + step[1], 0, 1);
+      ctx.save();
+      draw();
     }
   };
   document.addEventListener('keydown', onKey);
 
   draw();
+  if (fresh) dropIn(fresh);
   // Redraw rather than re-place by index: a picture that failed to load is removed, which would shift the indexes.
-  const watch = new ResizeObserver(() => (stage.isConnected ? draw() : watch.disconnect()));
+  // The first notification only repeats the size draw() already drew with, and would replace a dropping animal mid-bounce.
+  let size = stage.getBoundingClientRect();
+  const watch = new ResizeObserver(() => {
+    if (!stage.isConnected) return watch.disconnect();
+    const r = stage.getBoundingClientRect();
+    if (r.width === size.width && r.height === size.height) return;
+    size = r;
+    draw();
+  });
   watch.observe(stage);
 }

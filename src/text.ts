@@ -1,8 +1,13 @@
 import type { ColourEvidence, Diet, Dino, Group, Lang, Period } from './dinos.ts';
 
-const UI = {
+export const UI = {
   deck: { sv: 'Kort', en: 'Cards' },
   favorites: { sv: 'Favoriter', en: 'Favourites' },
+  collection: { sv: 'Samling', en: 'Collection' },
+  collected: { sv: 'Öppna kort', en: 'Open cards' },
+  search: { sv: 'Sök djur', en: 'Search animals' },
+  animals: { sv: 'djur', en: 'animals' },
+  noMatch: { sv: 'Inga djur passar. Ta bort ett val eller ändra sökningen.', en: 'No animals match. Take away a choice or change the search.' },
   noFavorites: {
     sv: 'Inga favoriter än. Svep ett kort åt höger eller tryck på hjärtat.',
     en: 'No favourites yet. Swipe a card right or tap the heart.',
@@ -32,6 +37,10 @@ const UI = {
   },
   colour: { sv: 'Vilken färg hade den?', en: 'What colour was it?' },
   printColour: { sv: 'Skriv ut och färglägg', en: 'Print and colour in' },
+  printMany: { sv: 'Skriv ut målarbilder', en: 'Print colouring pages' },
+  printGo: { sv: 'Skriv ut', en: 'Print' },
+  pickAll: { sv: 'Alla', en: 'All' },
+  pickNone: { sv: 'Inga', en: 'None' },
   howBig: { sv: 'Hur stor var den?', en: 'How big was it?' },
   child: { sv: 'Ett barn', en: 'A child' },
   tall: { sv: 'hög', en: 'tall' },
@@ -62,7 +71,10 @@ const UI = {
   howOld: { sv: 'Hur gammal är du?', en: 'How old are you?' },
   years: { sv: 'år', en: 'years' },
   tryAgain: { sv: 'Försök igen!', en: 'Try again!' },
+  dig: { sv: 'Gräv', en: 'Dig' },
+  digHint: { sv: 'Gräv fram djuret med fingret!', en: 'Dig out the animal with your finger!' },
   youWon: { sv: 'Du vann', en: 'You won' },
+  newCard: { sv: 'NY', en: 'NEW' },
   seeCard: { sv: 'Visa kortet', en: 'See the card' },
   oneMore: { sv: 'En till', en: 'One more' },
   eggToday: { sv: 'Dagens ägg', en: "Today's egg" },
@@ -74,6 +86,8 @@ const UI = {
   babiesHatched: { sv: 'Kläckta ungar', en: 'Babies hatched' },
   latestWon: { sv: 'Senast vunna', en: 'Latest won' },
   noneYet: { sv: 'Inga än', en: 'None yet' },
+  wonThisWeek: { sv: 'Vunna senaste veckan', en: 'Won in the past week' },
+  noneThisWeek: { sv: 'Inga', en: 'None' },
   timeline: { sv: 'Tidslinje', en: 'Timeline' },
   today: { sv: 'I dag', en: 'Today' },
   asteroid: { sv: 'Asteroiden slår ned', en: 'The asteroid hits' },
@@ -89,14 +103,33 @@ const UI = {
   cute: { sv: 'Söta dinosaurier', en: 'Cute dinosaurs' },
   language: { sv: 'Språk', en: 'Language' },
   thisLang: { sv: 'Svenska', en: 'English' },
-  on: { sv: 'På', en: 'On' },
-  off: { sv: 'Av', en: 'Off' },
   reset: { sv: 'Nollställ samlingen', en: 'Reset the collection' },
   resetSure: {
     sv: 'Tryck igen för att ta bort vunna kort, favoriter och scenen',
     en: 'Tap again to remove won cards, favourites and the scene',
   },
   resetDone: { sv: 'Samlingen är nollställd', en: 'The collection has been reset' },
+  playTime: { sv: 'Speltid', en: 'Play time' },
+  timerOff: { sv: 'Av', en: 'Off' },
+  playTimeHint: {
+    sv: 'När tiden är slut somnar dinosaurierna för resten av dagen. Håll in kugghjulet i 3 sekunder för att väcka dem.',
+    en: 'When the time is up the dinosaurs sleep for the rest of the day. Hold the cog for 3 seconds to wake them.',
+  },
+  asleep: { sv: 'Nu sover dinosaurierna', en: 'The dinosaurs are asleep now' },
+  seeYou: { sv: 'Vi ses snart igen!', en: 'See you again soon!' },
+  saveFile: { sv: 'Spara samlingen som fil', en: 'Save the collection as a file' },
+  loadFile: { sv: 'Läs in en sparad fil', en: 'Load a saved file' },
+  loadSure: { sv: 'Tryck igen för att byta ut samlingen mot filens', en: "Tap again to replace the collection with the file's" },
+  fileCards: { sv: 'Vunna kort i filen', en: 'Cards won in the file' },
+  loadBad: {
+    sv: 'Filen är ingen sparad Dinodeck-samling. Inget har ändrats.',
+    en: 'That file is not a saved Dinodeck collection. Nothing was changed.',
+  },
+  loadDone: { sv: 'Samlingen är inläst', en: 'The collection has been loaded' },
+  homeScreen: {
+    sv: 'Lägg Dinodeck på hemskärmen, så sparas samlingen säkrare. iPhone och iPad: tryck på Dela i Safari och välj Lägg till på hemskärmen. Android: öppna menyn i Chrome och välj Installera app eller Lägg till på startskärmen.',
+    en: 'Put Dinodeck on the home screen and the collection is kept more safely. iPhone and iPad: tap Share in Safari and choose Add to Home Screen. Android: open the menu in Chrome and choose Install app or Add to Home screen.',
+  },
   done: { sv: 'Klar', en: 'Done' },
   version: { sv: 'Version', en: 'Version' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
@@ -144,6 +177,13 @@ export const colourNote = (lang: Lang, d: Pick<Dino, 'colour' | 'colourDisputed'
 
 export const periodName = (lang: Lang, p: Period): string => PERIOD[p][lang];
 export const dietName = (lang: Lang, d: Diet): string => DIET[d][lang];
+const GROUP_NAME: Record<Group, Record<Lang, string>> = {
+  dinosaur: { sv: 'Dinosaurier', en: 'Dinosaurs' },
+  pterosaur: { sv: 'Flygödlor', en: 'Flying reptiles' },
+  marine: { sv: 'Havsreptiler', en: 'Sea reptiles' },
+};
+/** The plural, for the collection's filter buttons. */
+export const groupName = (lang: Lang, g: Group): string => GROUP_NAME[g][lang];
 /** Empty for real dinosaurs: only the look-alikes carry a label. */
 export const groupNote = (lang: Lang, g: Group): string => (g === 'dinosaur' ? '' : GROUP[g][lang]);
 

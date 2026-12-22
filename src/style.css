@@ -137,6 +137,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 .cue-save { left: 20px; color: var(--heart); }
 .cue-skip { right: 20px; color: var(--muted); }
+/* A card just won carries a NY badge until it has been turned over. */
+.card .badge.new { position: absolute; top: 14px; right: 14px; padding: 5px 12px; border-radius: var(--r-pill); background: var(--heart); color: var(--card); font-size: .9rem; font-weight: 800; letter-spacing: .05em; rotate: 8deg; box-shadow: var(--shadow-btn); animation: star-in .45s var(--ease-out) both; }
 
 .scroll { flex: 1; overflow-y: auto; padding: 24px 24px 32px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .scroll::-webkit-scrollbar { display: none; }
@@ -214,6 +216,16 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   text-decoration: none;
   box-shadow: var(--shadow-btn);
 }
+.collection { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; min-height: 100%; }
+.collection .win-count, .collection .hint { margin: 0 16px; }
+.search { margin: 0 16px; min-height: 48px; padding: 8px 16px; border: 2px solid var(--muted); border-radius: var(--r-pill); background: var(--card); color: var(--ink); font: inherit; font-size: 1.05rem; }
+.filters { display: grid; gap: 8px; padding: 0 16px; }
+.filters > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: var(--page-2); color: var(--ink); }
+.filters .chip svg { width: 18px; height: 18px; }
+.filters .chip[aria-pressed='true'] { background: var(--forest); color: var(--card); }
+.filters [data-f='fav'][aria-pressed='true'] svg { fill: currentColor; }
+#found { display: flex; flex-direction: column; flex: 1; }
 .empty { margin: auto; padding: 32px; max-width: 30ch; color: var(--ink); text-align: center; font-size: 1.2rem; line-height: 1.5; }
 .empty-favorites { display: grid; justify-items: center; gap: 16px; margin: auto; padding: 24px; max-width: 320px; text-align: center; }
 .empty-tile { width: 150px; aspect-ratio: 4 / 5; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: var(--r-l); color: var(--heart); }
@@ -225,7 +237,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* Detail */
 .detail {
   margin: 8px auto 24px;
-  width: min(92vw, 640px);
+  width: min(100% - 32px, 640px); /* % of the view, not the window: the side rail on a turned phone takes 84 px */
   padding: 20px 20px 32px;
   border-radius: var(--r-xl);
   background: var(--card);
@@ -264,6 +276,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   text-align: center;
   text-decoration: none;
 }
+.nav a > span:last-child { max-width: 100%; overflow-wrap: anywhere; } /* 200 % text on a phone: break the word, do not run into the next label */
 .nav a .ico { position: relative; width: 56px; height: 32px; border-radius: var(--r-pill); display: grid; place-items: center; }
 .nav a .ico svg { width: 26px; height: 26px; }
 .nav a[aria-current] { color: var(--ink); }
@@ -280,13 +293,19 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* Challenges */
 .challenge {
   margin: auto;
-  width: min(92vw, 560px);
+  width: min(100% - 32px, 560px);
   padding: 20px;
   border-radius: var(--r-xl);
   background: var(--card);
   box-shadow: var(--shadow-card);
   text-align: center;
+  /* A short phone (360×640, 375×667): the picture gives way so the answers stay above the menu without scrolling. */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
+/* Only the picture gives way: the rest keeps its height, or the parent mode rows (also a .challenge) are squeezed into each other. */
+.challenge > * { flex-shrink: 0; }
 .challenge h2 { font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.05; margin-top: 8px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .win-count { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: .875rem; font-weight: 700; }
@@ -302,7 +321,17 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes star-in { from { scale: 0; } 60% { scale: 1.25; } to { scale: 1; } }
 .count { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .count img { width: 52px; height: 52px; object-fit: contain; }
-.prize, .shape { display: flex; height: min(34vh, 260px); }
+.count.add { align-items: center; flex-wrap: nowrap; gap: 10px; }
+.count.add span { display: flex; flex-wrap: wrap; justify-content: center; max-width: 116px; }
+.count.add b { font-size: 2.5rem; line-height: 1; color: var(--ink); }
+.prize, .shape { display: flex; flex: 0 1 min(34vh, 260px); min-height: 96px; }
+/* The dig question: the line drawing under a canvas of stone. The finger scrapes, so the page must not scroll under it. */
+.shape.dig { flex: none; height: min(34vh, 260px); position: relative; aspect-ratio: 3 / 2; max-width: 100%; margin: 0 auto; border-radius: var(--r-l); overflow: hidden; background: var(--card); }
+.shape.dig img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+.shape.dig canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.dig-row { margin: 8px 0 0; text-align: center; }
+.dig-row .chip { min-height: 44px; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.dig-row .chip[hidden], .options[hidden] { display: none; }
 .levels, .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .levels:has(a) { grid-template-columns: 1fr 1fr; }
 .big {
@@ -330,6 +359,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .big.pic:disabled { background: #fff; opacity: .4; }
 .big.wrong { animation: shake 300ms; }
 @keyframes shake { 25% { translate: -6px; } 75% { translate: 6px; } }
+.big.hint { animation: hint-pulse 900ms ease-in-out infinite; }
+@keyframes hint-pulse { 50% { scale: 1.08; box-shadow: 0 0 0 6px var(--ochre); } }
 .big.right { background: var(--ok); color: var(--card); opacity: 1; }
 .big.pic.right { background: #dcebd9; box-shadow: inset 0 0 0 4px var(--ok); }
 .big.right svg { width: 28px; height: 28px; }
@@ -368,7 +399,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   cursor: pointer;
 }
 .scene .seg button { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 6px 8px 6px 6px; background: var(--page-2); color: var(--ink); font-size: .8125rem; }
-.scene .seg button img { width: 36px; }
+/* On a narrow phone the thumbnail gives way, not the name ("Cretaceous" was cut at 375 px). */
+.scene .seg button img { width: 36px; flex-shrink: 1; min-width: 0; }
 .seg button[aria-pressed='true'] { background: var(--ochre); color: var(--ink); }
 .seg button img { width: 44px; height: 32px; border-radius: var(--r-pill); object-fit: cover; }
 .stage {
@@ -390,7 +422,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scene .stage.empty-stage::after { content: '↑'; position: absolute; left: 50%; bottom: 12px; color: var(--card); font-size: 40px; text-shadow: 0 2px 4px var(--ink); pointer-events: none; }
 .scene:has(.empty-stage) .tray button:first-child { animation: invite-tray 1.2s ease-in-out 3; }
 @keyframes invite-tray { 50% { scale: 1.06; } }
-.item { position: absolute; cursor: grab; touch-action: none; -webkit-user-drag: none; }
+.item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; -webkit-user-drag: none; }
 .item.selected { outline: 3px dashed var(--paper); outline-offset: 4px; border-radius: var(--r-s); }
 .tools { position: absolute; left: 50%; top: 64px; /* top of the stage: new animals land in its lower part */ translate: -50% 0; z-index: 3; display: flex; gap: 10px; justify-content: center; padding: 6px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); visibility: hidden; }
 .tools.on { visibility: visible; }
@@ -488,7 +520,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   font-size: 0.95rem;
   white-space: nowrap;
 }
-.parent { display: flex; flex-direction: column; gap: 12px; }
+.parent { display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
 .row {
   display: flex;
   justify-content: space-between;
@@ -514,7 +546,27 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 [aria-checked='true'] .switch::after { translate: 24px 0; }
 .row.danger { justify-content: center; margin-top: 32px; background: transparent; color: var(--heart); text-align: center; box-shadow: inset 0 0 0 2px var(--heart); }
 .row.danger.confirm { background: var(--heart); color: #fff; }
+.row.timer { cursor: default; flex-wrap: wrap; }
+.row.timer .seg { flex-wrap: wrap; justify-content: flex-start; }
+.row.timer .seg button { min-width: 48px; white-space: nowrap; background: var(--card); color: var(--ink); }
+.row.timer .seg button[aria-pressed='true'] { background: var(--forest); color: var(--card); }
+.nav[hidden] { display: none; }
+.sleep { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 100%; padding: 15vh 24px 24px; overflow: hidden; background: linear-gradient(rgba(16, 26, 58, .78), rgba(16, 26, 58, .6)), url('/img/bg-jurassic.webp') center / cover; color: #f4efe2; text-align: center; }
+.sleep h2 { font-size: 1.75rem; overflow-wrap: anywhere; }
+.sleep img { position: absolute; bottom: 6%; left: 50%; width: min(70%, 420px); max-height: 38%; object-fit: contain; translate: -50% 0; rotate: 4deg; filter: brightness(.45) saturate(.6); }
+.sleep .zzz { position: absolute; bottom: 36%; left: 62%; font-size: 1.5rem; font-weight: 800; letter-spacing: .3em; opacity: .8; }
+.row.confirm { box-shadow: inset 0 0 0 2px var(--heart); }
 .parent .big { min-height: 56px; font-size: 1.25rem; }
+.print-pick summary { list-style: none; }
+.print-pick summary::-webkit-details-marker { display: none; }
+.print-pick summary::after { content: '▾'; }
+.print-pick[open] summary::after { content: '▴'; }
+.pick-tools { display: flex; gap: 8px; margin-top: 12px; }
+.pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 8px; margin: 8px 0 12px; padding: 0; list-style: none; text-align: left; }
+.pick-list label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.pick-list input { flex: none; width: 22px; height: 22px; accent-color: var(--forest); }
+.print-pick button.big { position: sticky; bottom: 8px; width: 100%; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+.print-pick button.big:disabled { opacity: .5; cursor: default; }
 
 /* Timeline */
 .timeline { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
@@ -537,15 +589,17 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   font-weight: 800;
   text-align: center;
   white-space: nowrap;
+  font-size: min(.8125rem, 15px); /* ponytail: fixed-width bars over the mini map; larger text overlaps the neighbour. Ceiling: 200 % text stops at 15 px here */
 }
 .mini-gaps span + span { border-color: var(--forest); }
 .mini-note { font-size: 1rem; font-weight: 700; text-align: center; }
 .strip { position: relative; flex: 1; min-height: 320px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; cursor: grab; user-select: none; scrollbar-width: none; }
 .track { position: absolute; top: 0; bottom: 0; left: 0; }
 .band { position: absolute; top: 0; bottom: 0; padding: 6px 12px; box-shadow: inset 2px 0 rgb(0 0 0 / 0.25); }
-.band b { position: sticky; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: 1.1rem; color: var(--ink); }
-.tick { position: absolute; bottom: 6px; padding-left: 6px; border-left: 2px solid var(--ink); color: var(--ink); font-size: .875rem; font-weight: 700; white-space: nowrap; }
-/* Row pitch matches ROW in timelineView.ts. 70px = band label above the rows plus the year ticks below them. */
+.band b { position: sticky; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: min(1.1rem, 18px); color: var(--ink); }
+.tick { position: absolute; bottom: 6px; padding-left: 6px; border-left: 2px solid var(--ink); color: var(--ink); font-size: min(.875rem, 15px); font-weight: 700; white-space: nowrap; }
+/* Row pitch matches ROW in timelineView.ts. 70px = band label above the rows plus the year ticks below them.
+   ponytail: that 70px is fixed, so the band label and the ticks stop growing at 18 and 15 px with 200 % text. */
 .tl-item {
   --row: min(102px, (100% - 70px) / var(--lanes));
   position: absolute;
@@ -559,7 +613,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   border-radius: var(--r-m);
   background: var(--paper);
   color: var(--ink);
-  font-size: .8125rem;
+  font-size: min(.8125rem, 15px); /* ponytail: the tile is a fixed box laid out in px (timelineView.ts); larger names push the picture out. Ceiling: 200 % text stops at 15 px here */
   line-height: 1.15;
   font-weight: 700;
   text-align: center;
@@ -593,6 +647,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   body { display: grid; grid-template: "nav view" minmax(0, 1fr) / auto minmax(0, 1fr); height: 100dvh; }
   .top { position: fixed; z-index: 4; top: max(8px, env(safe-area-inset-top)); left: calc(env(safe-area-inset-left) + 18px); padding: 0; }
   .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Shown while it has keyboard focus, so Tab never lands on something invisible. */
+  .top h1:focus-within { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .nav { grid-area: nav; grid-template-columns: none; grid-auto-rows: minmax(0, 1fr); width: calc(84px + env(safe-area-inset-left)); padding: calc(max(8px, env(safe-area-inset-top)) + 56px) 4px max(8px, env(safe-area-inset-bottom)) env(safe-area-inset-left); }
   .nav a { min-height: 0; }
   #view { grid-area: view; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0; }
@@ -612,7 +668,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .challenge h2 { font-size: 1.6rem; margin-top: 2px; }
   .progress { margin: 2px 0; }
   .progress svg { width: 28px; height: 28px; }
-  .prize, .shape { height: 30vh; }
+  .prize, .shape { flex-basis: 30vh; }
+  .shape.dig { height: 30vh; }
   .options, .levels { margin-top: 8px; }
   .big { min-height: 64px; }
   .big.pic { height: 96px; }
@@ -625,7 +682,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .controls { margin-bottom: auto; }
 }
 @media (min-width: 1100px) {
-  .nav { justify-content: center; grid-template-columns: repeat(5, 120px); }
+  .nav { justify-content: center; grid-template-columns: repeat(5, minmax(120px, max-content)); }
   .grid { width: 100%; max-width: 1100px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 }
 /* Moving between views: a short fade, the header and nav stay put. */
@@ -645,13 +702,20 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @media print {
   /* Most animals and every scene are wider than tall: A4 landscape, 273 x 186 mm inside the margins.
      A tall animal (printSheet decides) asks for portrait. The sheet is a fixed box a little short of the page,
-     so it never spills onto a second sheet. Phones may print portrait anyway: the drawing then shrinks to fit. */
+     so it never spills onto a second sheet. */
   @page { size: A4 landscape; margin: 12mm; }
   @page tall { size: A4 portrait; margin: 12mm; }
-  .colouring body { display: block; height: auto; min-height: 0; background: #fff; }
+  .colouring body { display: block; height: auto; min-height: 0; background: #fff; container-type: inline-size; }
+  /* Some phones ignore @page and lay out on portrait paper: turn the wide sheet instead. This measures the real width,
+     since @media (orientation) follows the paper setting and answers portrait on a landscape page in Chromium. */
+  @container (max-width: 200mm) {
+    .colouring .print-sheet:not(.tall) { width: 265mm; max-width: none; height: 180mm; transform-origin: 0 0; transform: translateX(180mm) rotate(90deg); }
+  }
   .colouring body > :not(#print) { display: none !important; }
-  .colouring #print { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 273mm; height: 180mm; color: #000; text-align: center; }
-  .colouring #print.tall { page: tall; max-width: 186mm; height: 265mm; }
+  .colouring #print { display: block; color: #000; text-align: center; }
+  .print-sheet { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 273mm; height: 180mm; break-after: page; }
+  .print-sheet:last-child { break-after: auto; }
+  .print-sheet.tall { page: tall; max-width: 186mm; height: 265mm; }
   #print h1 { margin: 0 0 6mm; font-size: 28pt; }
   .print-dino { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
   .print-scene { position: relative; width: 100%; max-height: 100%; aspect-ratio: 3 / 2; overflow: hidden; outline: 1pt solid #000; }
@@ -661,8 +725,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 /* The daily egg and its babies (src/babies.ts). */
 .art img.baby { place-self: end end; width: 34%; height: auto; max-height: 45%; margin: 0 2% 2% 0; z-index: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .2)); }
-.egg-btn { position: absolute; z-index: 5; top: -6px; left: -6px; width: 72px; height: 72px; padding: 6px; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--shadow-btn); cursor: pointer; animation: egg-nudge 2.4s ease-in-out infinite; }
+.egg-btn { position: absolute; z-index: 5; top: -6px; right: -6px; width: 72px; height: 72px; padding: 6px; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--shadow-btn); cursor: pointer; animation: egg-nudge 2.4s ease-in-out infinite; }
 .egg-btn img { width: 100%; height: 100%; object-fit: contain; }
+/* Top right, since the sound button holds the top left; a NY badge on the top card steps down under it. */
+.deck:has(.egg-btn) .card[data-depth='0'] .badge.new { top: 76px; }
 @keyframes egg-nudge { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -12deg; } 82% { rotate: 10deg; } 88% { rotate: -6deg; } }
 .hatch { margin: auto; border: 0; border-radius: 24px; padding: 20px; width: min(92vw, 420px); background: var(--card); color: var(--ink); text-align: center; box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
 /* Anchored at the top, not centred: the text that comes in under the baby must not shove the egg up mid-hatch. */
@@ -711,8 +777,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @media (prefers-reduced-motion: reduce) { .egg-btn, .hatch .egg, .hatch .open * { animation: none !important; } .hatch .open .half { opacity: 0; } }
 .art img.baby, .detail .art img.baby { cursor: pointer; transform-origin: 50% 100%; }
 /* Parent mode's summary. */
-.summary { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 8px; padding: 14px 16px; border-radius: 16px; background: var(--page-2); text-align: left; }
+.summary { display: grid; grid-template-columns: fit-content(65%) minmax(0, 1fr); gap: 6px 14px; margin: 0 0 8px; padding: 14px 16px; border-radius: 16px; background: var(--page-2); text-align: left; }
 .summary dt { font-weight: 700; }
+.summary dd, h2 { overflow-wrap: anywhere; } /* long Latin names at 200 % text break instead of running off the card */
 .summary dd { display: flex; align-items: center; gap: 8px; margin: 0; flex-wrap: wrap; }
 .summary .collect { flex: 1; min-width: 60px; max-width: 160px; background: var(--card); }
 /* Phone on its side: the baby beside its text, so neither is scrolled out of sight. */
@@ -726,3 +793,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 .hatch .hint:empty { visibility: hidden; } /* keeps its line, so the egg stays put */
 .deck:has(.card[data-depth='0'].flipped) .egg-btn { display: none; } /* it would cover the name on the back */
+/* Forced colours (Windows contrast themes) drop backgrounds and shadows: give controls an edge and keep each state visible. */
+@media (forced-colors: active) {
+  button:not(.link), .big, .chip, .row, .tile { border: 2px solid ButtonText; }
+  .switch { border: 2px solid ButtonText; }
+  .switch::after { forced-color-adjust: none; background: ButtonText; }
+  [aria-checked='true'] .switch::after { background: Highlight; }
+  .nav a[aria-current] .ico, .seg button[aria-pressed='true'], .big.right { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .progress .on svg { forced-color-adjust: none; fill: Highlight; stroke: Highlight; }
+}
