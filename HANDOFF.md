@@ -9,6 +9,15 @@ reviewedAt: 2026-12-23
 
 # Handoff: Dinodeck
 
+## 2026-12-23: kvotbatch omgång 4, appen som användare (agent, worktree `_wt/dinodeck-1223i`, gren `kvot4/2026-12-23`, klart)
+
+- reviewedAt 2026-12-23. **Rättat:** sju saker, fem commits, lista och bevis överst i BACKLOG P3. Viktigast: med mus nådde man bara cirka 10 av 70 djur i scenen, och två fingrar på kortet kastade iväg det.
+- **Nytt i sparat läge:** `later`, id:n som den här versionen inte känner. Visas aldrig, nollställs med samlingen.
+- **Nya tester:** `src/deck.test.ts` (svepet hade inget test: tryck, 35 %, snabbt kast, två fingrar, nedhållen tangent), `src/dragScroll.test.ts`, `keepInView`, `later`. Sju avsiktliga fel i koden gav alla rött.
+- **Verifierat:** `npm test` 106/106, `npm run build`, `%TEMP%\aifabriken-lanes\kvot4-dinodeck\` (`probe.mjs`, `shots.mjs` på 640×400 som är 200 % zoom på 1 280 px och 320 px, `axe.mjs` 0 fel på scen, samling och kortlek), förra omgångens `bugs.mjs` och `more.mjs` gröna. Tillbaka till rätt plats i samlingen och tangentbordsval i scenen har bara Playwright-skript (DOM-kod). Ej provat: riktig telefon, Safari, Firefox.
+- **Inte gjort:** granskning av diffen av en annan agent (sessionen saknar verktyget).
+- **Fråga till Patrik:** två nya `[needs-info]` i BACKLOG P3 (full scen, omladdning mitt i en utmaning).
+
 ## 2026-12-23: kvotbatch omgång 3, hela koden läst (agent, worktree `_wt/dinodeck-1223e`, gren `kvot3/2026-12-23`, klart)
 
 - reviewedAt 2026-12-23. **Läst i sin helhet:** `src/` med tester, `tools/`, `vite.config.ts`, `index.html`, `integritet.html`, manifestet, deploy-workflowen. **Inte läst rad för rad:** katalogtexterna i `src/dinos.ts` och `src/dinos-won.ts` (data; siffrorna jämförda mellan sv och en med skript, inga skillnader) och `docs/research/`.
