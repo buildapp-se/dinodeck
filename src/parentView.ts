@@ -144,6 +144,11 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     go.disabled = n === 0;
   };
   view.querySelector('.pick-list')!.addEventListener('change', count);
+  /** Draws the view again with focus kept on the control that was pressed, for keyboard and screen reader. */
+  const redraw = (pressed: string, note = ''): void => {
+    renderParent(view, ctx, note);
+    view.querySelector<HTMLElement>(pressed)?.focus({ preventScroll: true });
+  };
   // One listener on the section: it is replaced with the markup on every redraw, so nothing piles up.
   view.querySelector('.parent')!.addEventListener('click', (e) => {
     const pick = (e.target as Element).closest<HTMLElement>('[data-pick]');
@@ -155,7 +160,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     const timer = (e.target as Element).closest<HTMLElement>('[data-timer]');
     if (timer) {
       ctx.setTimer(Number(timer.dataset.timer) as Timer);
-      renderParent(view, ctx);
+      redraw(`[data-timer="${timer.dataset.timer}"]`);
       return;
     }
     const button = (e.target as Element).closest<HTMLElement>('[data-act]');
@@ -178,7 +183,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       if (!pending) { file.click(); return; }
       clearTimeout(loadTimer);
       ctx.restore(pending);
-      renderParent(view, ctx, t(state.lang, 'loadDone'));
+      redraw('[data-act="load"]', t(state.lang, 'loadDone'));
       return;
     }
     if (act === 'reset' && armed && performance.now() - armedAt < 600) return; // a double tap is one tap
@@ -196,6 +201,6 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     if (act === 'cute') ctx.toggleCute();
     if (act === 'lang') ctx.toggleLang();
     if (act === 'reset') { clearTimeout(resetTimer); ctx.reset(); }
-    renderParent(view, ctx, act === 'reset' ? t(state.lang, 'resetDone') : '');
+    redraw(`[data-act="${act}"]`, act === 'reset' ? t(state.lang, 'resetDone') : '');
   });
 }
