@@ -10,8 +10,8 @@ Dinosauriekort för barn 3 till 10 år, som också ska hålla som litet uppslags
 | Sparande | Bara `localStorage` (nyckel `dinodeck`). Ingen backend, ingen Cloudflare. Efter varje vinst ber appen webbläsaren behålla lagringen (`navigator.storage.persist()`), och föräldraläget kan spara samlingen som en fil och läsa in den igen (2026-12-03). |
 | Språk | Svenska och engelska från start. Varje text i katalogen är `{ sv, en }`. |
 | Ålder | 3 till 10 år. Kort barntext överst, längre text under. Uppläsning av texter är v2. |
-| Urval | 50 kända djur (30 från start, 10 tillagda 2026-10-25 och 10 tillagda 2026-10-29, underlag i `docs/research/batch-3.md` och `batch-4.md`). Flygödlor och havsreptiler är med, märkta "inte en dinosaurie". |
-| Låsning | 8 startkort öppna, 42 vinns i utmaningar. Låsta kort visas som silhuett med "Vinn mig". Föräldraläge kan låsa upp allt. Kortleken visar bara de tre nästa att vinna, varvade med öppna kort (2026-10-26). |
+| Urval | 70 djur (30 från start, 10 tillagda 2026-10-25, 10 tillagda 2026-10-29 och 20 tillagda 2026-12-22, underlag i `docs/research/batch-3.md`, `batch-4.md`, `batch-5a.md` och `batch-5b.md`). Flygödlor och havsreptiler är med, märkta "inte en dinosaurie". |
+| Låsning | 8 startkort öppna, 62 vinns i utmaningar. Låsta kort visas som silhuett med "Vinn mig". Föräldraläge kan låsa upp allt. Kortleken visar bara de tre nästa att vinna, varvade med öppna kort (2026-10-26). |
 | Dagens ägg | Ett ägg per dag (lokalt datum) kläcker en unge till ett kort barnet redan har; ungen syns på kortet med ett faktum. Ingen streak, missad dag kostar inget. Havsreptiler får inget ägg (födde levande). Kort med unge vinns först. (Patrik 2026-10-26) |
 | Bläddring | Som Tinder: höger = favorit, vänster = nästa. Inget kort försvinner, det läggs sist. Tryck på djuret ger vrål, tryck på resten av kortet eller vändknappen vänder. Med ljudet av vänder även tryck på djuret. |
 | Scen | Bara öppna eller vunna djur. Tre bakgrunder (trias, jura, krita). Flytta och ändra storlek. Sparas lokalt. |
@@ -34,7 +34,7 @@ Dinosauriekort för barn 3 till 10 år, som också ska hålla som litet uppslags
 ## Ordlista
 
 - **Startkort:** de 8 djur som är öppna från början (`starter: true` i `src/dinos.ts`).
-- **Vunnet kort:** ett av de 32 övriga, upplåst genom en utmaning.
+- **Vunnet kort:** ett av de 62 övriga, upplåst genom en utmaning.
 - **Frilagd bild:** djuret utan bakgrund (genomskinlig), `public/img/<id>.webp`.
 - **Stilrunda:** samma två djur (T. rex, Velociraptor) ritade i flera stilar för jämförelse. Ligger i `img-src/style-round/`, som inte checkas in.
 
@@ -47,7 +47,7 @@ Dinosauriekort för barn 3 till 10 år, som också ska hålla som litet uppslags
 
 ## Audits
 - OWASP Top 10: 2026-10-30, pass, code review (Mistral Large; Claude read only the verdict line, lows unread), no live probe; 0 high, 0 medium reported
-- Mutation: 2026-11-24, warn, Stryker 10 (command runner, each file's own test): text 100,00 % (24,71), babies 100,00 % (first run), scale 100,00 % (first run), sceneView 6,31 % (first run 4,10; every mutant in the pure part killed, the 297 survivors are `renderScene`, DOM code that `node --test` cannot run without a DOM library), cute 100,00 % (first run 33,33: an empty path passed `existsSync('public/')`), state 94,80 % (94,48; the 9 survivors are equivalent: type guards that `includes`, `Number.isFinite` or the next filter already cover). Unchanged since 2026-10-27: challenge 98,48 %, picture 100,00 %, print 97,50 %, timeline 100,00 %
+- Mutation: 2026-12-23, warn, Stryker (command runner, each file's own test): timeline 100,00 %, text 100,00 %, challenge 96,86 % (the add and dig questions came after the 98,48 % of 2026-10-27), collection 96,43 % (first run). Unchanged since 2026-11-24: babies, scale, cute 100,00 %, state 94,80 % (9 equivalent), picture 100,00 %, print 97,50 %, sceneView 6,31 % (the 297 survivors are `renderScene`, DOM code that `node --test` cannot run without a DOM library: the reason for warn)
 - UX: 2026-11-24, pass, 7 of 7 script checks pass on all five tabs (local `vite preview` of the build, --interact), screenshot review phone and desktop (deck, card back, challenge with a wrong answer, scene, timeline, empty favourites): no open finding (2026-10-27: pass, 7 of 7). Second pass same day: tab changes faster than a view transition threw an uncaught "Transition was skipped" on every rapid change (live, Chromium); fixed
 - WCAG 2.2 AA: 2026-11-25, pass, axe 4.14.0 (wcag2a/aa, 21, 22aa, best-practice) 0 violations on buildapp.se/dinodeck, all five tabs, a detail page and `integritet.html`, at 390 and 1440 px (before: level buttons label-content-name-mismatch 3, `.stage` aria-allowed-attr 1, `integritet.html` landmark-one-main 1 and region 17). Keyboard pass 2026-10-27 on all five tabs: every control reached, focus visible (the card's ring sits on `.face`)
 - Speed: 2026-11-25, warn, live, Playwright with Lighthouse Slow 4G and 4x CPU at 390 px, cold cache, service worker off: LCP 1,2 to 3,0 s on every view except the scene (6,3 s, was 9,0 s; 1 112 kB, was 1 620 kB); timeline 3 952 to 506 kB; CLS at most 0,033 everywhere. Hashed `assets/` get `max-age=14400` (4 h) from GitHub Pages behind Cloudflare, not immutable
@@ -58,10 +58,10 @@ Dinosauriekort för barn 3 till 10 år, som också ska hålla som litet uppslags
 - OG image: 2026-10-27, pass, 1200x630 PNG, https://buildapp.se/dinodeck/og.png, checked by eye
 - Search Console: 2026-10-27, warn, /dinodeck/ is in the buildapp.se sitemap but unknown to Google (URL inspection 2026-10-27); sitemap resubmitted 14:00
 - Git history: 2026-10-27, warn, public repo; no names of children or third parties in any commit, but the author email patz.lofgren@gmail.com is on 31 older commits (the 57 newer use the GitHub noreply address) and the first name Patrik appears in docs (owner, deliberate); cleaning the email needs a history rewrite, not done
-- npm audit: 2026-11-17, fail, 0 in production, 4 high in the dev chain (picomatch via vite, no patched version)
+- npm audit: 2026-12-23, pass, 0 vulnerabilities (dev chain included), vite 8.4.5
 - Secrets (automated): 2026-10-06, pass, 2 targets; 0 failed, 0 blocked; evidence C:/dev/aifabriken/.runs/audits/2026-10-06-batch-b/dinodeck.json
 - Database: 2026-10-25, none, localStorage
 - Actions: 2026-10-26, pass, zizmor 0 high, 0 medium, 0 low
 - ZAP baseline: 2026-10-27, n/a, static site on GitHub Pages with no server, cookies or forms; headers, TLS and markup are covered by their own columns, so a passive ZAP scan would repeat them
 - Dependabot: 2026-10-30, pass, 0 open alerts
-
+- internet.nl: 2026-12-23, warn, buildapp.se web 73 % (https://internet.nl/site/buildapp.se/4522957/): DNSSEC missing, HSTS shorter than 1 year, weak cipher suites and key-exchange hash accepted, no CAA. All of it is set in the shared Cloudflare zone, nothing in this repo

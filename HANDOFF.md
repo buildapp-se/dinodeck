@@ -4,10 +4,19 @@ status: active
 currentGoal: 70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)
 blockers: []
-reviewedAt: 2026-12-22
+reviewedAt: 2026-12-23
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-23: kvotbatch omgång 2 (agent, worktree `_wt/dinodeck-1223b`, gren `kvot2/2026-12-23`, klart)
+
+- **De fem godkända förslagen** var redan byggda (2026-12-03, id och commit i BACKLOG). Tiden gick till det som batch 5 gav: tidslinjens längd, avhuggna namn, likadana silhuetter, "50 kort" i beskrivningen, svar i ord på telefon. Detaljer och mätvärden överst i BACKLOG P3.
+- **Agentens val:** med fyra rader får ett kort på tidslinjen stå upp till 90 px (cirka 1,7 miljoner år) från sitt datum, i stället för en dubbelt så lång remsa. Vilka djur som räknas som förväxlingsbara är bedömt för ögat på ett ark med alla 70 silhuetter.
+- **Audits:** npm audit pass (0), internet.nl mätt (73 %, allt i Cloudflare-zonen), mutation på fyra filer. **Search Console** ej mätt: verktyget svarade inte på 30 minuter, raden från 2026-10-27 står kvar. **Git history** orörd: kräver omskriven historik.
+- **Beroenden:** vite 8.4.5, @types/node 26.6.12, TypeScript 7.1.2 (bara låsfilen).
+- **Verifierat:** `npm test` 94/94, `npm run build`, Playwright i Chromium. Ej provat: riktig telefon, Safari, Firefox.
+- **Fälla för skript:** `won` med alla id:n räknar även startkorten ("70 / 62"); använd `unlockAll` i stället.
 
 ## 2026-12-22: batch 5 klar, 70 djur
 
