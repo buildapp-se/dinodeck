@@ -198,6 +198,8 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
           return;
         }
         right++;
+        // Saved at once, not after the pause: the child may leave, or close the app, before the win screen.
+        if (right >= WINS_NEEDED) ctx.onWin(ctx.target);
         btn.classList.add('right');
         btn.insertAdjacentHTML('afterbegin', icon('check'));
         buzz(15);
@@ -209,7 +211,6 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
   };
 
   const won = (): void => {
-    ctx.onWin(ctx.target); // earned even if the child already left
     if (gone()) return;
     // The roar comes with the colour, not before the card is shown.
     ctx.chime('win');
