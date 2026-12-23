@@ -36,7 +36,7 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
-- ✅ (rättat 2026-12-23, agent, gren `kvot3/2026-12-23`, hela appkoden läst) Tio fel, alla sedda röda på förra bygget och gröna efter med `%TEMP%\aifabriken-lanes\kvot3-dinodeck\bugs.mjs` (Chromium, 390 och 1 280 px):
+- ✅ (rättat 2026-12-23, agent, gren `kvot3/2026-12-23`, hela appkoden läst) Nio fel (tio kontroller, speltiden har två), alla sedda röda på förra bygget och gröna efter med `%TEMP%\aifabriken-lanes\kvot3-dinodeck\bugs.mjs` (Chromium, 390 och 1 280 px):
   - **Speltiden** räknades vidare till nästa dag i en app som återupptas utan omladdning: dinosaurierna somnade om 5 sekunder in på den nya dagen, och 6 + 6 minuter på två dagar gav sömn med 10 minuter valt (`addPlay` i `src/state.ts`, test, `946a2ce`).
   - **Dubbelklick på "Nollställ samlingen"** tömde allt utan att frågan hann läsas. Andra trycket räknas nu först efter 0,6 s, som för favoriterna (`871fd0c`).
   - **Vinsten** sparades 0,7 s efter femte rätta svaret. Gick barnet till kortleken däremellan visade kortleken ett kort och hjärtat sparade ett annat. Nu sparas den direkt (`ba01ddd`).
