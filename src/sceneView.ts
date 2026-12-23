@@ -1,4 +1,5 @@
 import type { Dino, Lang, Period } from './dinos.ts';
+import { dragScroll } from './dragScroll.ts';
 import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, type Scene, type SceneItem } from './state.ts';
 import { icon } from './icons.ts';
 import { periodName, t } from './text.ts';
@@ -74,12 +75,16 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         <button type="button" data-tool="remove" aria-label="${t(l, 'takeAway')}">${icon('close')}</button>
       </div>
       <div class="tray">
-        ${ctx.open.map((d) => `<button type="button" data-add="${d.id}" aria-label="${d.name}"><img src="${ctx.art(d.id)}" alt=""></button>`).join('')}
+        ${ctx.open.map((d) => `<button type="button" data-add="${d.id}" aria-label="${d.name}"><img src="${ctx.art(d.id)}" alt="" draggable="false"></button>`).join('')}
       </div>
     </section>`;
 
   const stage = view.querySelector<HTMLElement>('.stage')!;
   const tools = view.querySelector<HTMLElement>('.tools')!;
+  // A mouse has no finger to swipe the tray with, and its scrollbar is hidden: drag it or turn the wheel.
+  const tray = view.querySelector<HTMLElement>('.tray')!;
+  dragScroll(tray);
+  tray.addEventListener('wheel', (e) => { if (!e.deltaX) tray.scrollLeft += e.deltaY; }, { passive: true });
   const frame = (): StageFrame => {
     const { width, height } = stage.getBoundingClientRect();
     const worldHeight = Math.max(height, width / 1.5);

@@ -1,4 +1,5 @@
 import type { Dino, Lang, Period } from './dinos.ts';
+import { dragScroll } from './dragScroll.ts';
 import { periodName, softName, t } from './text.ts';
 import { BOUNDS, MAX_PX_PER_MYA, START_MYA, layoutTimelineCompact, xOf } from './timeline.ts';
 
@@ -105,21 +106,5 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   bands.addEventListener('pointerup', release);
   bands.addEventListener('pointercancel', release);
 
-  // Touch scrolls the strip natively. A mouse has to drag it, and a drag must not count as a click on an animal.
-  let from: { x: number; left: number } | null = null;
-  let dragged = false;
-  strip.addEventListener('pointerdown', (e) => {
-    dragged = false;
-    if (e.pointerType !== 'mouse') return;
-    from = { x: e.clientX, left: strip.scrollLeft };
-  });
-  strip.addEventListener('pointermove', (e) => {
-    if (!from) return;
-    if (Math.abs(e.clientX - from.x) > 5) dragged = true;
-    if (dragged) strip.scrollLeft = from.left - (e.clientX - from.x);
-  });
-  const stop = (): void => { from = null; };
-  strip.addEventListener('pointerup', stop);
-  strip.addEventListener('pointerleave', stop);
-  strip.addEventListener('click', (e) => { if (dragged && e.detail) e.preventDefault(); }, true); // detail 0: Enter on the keyboard
+  dragScroll(strip);
 }
