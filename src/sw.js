@@ -14,18 +14,32 @@ self.addEventListener('install', (event) => {
   // and, with 'reload', the browser's own HTTP cache (Cloudflare says four hours). Lookups below ignore the query.
   // All or nothing: if one file fails, this version is not installed and the old one keeps running. Files already
   // saved stay in this version's cache, so the next attempt fetches only the rest.
-  const save = async (cache, [file, hash]) => {
+  // A request that never answers would hold the whole install until the browser gives up on it (five minutes in Chrome,
+  // measured live 2026-12-23: one file in 779 did). After a minute it is asked for again, twice at most. Eight files
+  // at a time, so that minute is spent downloading and not waiting in line.
+  const save = async (cache, [file, hash], tries = 3) => {
     const url = `${file}?v=${hash}`;
     const kept = await caches.match(url);
     if (kept) return cache.put(url, kept);
-    const response = await fetch(url, { cache: 'reload' });
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    return cache.put(url, response);
+    const stuck = new AbortController();
+    const timer = setTimeout(() => stuck.abort(), 60_000);
+    try {
+      const response = await fetch(url, { cache: 'reload', signal: stuck.signal });
+      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      await cache.put(url, response);
+    } catch (e) {
+      if (!stuck.signal.aborted || tries <= 1) throw e;
+      return save(cache, [file, hash], tries - 1);
+    } finally {
+      clearTimeout(timer);
+    }
   };
+  const queue = [...FILES];
+  const work = async (cache) => { while (queue.length) await save(cache, queue.shift()); };
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => Promise.all(FILES.map((entry) => save(cache, entry))))
+      .then((cache) => Promise.all(Array.from({ length: 8 }, () => work(cache))))
       .then(() => self.skipWaiting()),
   );
 });
