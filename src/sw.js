@@ -50,7 +50,8 @@ self.addEventListener('fetch', (event) => {
     setTimeout(() => slow.abort(), 4000);
     event.respondWith(
       fetch(request.url, { cache: 'no-cache', signal: slow.signal })
-        .then((r) => (r.ok ? r : Promise.reject(new Error(String(r.status)))))
+        // Read to the end inside the four seconds: a page that stalls halfway falls back too, instead of being cut off.
+        .then(async (r) => (r.ok ? new Response(await r.blob(), r) : Promise.reject(new Error(String(r.status)))))
         // The saved copy of that very page (the privacy page, the licences), else the app.
         .catch(async () => (await caches.match(request.url, { cacheName: CACHE, ignoreSearch: true })) ?? caches.match('index.html', { cacheName: CACHE, ignoreSearch: true })),
     );
