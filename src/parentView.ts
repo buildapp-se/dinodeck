@@ -114,6 +114,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     </section>`;
 
   let armed = false;
+  let armedAt = 0;
   let resetTimer = 0;
   const hint = view.querySelector<HTMLElement>('.hint')!;
   const file = view.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -180,9 +181,11 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       renderParent(view, ctx, t(state.lang, 'loadDone'));
       return;
     }
+    if (act === 'reset' && armed && performance.now() - armedAt < 600) return; // a double tap is one tap
     if (act === 'reset' && !armed) {
       // Two taps: the only thing in here that cannot be undone.
       armed = true;
+      armedAt = performance.now();
       button.textContent = t(l, 'resetSure');
       button.classList.add('confirm');
       resetTimer = window.setTimeout(() => { armed = false; button.textContent = t(l, 'reset'); button.classList.remove('confirm'); }, 4000);
