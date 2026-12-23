@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { test } from 'node:test';
 
-import { itemStyle, shownItems, startSize } from './sceneView.ts';
+import { itemStyle, keepInView, shownItems, startSize } from './sceneView.ts';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
 import { MAX_SIZE, MIN_SIZE } from './state.ts';
@@ -41,4 +41,14 @@ test('shownItems: an animal locked again (parent mode turned "every card open" o
   assert.deepEqual(shownItems(items, open).map((i) => i.id), ['triceratops', 'allosaurus']);
   assert.equal(items.length, 3, 'the locked one is hidden, not deleted: turning the switch on again brings it back');
   assert.equal(shownItems(items, open)[0], items[1], 'the same objects, so a drag still moves the saved item');
+});
+
+test('keepInView: an upright phone shows only the middle of the scene, and an animal cannot be moved out of what it shows', () => {
+  const phone = { worldWidth: 600, worldHeight: 400, left: -150, top: 0 }; // a 300 px wide stage
+  assert.deepEqual(keepInView(phone, 0, 0.5), { x: 0.25, y: 0.5 });
+  assert.deepEqual(keepInView(phone, 1, 2), { x: 0.75, y: 1 });
+  assert.deepEqual(keepInView(phone, 0.4, -1), { x: 0.4, y: 0 });
+  const wide = { worldWidth: 900, worldHeight: 600, left: 0, top: -100 }; // a 400 px high stage
+  assert.deepEqual(keepInView(wide, -1, 0), { x: 0, y: 100 / 600 });
+  assert.deepEqual(keepInView(wide, 1, 1), { x: 1, y: 1 - 100 / 600 });
 });

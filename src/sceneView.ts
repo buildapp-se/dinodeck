@@ -38,6 +38,15 @@ export const itemStyle = (f: StageFrame, item: SceneItem): { translate: string; 
   transform: `translate(-50%, -50%) scaleX(${item.flip ? -1 : 1})`,
 });
 
+/**
+ * Where an animal's centre may be moved: inside the scene and inside the part this screen shows. An upright phone
+ * cuts the scene's sides off, and an animal dragged out there could never be reached again.
+ */
+export const keepInView = (f: StageFrame, x: number, y: number): { x: number; y: number } => ({
+  x: clamp(x, Math.max(0, -f.left / f.worldWidth), Math.min(1, 1 + f.left / f.worldWidth)),
+  y: clamp(y, Math.max(0, -f.top / f.worldHeight), Math.min(1, 1 + f.top / f.worldHeight)),
+});
+
 /** Bigger animals start bigger, so a Diplodocus dwarfs a Velociraptor before anyone resizes anything. */
 export const startSize = (d: Dino): number => clamp(0.12 + (d.lengthM / 35) * 0.5, MIN_SIZE, MAX_SIZE);
 
@@ -105,9 +114,11 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     el.style.width = s.width;
     el.style.transform = s.transform;
     el.classList.toggle('selected', item === selected);
+    el.setAttribute('aria-pressed', String(item === selected));
   };
 
   const draw = (): void => {
+    const hadFocus = stage.contains(document.activeElement); // the animals are drawn anew: keep the keyboard on the chosen one
     stage.dataset.bg = scene.bg;
     stage.classList.toggle('empty-stage', scene.items.length === 0);
     stage.innerHTML = `<img class="bg" src="img/bg-${scene.bg}.webp" alt="">`;
@@ -115,11 +126,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       const el = document.createElement('img');
       el.className = 'item';
       el.src = ctx.art(item.id);
-      el.alt = '';
+      el.alt = ctx.open.find((d) => d.id === item.id)!.name;
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
       el.draggable = false;
       place(el, item);
       drag(el, item);
       stage.append(el);
+      if (hadFocus && item === selected) el.focus({ preventScroll: true });
     }
     tools.classList.toggle('on', selected !== null);
     view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
@@ -147,12 +161,23 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     let startX = 0;
     let startY = 0;
     let down = false;
+    // Two fingers on the same animal: the last one steers, or it jumps between them.
+    let finger = -1;
     let moved = false;
     let lastTap = 0;
+    // Without a pointer: Enter picks the animal, Enter again makes it roar (two quick taps).
+    el.addEventListener('keydown', (e) => {
+      if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      if (selected === item) return ctx.roar(item.id, el);
+      selected = item;
+      draw();
+    });
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
       down = true;
+      finger = e.pointerId;
       moved = false;
       startX = e.clientX;
       startY = e.clientY;
@@ -166,24 +191,23 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       tools.classList.add('on');
     });
     el.addEventListener('pointermove', (e) => {
-      if (!down) return;
+      if (!down || e.pointerId !== finger) return;
       // A hand that shakes a little is still tapping: without this, two quick taps rarely roar.
       if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) <= 5) return;
       moved = true;
       const r = stage.getBoundingClientRect();
       const f = frame();
-      item.x = clamp((e.clientX - offX - r.left - f.left) / f.worldWidth, 0, 1);
-      item.y = clamp((e.clientY - offY - r.top - f.top) / f.worldHeight, 0, 1);
+      Object.assign(item, keepInView(f, (e.clientX - offX - r.left - f.left) / f.worldWidth, (e.clientY - offY - r.top - f.top) / f.worldHeight));
       place(el, item);
     });
-    const up = (): void => {
-      if (!down) return;
+    const up = (e: PointerEvent): void => {
+      if (!down || e.pointerId !== finger) return;
       down = false;
       ctx.save();
     };
     // Counted by hand: the browser's own dblclick does not fire reliably for a finger on an element that is also dragged.
     el.addEventListener('pointerup', (e) => {
-      if (!down || moved) return;
+      if (!down || moved || e.pointerId !== finger) return;
       if (e.timeStamp - lastTap < 400) {
         lastTap = 0;
         ctx.roar(item.id, el);
@@ -253,8 +277,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const step = ARROWS[e.key];
     if (step) {
       e.preventDefault();
-      selected.x = clamp(selected.x + step[0], 0, 1);
-      selected.y = clamp(selected.y + step[1], 0, 1);
+      Object.assign(selected, keepInView(frame(), selected.x + step[0], selected.y + step[1]));
       ctx.save();
       draw();
     }

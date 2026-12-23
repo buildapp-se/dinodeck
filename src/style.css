@@ -413,7 +413,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   max-height: 58vh;
   margin: 0 auto;
   border-radius: var(--r-l);
-  overflow: hidden;
+  overflow: hidden; overflow: clip; /* clip: Tab to an animal at the edge must not scroll the scene */
   touch-action: none;
   user-select: none;
 }
@@ -426,6 +426,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scene:has(.empty-stage) .tray button:first-child { animation: invite-tray 1.2s ease-in-out 3; }
 @keyframes invite-tray { 50% { scale: 1.06; } }
 .item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; -webkit-user-drag: none; }
+.item:focus-visible { outline: 4px solid var(--forest); outline-offset: 4px; border-radius: var(--r-s); }
 .item.selected { outline: 3px dashed var(--paper); outline-offset: 4px; border-radius: var(--r-s); }
 .tools { position: absolute; left: 50%; top: 64px; /* top of the stage: new animals land in its lower part */ translate: -50% 0; z-index: 3; display: flex; gap: 10px; justify-content: center; padding: 6px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); visibility: hidden; }
 .tools.on { visibility: visible; }
