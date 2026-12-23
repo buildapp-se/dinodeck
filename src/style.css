@@ -333,6 +333,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .dig-row .chip { min-height: 44px; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 .dig-row .chip[hidden], .options[hidden] { display: none; }
 .levels, .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+/* Answers in words (names, diets) lie under each other on an upright screen: a third of a phone chops the names into pieces. */
+@media (orientation: portrait) { .options.words { grid-template-columns: 1fr; gap: 8px; } .options.words .big { min-height: 56px; } }
+@media (orientation: landscape) { .options.words .big { font-size: 1.2rem; } }
 .levels:has(a) { grid-template-columns: 1fr 1fr; }
 .big {
   overflow-wrap: anywhere; /* Parasaurolophus in a third of a 360 px phone */

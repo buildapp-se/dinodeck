@@ -165,7 +165,7 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
         <h2${level === 'small' ? ' class="visually-hidden"' : ''}>${q.prompt[l]}</h2>
         ${q.say ? `<p class="say-again">${sayBtn(q.say, l)}</p>` : ''}
         <p class="hint" id="msg" aria-live="polite">&nbsp;</p>
-        <div class="options">${q.options.map(optionHtml).join('')}</div>
+        <div class="options${q.kind === 'fact' ? ' words' : ''}">${q.options.map(optionHtml).join('')}</div>
       </section>`;
     // Read aloud for the two younger levels, a moment after the question appears.
     const say = q.say;

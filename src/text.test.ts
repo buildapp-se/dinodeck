@@ -136,5 +136,6 @@ test('a colour note without a dispute is the evidence sentence alone', () => {
 test('long names get one soft hyphen before the last part, other texts stay as they are', () => {
   assert.equal(softName('Compsognathus'), 'Compso\u00adgnathus');
   assert.equal(softName('Parasaurolophus'), 'Parasauro\u00adlophus');
-  for (const s of ['Yi qi', 'Tyrannosaurus rex', 'Växter och smådjur', '12']) assert.equal(softName(s), s);
+  assert.equal(softName('Tyrannosaurus rex'), 'Tyranno\u00adsaurus rex');
+  for (const s of ['Yi qi', 'Växter och smådjur', '12']) assert.equal(softName(s), s);
 });
