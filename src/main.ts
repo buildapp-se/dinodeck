@@ -338,8 +338,6 @@ function renderDeck(): void {
   view.querySelector('#save')!.addEventListener('click', () => fly(1));
   view.querySelector('#flip')!.addEventListener('click', () => handlers.tap());
   view.querySelector('#egg')?.addEventListener('click', hatch);
-  // Enter held down on a button clicks it over and over: one press, one card.
-  view.querySelector<HTMLElement>('.controls')!.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
 }
 
 // The crack, in % of the egg: two lines out from the middle, then two side branches.
@@ -678,6 +676,9 @@ attachHold(
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* no offline this time, the app still works */ });
 }
+
+// Enter held down clicks a button over and over: one press, one card, one switch, never past a "sure?". The scene's size buttons may repeat.
+document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 
 // Every "listen" button on the page, wherever it was drawn.
 document.addEventListener('click', (e) => {
