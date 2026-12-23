@@ -296,7 +296,7 @@ let played: Played = { day: '', ms: 0 };
 const TICK = 5000;
 const asleep = (): boolean => state.timer > 0 && state.sleptOn === today();
 setInterval(() => {
-  if (document.visibilityState !== 'visible' || parentOpen || asleep()) return;
+  if (document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
   played = addPlay(played, today(), TICK);
   if (!timeUp(played.ms, state.timer)) return;
   state.sleptOn = today();
@@ -710,6 +710,8 @@ document.addEventListener('visibilitychange', () => {
 });
 // Asleep yesterday, resumed today: a new day wakes the dinosaurs.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !!view.querySelector('.sleep') !== asleep()) render(); });
+// The same on a screen that stayed on all night: the first touch or key wakes them.
+for (const touch of ['pointerdown', 'keydown']) document.addEventListener(touch, () => { if (view.querySelector('.sleep') && !asleep()) render(); });
 // The app open twice (a browser tab and the installed app): take the other copy's saves instead of overwriting them.
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return;
