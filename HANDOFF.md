@@ -9,6 +9,15 @@ reviewedAt: 2026-12-23
 
 # Handoff: Dinodeck
 
+## 2026-12-23: kvotbatch omgång 3, hela koden läst (agent, worktree `_wt/dinodeck-1223e`, gren `kvot3/2026-12-23`, klart)
+
+- reviewedAt 2026-12-23. **Läst i sin helhet:** `src/` med tester, `tools/`, `vite.config.ts`, `index.html`, `integritet.html`, manifestet, deploy-workflowen. **Inte läst rad för rad:** katalogtexterna i `src/dinos.ts` och `src/dinos-won.ts` (data; siffrorna jämförda mellan sv och en med skript, inga skillnader) och `docs/research/`.
+- **Rättat:** tio fel, en commit per fel, lista och bevis överst i BACKLOG P3. Viktigast: speltiden somnade om varje ny dag, och ett dubbelklick på Nollställ tömde samlingen.
+- **Nytt test:** `src/sw.test.ts` kör den riktiga `src/sw.js` med låtsasnät och låtsascache. Övriga rättningar i vyerna är DOM-kod och har bara Playwright-skript.
+- **Verifierat:** `npm test` 97/97, `npm run build`, `%TEMP%\aifabriken-lanes\kvot3-dinodeck\`: `bugs.mjs` (tio röda före, gröna efter), `more.mjs` (fientlig sparfil, tre nivåer till vinst med mus och tangentbord, 393 och 1 280 px), `off.mjs` (servern avstängd). Ej provat: riktig telefon, Safari, Firefox.
+- **Inte gjort:** granskning av diffen av en ny underagent (verktyget fanns inte i sessionen); diffen är granskad av samma agent.
+- **Fälla för skript:** Playwrights `ctx.route` är inget bevis för offline, stäng av servern i stället.
+
 ## 2026-12-23: kvotbatch omgång 2 (agent, worktree `_wt/dinodeck-1223b`, gren `kvot2/2026-12-23`, klart)
 
 - **De fem godkända förslagen** var redan byggda (2026-12-03, id och commit i BACKLOG). Tiden gick till det som batch 5 gav: tidslinjens längd, avhuggna namn, likadana silhuetter, "50 kort" i beskrivningen, svar i ord på telefon. Detaljer och mätvärden överst i BACKLOG P3.
