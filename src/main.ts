@@ -15,7 +15,7 @@ import { attachHold, renderParent } from './parentView.ts';
 import { renderScene } from './sceneView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
-import { KEY, advance, deckOrder, loadState, markSeen, parseState, resetCollection, saveState, timeUp, wonThisWeek, toggleFavorite } from './state.ts';
+import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, saveState, timeUp, wonThisWeek, toggleFavorite, type Played } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupName, groupNote, num, periodName, softName, t, weight, when } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
@@ -292,13 +292,13 @@ function fillDeck(): void {
 }
 
 // The play timer (parent mode). ponytail: the count is kept in memory, so closing and opening the app starts it over; save it with the day if children learn that.
-let played = 0;
+let played: Played = { day: '', ms: 0 };
 const TICK = 5000;
 const asleep = (): boolean => state.timer > 0 && state.sleptOn === today();
 setInterval(() => {
   if (document.visibilityState !== 'visible' || parentOpen || asleep()) return;
-  played += TICK;
-  if (!timeUp(played, state.timer)) return;
+  played = addPlay(played, today(), TICK);
+  if (!timeUp(played.ms, state.timer)) return;
   state.sleptOn = today();
   saveState(state);
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
@@ -644,7 +644,7 @@ attachHold(
   () => {
     parentOpen = true;
     // The parent's long press also wakes the dinosaurs and starts the play time over.
-    played = 0;
+    played = { day: '', ms: 0 };
     if (state.sleptOn) { state.sleptOn = ''; saveState(state); }
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';

@@ -72,6 +72,12 @@ export type Timer = (typeof TIMERS)[number];
 /** Has the play time run out? Never with the timer off. */
 export const timeUp = (playedMs: number, timer: Timer): boolean => timer > 0 && playedMs >= timer * 60_000;
 
+/** Play time counted on one local day (YYYY-MM-DD). */
+export interface Played { day: string; ms: number }
+
+/** Adds play time. A new day starts from zero: an installed app is resumed day after day without a reload. */
+export const addPlay = (p: Played, day: string, ms: number): Played => ({ day, ms: (p.day === day ? p.ms : 0) + ms });
+
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export const KEY = 'dinodeck';

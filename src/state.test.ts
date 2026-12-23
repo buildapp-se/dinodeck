@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { advance, deckOrder, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, resetCollection, saveState, timeUp, type State, toggleFavorite, wonThisWeek } from './state.ts';
+import { addPlay, advance, deckOrder, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, resetCollection, saveState, timeUp, type State, toggleFavorite, wonThisWeek } from './state.ts';
 
 const ids = DINOS.map((d) => d.id);
 
@@ -189,6 +189,13 @@ test('play timer: only 0, 10, 20 or 30 minutes are kept, time is up at the minut
   const kept = resetCollection(read({ timer: 30, sleptOn: '2026-12-03', won: [] }));
   assert.equal(kept.timer, 30); // a reset from the collection must not hand the child unlimited time
   assert.equal(kept.sleptOn, '2026-12-03');
+});
+
+test('play time counts within a day and starts over on the next: yesterday must not put today to sleep', () => {
+  let p = addPlay({ day: '', ms: 0 }, '2026-12-31', 5000);
+  p = addPlay(p, '2026-12-31', 5000);
+  assert.deepEqual(p, { day: '2026-12-31', ms: 10_000 });
+  assert.deepEqual(addPlay({ day: '2026-12-31', ms: 30 * 60_000 }, '2027-01-01', 5000), { day: '2027-01-01', ms: 5000 });
 });
 
 test('toggleFavorite adds then removes', () => {
