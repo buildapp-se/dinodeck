@@ -39,6 +39,10 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
   return { bg, items };
 }
 
+/** Animals this version does not know, saved by a newer one with more of them: kept as they are and read back once they are known. */
+export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched', string[]> & { wonOn: Record<string, string> };
+const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], wonOn: {} });
+
 export interface State {
   v: 1;
   lang: Lang;
@@ -64,6 +68,7 @@ export interface State {
   timer: Timer;
   /** The local date (YYYY-MM-DD) the play time ran out: asleep for the rest of that day, until a parent's long press. */
   sleptOn: string;
+  later: Later;
 }
 
 export const TIMERS = [0, 10, 20, 30] as const;
@@ -78,13 +83,16 @@ export interface Played { day: string; ms: number }
 /** Adds play time. A new day starts from zero: an installed app is resumed day after day without a reload. */
 export const addPlay = (p: Played, day: string, ms: number): Played => ({ day, ms: (p.day === day ? p.ms : 0) + ms });
 
+/** Shaped like an animal's id. Anything else in a save file is junk, not an animal of a newer version. */
+const isId = (v: unknown): v is string => typeof v === 'string' && v.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
+const MAX_LATER = 500;
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '' };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', later: noLater() };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -94,26 +102,34 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
   }
   if (typeof data !== 'object' || data === null) return fresh;
   const d = data as Record<string, unknown>;
-  const idList = (v: unknown): string[] =>
-    Array.isArray(v) ? [...new Set(v.filter((id): id is string => typeof id === 'string' && knownIds.includes(id)))] : [];
+  const object = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  const kept = object(d.later);
+  const later = noLater();
+  const idList = (key: Exclude<keyof Later, 'wonOn'>): string[] => {
+    const all = [d[key], kept[key]].flatMap((v): unknown[] => (Array.isArray(v) ? v : []));
+    const ids = [...new Set(all.filter(isId))];
+    later[key] = ids.filter((id) => !knownIds.includes(id)).slice(0, MAX_LATER);
+    return ids.filter((id) => knownIds.includes(id));
+  };
+  const days = Object.entries({ ...object(kept.wonOn), ...object(d.wonOn) }).filter((e): e is [string, string] => isId(e[0]) && isDay(e[1]));
+  later.wonOn = Object.fromEntries(days.filter(([id]) => !knownIds.includes(id)).slice(0, MAX_LATER));
   return {
     v: 1,
     lang: d.lang === 'sv' || d.lang === 'en' ? d.lang : fallbackLang,
-    favorites: idList(d.favorites),
-    won: idList(d.won),
-    seen: idList(d.seen),
+    favorites: idList('favorites'),
+    won: idList('won'),
+    seen: idList('seen'),
     scene: parseScene(d.scene, knownIds),
     unlockAll: d.unlockAll === true,
     muted: d.muted === true,
     cute: d.cute === true,
     onboarded: d.onboarded === true,
-    hatched: idList(d.hatched),
+    hatched: idList('hatched'),
     eggDay: isDay(d.eggDay) ? d.eggDay : '',
-    wonOn: Object.fromEntries(
-      Object.entries(typeof d.wonOn === 'object' && d.wonOn !== null ? d.wonOn : {}).filter(([id, day]) => knownIds.includes(id) && isDay(day)),
-    ),
+    wonOn: Object.fromEntries(days.filter(([id]) => knownIds.includes(id))),
     timer: TIMERS.find((m) => m === d.timer) ?? 0,
     sleptOn: isDay(d.sleptOn) ? d.sleptOn : '',
+    later,
   };
 }
 
@@ -129,7 +145,7 @@ export function isBackup(raw: string): boolean {
 
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, later: noLater() };
 }
 
 /** Cards won in the seven days up to and including `today` (YYYY-MM-DD), newest first. */
