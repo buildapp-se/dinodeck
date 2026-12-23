@@ -139,6 +139,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const drag = (el: HTMLElement, item: SceneItem): void => {
     let offX = 0;
     let offY = 0;
+    let startX = 0;
+    let startY = 0;
     let down = false;
     let moved = false;
     let lastTap = 0;
@@ -147,6 +149,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       e.stopPropagation();
       down = true;
       moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
       selected = item;
       const r = stage.getBoundingClientRect();
       const f = frame();
@@ -158,6 +162,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     });
     el.addEventListener('pointermove', (e) => {
       if (!down) return;
+      // A hand that shakes a little is still tapping: without this, two quick taps rarely roar.
+      if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) <= 5) return;
       moved = true;
       const r = stage.getBoundingClientRect();
       const f = frame();
