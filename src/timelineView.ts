@@ -109,9 +109,9 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   let from: { x: number; left: number } | null = null;
   let dragged = false;
   strip.addEventListener('pointerdown', (e) => {
+    dragged = false;
     if (e.pointerType !== 'mouse') return;
     from = { x: e.clientX, left: strip.scrollLeft };
-    dragged = false;
   });
   strip.addEventListener('pointermove', (e) => {
     if (!from) return;
@@ -121,5 +121,5 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   const stop = (): void => { from = null; };
   strip.addEventListener('pointerup', stop);
   strip.addEventListener('pointerleave', stop);
-  strip.addEventListener('click', (e) => { if (dragged) e.preventDefault(); }, true);
+  strip.addEventListener('click', (e) => { if (dragged && e.detail) e.preventDefault(); }, true); // detail 0: Enter on the keyboard
 }
