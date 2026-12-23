@@ -45,6 +45,8 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
   };
   const threshold = () => card.offsetWidth * 0.35;
   let dragging = false;
+  // The finger that came down last steers. A palm or a second finger on the card must not: its moves would count as a flick.
+  let finger = -1;
   let moved = false;
   // Kept from pointerdown: once the card has captured the pointer, later events all name the card as target.
   let downTarget: Element = card;
@@ -52,16 +54,20 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
 
   card.addEventListener('keydown', (e) => {
     if (e.target !== card) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on.tap(); }
+    if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+    if (e.repeat) return; // a key held down is one press, or it saves every card in the deck
+    if (e.key === 'Enter' || e.key === ' ') on.tap();
     if (e.key === 'ArrowRight') flyOff(card, 1, on);
     if (e.key === 'ArrowLeft') flyOff(card, -1, on);
   });
 
   card.addEventListener('pointerdown', (e) => {
     const target = e.target as Element;
+    if (e.button) return; // a right click opens the browser's menu, it does not turn the card
     if (target.closest('a, button')) return; // controls on the card are dead zones
     if (!target.closest('.scroll')) e.preventDefault(); // let the back of the card scroll
     dragging = true;
+    finger = e.pointerId;
     moved = false;
     downTarget = target;
     startX = lastX = e.clientX;
@@ -73,7 +79,7 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
   });
 
   card.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!dragging || e.pointerId !== finger) return;
     dx = e.clientX - startX;
     dy = e.clientY - startY;
     if (Math.abs(dx) > 10 || Math.abs(dy) > 10) moved = true;
@@ -86,7 +92,7 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
   });
 
   card.addEventListener('pointerup', (e) => {
-    if (!dragging) return;
+    if (!dragging || e.pointerId !== finger) return;
     dragging = false;
     const flick = Math.abs(vx) > FLICK && vx * dx > 0;
     if (Math.abs(dx) > threshold() || flick) {
@@ -99,7 +105,8 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
     if (!moved && !(e.target as Element).closest('a, button')) on.tap({ target: downTarget, x: e.clientX, y: e.clientY });
   });
 
-  card.addEventListener('pointercancel', () => {
+  card.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== finger) return;
     dragging = false;
     card.style.transition = '';
     card.style.transform = '';

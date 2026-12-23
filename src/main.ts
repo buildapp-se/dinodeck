@@ -338,6 +338,8 @@ function renderDeck(): void {
   view.querySelector('#save')!.addEventListener('click', () => fly(1));
   view.querySelector('#flip')!.addEventListener('click', () => handlers.tap());
   view.querySelector('#egg')?.addEventListener('click', hatch);
+  // Enter held down on a button clicks it over and over: one press, one card.
+  view.querySelector<HTMLElement>('.controls')!.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
 }
 
 // The crack, in % of the egg: two lines out from the middle, then two side branches.
