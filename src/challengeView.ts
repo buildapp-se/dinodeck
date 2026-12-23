@@ -108,7 +108,11 @@ function stone(box: HTMLElement, btn: HTMLButtonElement, done: () => void): void
 /** 24 dots flying out from the centre: the win here and the hatched egg. */
 export const burstHtml = (): string => `<div class="burst" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => { const r = i % 2 ? 80 : 140; return `<span style="--dx:${Math.round(Math.cos(i * Math.PI / 12) * r)}px;--dy:${Math.round(Math.sin(i * Math.PI / 12) * r)}px"></span>`; }).join('')}</div>`;
 
+// Counts pickers and games drawn: a game whose number has passed must not draw again.
+let latest = 0;
+
 export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): void {
+  latest++;
   if (ctx.level) return void play(view, ctx, ctx.level);
   const l = ctx.lang;
   view.innerHTML = `
@@ -128,8 +132,10 @@ export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): voi
 
 async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Promise<void> {
   // The child can leave mid-game: the image probe and the 700 ms pauses must not draw over the next view.
+  // The address alone is not enough: Challenge in the menu starts over on the same one.
   const here = location.hash;
-  const gone = (): boolean => location.hash !== here;
+  const game = ++latest;
+  const gone = (): boolean => location.hash !== here || game !== latest;
   const withImage = await findImages(ctx.matchPool);
   if (gone()) return;
   const toWin = ctx.dinos.filter((d) => !d.starter).length;
