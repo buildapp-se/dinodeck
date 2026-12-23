@@ -417,6 +417,8 @@ function hatch(): void {
 
 // Kept between visits, so coming back from a card shows the same selection.
 const filter: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
+// The card opened from the grid and how far down it was: 70 animals are a long way to scroll again.
+const leftAt = { id: '', top: 0 };
 
 /** The collection: every animal in a grid (locked ones as dark shapes that lead to their challenge), a search field and filters. */
 function renderFavorites(): void {
@@ -465,8 +467,10 @@ function renderFavorites(): void {
     view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
     draw();
   });
-  // Two taps, like the reset in parent mode: a child taps things to see what happens.
   found.addEventListener('click', (e) => {
+    const tile = (e.target as Element).closest<HTMLAnchorElement>('.tile');
+    if (tile) Object.assign(leftAt, { id: tile.hash.slice('#/dino/'.length), top: view.scrollTop });
+    // Two taps, like the reset in parent mode: a child taps things to see what happens.
     const clear = (e.target as Element).closest<HTMLButtonElement>('#clear-favs');
     if (!clear) return;
     if (armed && performance.now() - armedAt < 600) return; // a double tap is one tap
@@ -581,10 +585,15 @@ function applySettings(): void {
   document.documentElement.classList.toggle('muted', state.muted);
 }
 
+// The address drawn last.
+let drawn = '';
+
 function render(): void {
   applySettings();
   parentBtn.setAttribute('aria-label', `${t(lang(), 'parent')}: ${t(lang(), 'holdHint')}`);
   const hash = location.hash;
+  const backInGrid = hash === '#/favoriter' && backTo === hash && drawn === `#/dino/${leftAt.id}`;
+  drawn = hash;
   if (hash === '#/tidslinje' || hash === '#/favoriter') backTo = hash;
   if (hash !== '#/foralder') parentOpen = false;
   nav.hidden = asleep() && !parentOpen;
@@ -638,7 +647,13 @@ function render(): void {
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
   else if (hash.startsWith('#/scen')) renderScene(view, { lang: lang(), open: DINOS.filter(isOpen), scene: state.scene, selectId: hash.split('/')[2], art: (id) => artSrc(id, state.cute), save: () => saveState(state), print: (scene) => void printSheet(sceneSheet(scene)), roar: (id, el) => { if (!state.muted) roar(id, el); } });
   else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
-  else if (hash.startsWith('#/favoriter')) renderFavorites();
+  else if (hash.startsWith('#/favoriter')) {
+    renderFavorites();
+    if (backInGrid) {
+      view.scrollTop = leftAt.top;
+      view.querySelector<HTMLElement>(`.tile[href="#/dino/${leftAt.id}"]`)?.focus({ preventScroll: true }); // the keyboard goes on from the same card
+    }
+  }
   else renderDeck();
   renderNav();
 }
