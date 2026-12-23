@@ -413,10 +413,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   max-height: 58vh;
   margin: 0 auto;
   border-radius: var(--r-l);
-  overflow: hidden; overflow: clip; /* clip: Tab to an animal at the edge must not scroll the scene */
+  overflow: hidden;
   touch-action: none;
   user-select: none;
 }
+/* clip: Tab to an animal at the edge must not scroll the scene. In @supports, or the build drops the 'hidden' that Safari 15 needs. */
+@supports (overflow: clip) { .stage { overflow: clip; } }
 /* Painted backdrops sit on top of these; the gradients show until the pictures exist. */
 .stage[data-bg='triassic'] { background: linear-gradient(#f3d9a4 0 42%, #b9683c 42% 100%); }
 .stage[data-bg='jurassic'] { background: linear-gradient(#bfe3ea 0 42%, #5d8f4e 42% 100%); }

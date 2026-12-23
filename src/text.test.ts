@@ -141,3 +141,8 @@ test('long names get one soft hyphen before the last part, other texts stay as t
   assert.equal(softName('Tyrannosaurus rex'), 'Tyranno\u00adsaurus rex');
   for (const s of ['Yi qi', 'Växter och smådjur', '12']) assert.equal(softName(s), s);
 });
+
+test('no lookbehind in a regular expression: Safari before 16.4 cannot read the file at all, and the whole app stays blank', () => {
+  for (const f of readdirSync('src').filter((f) => /(?:\.ts|\.js)$/.test(f) && !f.endsWith('.test.ts')))
+    assert.doesNotMatch(readFileSync(`src/${f}`, 'utf8'), /\(\?<[=!]/, f);
+});
