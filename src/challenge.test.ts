@@ -111,6 +111,17 @@ for (const alike of LOOKALIKES) test(`look-alikes are never options to each othe
   assert.ok(asked > 0, 'a look-alike must sometimes be the answer');
 });
 
+test('the first draw decides the kind: half dark shapes at 6 to 7, a third each of shapes, digging and numbers at 3 to 5', () => {
+  const kind = (level: 'small' | 'mid', first: number): string => {
+    const rest = seeded(1);
+    let n = 0;
+    return makeQuestion(level, () => (n++ ? rest() : first), DINOS[0]!, DINOS, withImage).kind;
+  };
+  assert.deepEqual([kind('mid', 0.49), kind('mid', 0.5)], ['silhouette', 'math']);
+  assert.deepEqual([kind('small', 0.33), kind('small', 0.34), kind('small', 0.66)], ['silhouette', 'dig', 'dig']);
+  assert.ok(['count', 'add'].includes(kind('small', 0.67)));
+});
+
 test('silhouette questions also on level 8 to 10', () => {
   let silhouettes = 0;
   let rest = 0;
@@ -507,7 +518,7 @@ test('dig questions: only for the youngest, a third of theirs, the hidden animal
 test('digging: one touch is not enough, a touch outside does nothing, scraping most of the stone digs the animal out', () => {
   const cleared = new Set<number>();
   digAt(cleared, 0.5, 0.5);
-  assert.equal(cleared.size, 4);
+  assert.deepEqual([...cleared], [19, 20, 27, 28]); // the four cells around the middle
   assert.equal(dugOut(cleared), false);
   digAt(cleared, 3, 3);
   digAt(cleared, -1, 0.5);

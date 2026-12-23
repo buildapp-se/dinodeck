@@ -194,7 +194,7 @@ export const num = (lang: Lang, n: number): string => new Intl.NumberFormat(loca
 
 /** The name with a soft hyphen before its last part, so a narrow box breaks it as "Compso-gnathus", not "Compsognathu s". */
 export const softName = (name: string): string =>
-  name.replace(/(?<=\p{L}{3})(?=(?:saurus|lophus|gnathus|pterus|pteryx|ceratops|rhynchus|coatlus)(?: |$))/u, '\u00ad');
+  name.replace(/(?<=\p{L})(?=(?:saurus|lophus|gnathus|pterus|pteryx|ceratops|rhynchus|coatlus)(?: |$))/u, '\u00ad');
 
 /** The build stamp as a local time, so a parent can see which version the device is running. */
 export const buildTime = (lang: Lang, iso: string): string =>

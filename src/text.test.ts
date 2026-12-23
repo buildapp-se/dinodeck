@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { buildTime, colourNote, dietName, groupNote, num, periodName, softName, t, UI, weight, when } from './text.ts';
+import { buildTime, colourNote, dietName, groupName, groupNote, num, periodName, softName, t, UI, weight, when } from './text.ts';
 import type { Dino } from './dinos.ts';
 
 const ids = (level: string): string[] => DINOS.filter((d) => d.colour === level).map((d) => d.id).sort();
@@ -100,6 +100,8 @@ test('period, diet and group names are filled in and tell the options apart', ()
   }
   assert.deepEqual([periodName('sv', 'jurassic'), periodName('en', 'triassic')], ['Jura', 'Triassic']);
   assert.deepEqual([dietName('sv', 'piscivore'), dietName('en', 'omnivore')], ['Fisk', 'Plants and small animals']);
+  assert.deepEqual((['dinosaur', 'pterosaur', 'marine'] as const).map((g) => groupName('sv', g)), ['Dinosaurier', 'Flygödlor', 'Havsreptiler']);
+  assert.deepEqual((['dinosaur', 'pterosaur', 'marine'] as const).map((g) => groupName('en', g)), ['Dinosaurs', 'Flying reptiles', 'Sea reptiles']);
   assert.equal(groupNote('sv', 'dinosaur'), '');
   assert.equal(groupNote('en', 'dinosaur'), '');
   assert.equal(groupNote('sv', 'pterosaur'), 'Flygödla, inte en dinosaurie');
