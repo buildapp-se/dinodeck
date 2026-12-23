@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dragScroll } from './dragScroll.ts';
 
-function setup() {
-  const strip = Object.assign(new EventTarget(), { scrollLeft: 100 });
+function setup(scrollWidth = 900) {
+  const strip = Object.assign(new EventTarget(), { scrollLeft: 100, scrollWidth, clientWidth: 400 });
   dragScroll(strip as unknown as HTMLElement);
   const send = (type: string, init: Record<string, unknown> = {}): Event => {
     const e = new Event(type, { cancelable: true });
@@ -40,4 +40,13 @@ test('a finger scrolls natively and its tap is a click, also after a mouse drag'
   send('pointermove', { pointerType: 'touch', clientX: 100 });
   assert.equal(strip.scrollLeft, 200);
   assert.equal(send('click', { pointerType: 'touch' }).defaultPrevented, false);
+});
+
+test('a strip that shows everything has nothing to drag: a shaky press is a click', () => {
+  const { strip, send } = setup(400);
+  send('pointerdown', { clientX: 300 });
+  send('pointermove', { clientX: 280 });
+  send('pointerup');
+  assert.equal(strip.scrollLeft, 100);
+  assert.equal(send('click').defaultPrevented, false);
 });

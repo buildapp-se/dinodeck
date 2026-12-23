@@ -7,7 +7,7 @@ export function dragScroll(strip: HTMLElement): void {
   let dragged = false;
   strip.addEventListener('pointerdown', (e) => {
     dragged = false;
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || strip.scrollWidth <= strip.clientWidth) return; // nothing to scroll: a shaky press is still a click
     from = { x: e.clientX, left: strip.scrollLeft };
   });
   strip.addEventListener('pointermove', (e) => {

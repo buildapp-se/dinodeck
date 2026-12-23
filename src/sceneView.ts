@@ -187,7 +187,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       offX = e.clientX - (r.left + f.left + item.x * f.worldWidth);
       offY = e.clientY - (r.top + f.top + item.y * f.worldHeight);
       try { el.setPointerCapture(e.pointerId); } catch { /* capture is nice-to-have */ }
-      stage.querySelectorAll('.item').forEach((i) => i.classList.toggle('selected', i === el));
+      stage.querySelectorAll('.item').forEach((i) => { i.classList.toggle('selected', i === el); i.setAttribute('aria-pressed', String(i === el)); });
       tools.classList.add('on');
     });
     el.addEventListener('pointermove', (e) => {
