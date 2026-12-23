@@ -437,7 +437,11 @@ function renderFavorites(): void {
   const q = view.querySelector<HTMLInputElement>('#q')!;
   q.value = filter.q;
   const found = view.querySelector<HTMLElement>('#found')!;
+  let armed = 0;
+  let armedAt = 0;
   const draw = (): void => {
+    clearTimeout(armed); // the button is drawn anew, so a waiting confirm goes with the old one
+    armed = 0;
     const shown = filterDinos(DINOS, filter, state.favorites);
     view.querySelector('.collection .hint')!.textContent = `${shown.length} ${t(l, 'animals')}`;
     found.innerHTML = shown.length
@@ -459,8 +463,6 @@ function renderFavorites(): void {
     view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
     draw();
   });
-  let armed = 0;
-  let armedAt = 0;
   // Two taps, like the reset in parent mode: a child taps things to see what happens.
   found.addEventListener('click', (e) => {
     const clear = (e.target as Element).closest<HTMLButtonElement>('#clear-favs');
