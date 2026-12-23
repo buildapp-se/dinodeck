@@ -2190,8 +2190,8 @@ export const WON: Dino[] = [
     diet: 'piscivore',
     found: { sv: 'USA, Kanada och Ryssland', en: 'USA, Canada and Russia' },
     short: {
-      sv: 'En dykande fågel med tänder som inte kunde flyga. Fåglar hör till dinosaurierna.',
-      en: 'A diving bird with teeth that could not fly. Birds belong to the dinosaurs.',
+      sv: 'En dykande fågel som hade tänder men inte kunde flyga. Fåglar hör till dinosaurierna.',
+      en: 'A diving bird that had teeth but could not fly. Birds belong to the dinosaurs.',
     },
     long: {
       sv: 'Hesperornis hade en lång hals, spetsiga käkar och starka bakben. Vingarna var så små att den inte kunde flyga. I vattnet tog den sig fram med fötterna. Forskare tror att den jagade fisk och höll fast hala byten med tänderna. Längst fram i munnen fanns en tandlös näbbspets. Många fossil kommer från ett hav som en gång låg mitt i Nordamerika. Andra fynd visar att vissa arter också levde i sötvatten. Hur lätt den tog sig fram på land är forskarna inte säkra på.',

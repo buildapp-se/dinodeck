@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { buildTime, colourNote, dietName, groupNote, num, periodName, t, UI, weight, when } from './text.ts';
+import { buildTime, colourNote, dietName, groupNote, num, periodName, softName, t, UI, weight, when } from './text.ts';
 import type { Dino } from './dinos.ts';
 
 const ids = (level: string): string[] => DINOS.filter((d) => d.colour === level).map((d) => d.id).sort();
@@ -131,4 +131,10 @@ test('a colour note without a dispute is the evidence sentence alone', () => {
     colourNote('sv', { colour: 'guess', colourDisputed: true }),
     'Ingen vet vilken färg det här djuret hade. Färgerna är en gissning som bygger på djur som lever i dag. Här är forskarna inte överens än.',
   );
+});
+
+test('long names get one soft hyphen before the last part, other texts stay as they are', () => {
+  assert.equal(softName('Compsognathus'), 'Compso\u00adgnathus');
+  assert.equal(softName('Parasaurolophus'), 'Parasauro\u00adlophus');
+  for (const s of ['Yi qi', 'Tyrannosaurus rex', 'Växter och smådjur', '12']) assert.equal(softName(s), s);
 });

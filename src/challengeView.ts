@@ -1,6 +1,6 @@
 import { DIG_COLS, DIG_ROWS, LEVELS, WINS_NEEDED, digAt, dugOut, makeQuestion, type Level, type Option, type Question } from './challenge.ts';
 import type { Dino, Lang } from './dinos.ts';
-import { t } from './text.ts';
+import { softName, t } from './text.ts';
 import { icon } from './icons.ts';
 
 export interface ChallengeContext {
@@ -138,7 +138,7 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
   let right = 0;
 
   const optionHtml = (o: Option, i: number): string => {
-    if ('text' in o) return `<button type="button" class="big" data-i="${i}">${level === 'small' && /^\d+$/.test(o.text[l]) ? `<span class="answer-dots" aria-hidden="true">${'●'.repeat(Math.min(10, Number(o.text[l])))}</span>` : ''}${o.text[l]}</button>`;
+    if ('text' in o) return `<button type="button" class="big" data-i="${i}">${level === 'small' && /^\d+$/.test(o.text[l]) ? `<span class="answer-dots" aria-hidden="true">${'●'.repeat(Math.min(10, Number(o.text[l])))}</span>` : ''}${softName(o.text[l])}</button>`;
     const d = byId.get(o.dino);
     return d ? `<button type="button" class="big pic" data-i="${i}" aria-label="${d.name}">${ctx.artHtml(d)}</button>` : '';
   };

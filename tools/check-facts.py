@@ -29,6 +29,7 @@ CC = {
     'USA': 'US', 'Canada': 'CA', 'Portugal': 'PT', 'Mongolia': 'MN', 'China': 'CN', 'Egypt': 'EG', 'Morocco': 'MA',
     'Argentina': 'AR', 'Germany': 'DE', 'France': 'FR', 'Belgium': 'BE', 'England': 'UK', 'Switzerland': 'CH',
     'The Netherlands': 'NL', 'Tanzania': 'TZ', 'Spain': 'ES', 'Antarctica': 'AQ', 'Niger': 'NE', 'Russia': 'RU',
+    'Italy': 'IT', 'South Africa': 'ZA',
 }
 
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
-import { BOUNDS, MAX_PX_PER_MYA, layoutTimelineCompact, midMya, xOf } from './timeline.ts';
+import { BOUNDS, MAX_PX_PER_MYA, layoutTimelineCompact, maxShift, midMya, xOf } from './timeline.ts';
 
 test('every animal sits inside the period its card names', () => {
   for (const d of DINOS) {
@@ -38,7 +38,7 @@ test('compact timeline fits phone and tablet rows without overlap or crossing th
     }
     for (const item of placed.items) {
       const d = DINOS.find((animal) => animal.id === item.id)!;
-      assert.ok(Math.abs(item.x - xOf(midMya(d), chosenScale)) <= 60, `${d.id} moved more than 60 px`);
+      assert.ok(Math.abs(item.x - xOf(midMya(d), chosenScale)) <= maxShift(lanes), `${d.id} moved more than ${maxShift(lanes)} px`);
       if (d.toMya === 66) assert.ok(item.x + width / 2 <= xOf(66, chosenScale) - 8);
     }
   }

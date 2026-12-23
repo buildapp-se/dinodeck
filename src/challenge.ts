@@ -92,15 +92,22 @@ function math(rand: Rand, level: Level): Question {
   return numberQuestion(rand, { kind: 'math', prompt: same(`${text} = ?`) }, value);
 }
 
-/** Small two-legged meat-eaters whose dark shapes are hard to tell apart. */
-const LOOKALIKES: readonly string[] = ['coelophysis', 'herrerasaurus', 'eoraptor', 'compsognathus'];
+/** Animals whose dark shapes are hard to tell apart, group by group. */
+export const LOOKALIKES: readonly (readonly string[])[] = [
+  ['coelophysis', 'herrerasaurus', 'eoraptor', 'compsognathus', 'heterodontosaurus', 'mononykus', 'plateosaurus'],
+  ['tyrannosaurus-rex', 'allosaurus', 'giganotosaurus', 'monolophosaurus'],
+  ['velociraptor', 'deinonychus', 'oviraptor', 'archaeopteryx', 'caudipteryx'],
+  ['diplodocus', 'apatosaurus'],
+  ['iguanodon', 'maiasaura', 'edmontosaurus'],
+  ['einiosaurus', 'kosmoceratops', 'pachyrhinosaurus'],
+];
 
 function silhouette(rand: Rand, pool: readonly Dino[], kind: 'silhouette' | 'dig' = 'silhouette'): Question {
   const right = pool[int(rand, 0, pool.length - 1)]!;
   // Wrong options with another body shape first, so the dark shape stands apart from them;
   // a look-alike of the right one only when nothing else is left.
   const rest = shuffle(rand, pool.filter((d) => d !== right));
-  const rank = (d: Dino): number => d.group !== right.group ? 0 : LOOKALIKES.includes(d.id) && LOOKALIKES.includes(right.id) ? 2 : 1;
+  const rank = (d: Dino): number => d.group !== right.group ? 0 : LOOKALIKES.some((g) => g.includes(d.id) && g.includes(right.id)) ? 2 : 1;
   const wrong = [0, 1, 2].flatMap((n) => rest.filter((d) => rank(d) === n)).slice(0, 2);
   return build(
     rand,

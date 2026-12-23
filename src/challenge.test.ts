@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { DIG_COLS, DIG_ROWS, LEVELS, digAt, dugOut, makeQuestion, shuffle, type Option, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, digAt, dugOut, makeQuestion, shuffle, type Option, type Rand } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 
@@ -96,10 +96,10 @@ test('no silhouette questions until three pictures exist', () => {
   }
 });
 
-test('small triassic look-alikes are never options to each other while others are open', () => {
-  const alike = ['coelophysis', 'herrerasaurus', 'eoraptor', 'compsognathus'];
-  // The four plus just enough others to fill two wrong options.
-  const ids = [...alike, 'tyrannosaurus-rex', 'triceratops'];
+for (const alike of LOOKALIKES) test(`look-alikes are never options to each other while others are open: ${alike.join(', ')}`, () => {
+  for (const id of alike) assert.ok(DINOS.some((d) => d.id === id), `no such animal: ${id}`);
+  // The group plus just enough others to fill two wrong options.
+  const ids = [...alike, 'stegosaurus', 'triceratops'];
   let asked = 0;
   for (let seed = 1; seed <= 600; seed++) {
     const q = makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, ids);

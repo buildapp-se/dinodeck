@@ -591,6 +591,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   white-space: nowrap;
   font-size: min(.8125rem, 15px); /* ponytail: fixed-width bars over the mini map; larger text overlaps the neighbour. Ceiling: 200 % text stops at 15 px here */
 }
+@media (max-width: 340px) { .mini-gaps span { font-size: 11px; } } /* "77 million years" ran into its neighbour */
 .mini-gaps span + span { border-color: var(--forest); }
 .mini-note { font-size: 1rem; font-weight: 700; text-align: center; }
 .strip { position: relative; flex: 1; min-height: 320px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; cursor: grab; user-select: none; scrollbar-width: none; }

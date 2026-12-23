@@ -192,6 +192,10 @@ const locale = (lang: Lang): string => (lang === 'sv' ? 'sv-SE' : 'en-GB');
 /** Swedish gets decimal comma and space as thousands separator through the locale. */
 export const num = (lang: Lang, n: number): string => new Intl.NumberFormat(locale(lang)).format(n);
 
+/** The name with a soft hyphen before its last part, so a narrow box breaks it as "Compso-gnathus", not "Compsognathu s". */
+export const softName = (name: string): string =>
+  name.replace(/(?<=\p{L}{3})(?=(?:saurus|lophus|gnathus|pterus|pteryx|ceratops|rhynchus|coatlus)$)/u, '\u00ad');
+
 /** The build stamp as a local time, so a parent can see which version the device is running. */
 export const buildTime = (lang: Lang, iso: string): string =>
   new Date(iso).toLocaleString(locale(lang), { timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short' });
