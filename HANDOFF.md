@@ -12,9 +12,9 @@ reviewedAt: 2026-12-23
 ## 2026-12-23: round 5 review, granskning av dagens ändringar (agent, worktree `_wt/dinodeck-1223m`, gren `kvot5/2026-12-23`, klart)
 
 - reviewedAt 2026-12-23. **Läst:** hela diffen `636dbab` till `5bbde6f` i `src/`, `index.html` och `tools/`, med omgivande kod och anropare. `package-lock.json` bara översiktligt (versioner).
-- **Rättat:** fem fel, fyra commits, lista och bevis överst i BACKLOG P3. Viktigast: appen var helt tom i Safari före 16.4.
-- **Granskat utan fynd:** sparat läge och `later`, vinst som sparas direkt, svepet, tidslinjens layout (högst 62 px per miljon år), förväxlingsgrupperna, tillbaka till rätt plats i samlingen, service workern. Inget återtaget.
-- **Verifierat:** `npm test` 108/108, `npm run build`, `oldsafari.mjs` och `sus.mjs`, omgång 3:s `bugs.mjs` och omgång 4:s `probe.mjs` gröna, skärmbilder på 393 och 1 280 px. Nedhållen Enter, sovskärmen och `aria-pressed` har bara Playwright-skript (DOM-kod). Ej provat: riktig telefon eller iPad.
+- **Rättat:** sex fel, fem commits, lista och bevis överst i BACKLOG P3. Viktigast: appen var helt tom i Safari före 16.4.
+- **Granskat utan fynd:** sparat läge och `later`, vinst som sparas direkt, svepet, tidslinjens layout (högst 62 px per miljon år), förväxlingsgrupperna, tillbaka till rätt plats i samlingen, service workerns sidhämtning. Inget återtaget.
+- **Verifierat:** `npm test` 110/110, `npm run build`, `oldsafari.mjs` och `sus.mjs`, omgång 3:s `bugs.mjs` och omgång 4:s `probe.mjs` gröna, skärmbilder på 393 och 1 280 px. Nedhållen Enter, sovskärmen och `aria-pressed` har bara Playwright-skript (DOM-kod). Ej provat: riktig telefon eller iPad.
 - **Metod, gammal Safari:** `npm i playwright-core@1.22.2` i en egen mapp och `npx playwright-core install webkit` med egen `PLAYWRIGHT_BROWSERS_PATH` ger WebKit 15.4 (43 MB). Dagens Playwright visar inte sådana fel. Den kan redan `overflow: clip`, så just den raden är bara kontrollerad i den byggda CSS-filen.
 
 ## 2026-12-23: kvotbatch omgång 4, appen som användare (agent, worktree `_wt/dinodeck-1223i`, gren `kvot4/2026-12-23`, klart)
