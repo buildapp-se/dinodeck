@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
 status: active
-currentGoal: 70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
-nextAction: Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)
+currentGoal: "70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten"
+nextAction: "Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)"
 blockers: []
 reviewedAt: 2026-12-26
 ---
