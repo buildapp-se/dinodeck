@@ -26,21 +26,17 @@ export interface ChallengeContext {
   say(key: string): void;
 }
 
-// A slow network must not hold the first question back (19 s on Slow 3G, forever if a picture never answers):
-// a picture that is not in by then sits this game out, and the next game asks again.
-const PROBE_MS = 1500;
+// The ids whose picture has loaded. Filled in the background: a game never waits for a slow picture (19 s on Slow 3G once),
+// a silhouette question is only asked about pictures that are here.
+const loaded = new Set<string>();
 
-/** Resolves to the ids whose picture actually loads. Missing art is normal until the images are made. */
-function findImages(dinos: readonly Dino[]): Promise<string[]> {
-  const probe = (d: Dino) =>
-    new Promise<string | null>((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve(d.id);
-      img.onerror = () => resolve(null);
-      setTimeout(() => resolve(null), PROBE_MS);
-      img.src = `img/${d.id}.webp`;
-    });
-  return Promise.all(dinos.map(probe)).then((ids) => ids.filter((id): id is string => id !== null));
+function findImages(dinos: readonly Dino[]): void {
+  for (const { id } of dinos) {
+    if (loaded.has(id)) continue;
+    const img = new Image();
+    img.onload = () => loaded.add(id);
+    img.src = `img/${id}.webp`;
+  }
 }
 
 const AGES: Record<Level, string[]> = { small: ['3', '4', '5'], mid: ['6', '7'], big: ['8', '9', '10'] };
@@ -113,7 +109,8 @@ let latest = 0;
 
 export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): void {
   latest++;
-  if (ctx.level) return void play(view, ctx, ctx.level);
+  findImages(ctx.matchPool); // already here, so they are usually in place when the first question comes
+  if (ctx.level) return play(view, ctx, ctx.level);
   const l = ctx.lang;
   view.innerHTML = `
     <section class="challenge">
@@ -126,18 +123,16 @@ export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): voi
     </section>`;
   ctx.say('how-old');
   view.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((btn) =>
-    btn.addEventListener('click', () => void play(view, ctx, btn.dataset.level as Level)),
+    btn.addEventListener('click', () => play(view, ctx, btn.dataset.level as Level)),
   );
 }
 
-async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Promise<void> {
-  // The child can leave mid-game: the image probe and the 700 ms pauses must not draw over the next view.
+function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
+  // The child can leave mid-game: the 700 ms pauses must not draw over the next view.
   // The address alone is not enough: Challenge in the menu starts over on the same one.
   const here = location.hash;
   const game = ++latest;
   const gone = (): boolean => location.hash !== here || game !== latest;
-  const withImage = await findImages(ctx.matchPool);
-  if (gone()) return;
   const toWin = ctx.dinos.filter((d) => !d.starter).length;
   const byId = new Map(ctx.dinos.map((d) => [d.id, d]));
   const l = ctx.lang;
@@ -161,6 +156,7 @@ async function play(view: HTMLElement, ctx: ChallengeContext, level: Level): Pro
 
   const ask = (): void => {
     if (gone()) return;
+    const withImage = ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id));
     const q = makeQuestion(level, Math.random, ctx.target, ctx.dinos, withImage);
     let misses = 0;
     view.innerHTML = `
