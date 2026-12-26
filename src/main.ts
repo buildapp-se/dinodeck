@@ -15,7 +15,7 @@ import { attachHold, renderParent } from './parentView.ts';
 import { renderScene } from './sceneView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
-import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, saveState, timeUp, wonThisWeek, toggleFavorite, type Played } from './state.ts';
+import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupName, groupNote, num, periodName, softName, t, weight, when } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
@@ -23,7 +23,9 @@ import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.t
 const ids = DINOS.map((d) => d.id);
 const byId = new Map(DINOS.map((d) => [d.id, d]));
 const state = loadState(ids, navigator.language.startsWith('sv') ? 'sv' : 'en');
-const markOnboarded = (): void => { if (!state.onboarded) { state.onboarded = true; saveState(state); } };
+/** Every save goes through here: what the app open in another tab has saved is kept. */
+const update = (change: () => void): void => updateState(state, ids, change);
+const markOnboarded = (): void => { if (!state.onboarded) update(() => { state.onboarded = true; }); };
 const lang = (): Lang => state.lang;
 
 const isOpen = (d: Dino): boolean => d.starter || state.unlockAll || state.won.includes(d.id);
@@ -34,7 +36,16 @@ const today = (): string => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-D
 
 const freshQueue = (): string[] =>
   deckOrder(shuffle(Math.random, DINOS.filter(isOpen)).map((d) => d.id), toWin().filter((d) => !isOpen(d)).map((d) => d.id));
-let queue = freshQueue();
+let queue: string[] = [];
+let queueFor = '';
+const openCards = (): string => JSON.stringify([state.won, state.unlockAll]);
+/** Deals the deck anew, with `top` first if it is still in it. */
+function deal(top?: string): void {
+  const fresh = freshQueue();
+  queue = top && fresh.includes(top) ? [top, ...fresh.filter((id) => id !== top)] : fresh;
+  queueFor = openCards();
+}
+deal();
 
 // A missing picture is normal until the art exists: drop the <img>, the placeholder behind it stays.
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) e.target.remove(); }, true);
@@ -230,8 +241,8 @@ const handlers: DragHandlers = {
     const flipped = card.classList.toggle('flipped');
     showFace(card, flipped);
     if (flipped && card.dataset.id && state.won.includes(card.dataset.id)) {
-      state.seen = markSeen(state.seen, card.dataset.id);
-      saveState(state);
+      const { id } = card.dataset;
+      update(() => { state.seen = markSeen(state.seen, id); });
     }
     markOnboarded();
   },
@@ -240,8 +251,7 @@ const handlers: DragHandlers = {
     const id = queue[0];
     const d = id ? byId.get(id) : undefined;
     if (dir > 0 && id && d && isOpen(d) && !state.favorites.includes(id)) {
-      state.favorites = [...state.favorites, id];
-      saveState(state);
+      update(() => { if (!state.favorites.includes(id)) state.favorites = [...state.favorites, id]; });
       renderNav();
     }
     queue = advance(queue);
@@ -299,8 +309,7 @@ setInterval(() => {
   if (document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
   played = addPlay(played, today(), TICK);
   if (!timeUp(played.ms, state.timer)) return;
-  state.sleptOn = today();
-  saveState(state);
+  update(() => { state.sleptOn = today(); });
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
   // Away from a challenge or a card: its pending redraws check the address and stop.
   if (location.hash === '' || location.hash === '#/') render();
@@ -324,6 +333,7 @@ const eggToday = (): boolean => eggChoices(today(), state.eggDay, DINOS.filter(i
 
 function renderDeck(): void {
   const l = lang();
+  if (queueFor !== openCards()) deal(queue[0]); // cards won, opened or reset, here or in another tab
   const egg = eggToday();
   view.innerHTML = `
     <div id="deck" class="deck">${egg ? `<button type="button" id="egg" class="egg-btn" aria-label="${t(l, 'eggToday')}"><img src="img/baby/egg.webp" alt=""></button>` : ''}</div>
@@ -389,9 +399,14 @@ function hatch(): void {
     egg.classList.add('wobble', `crack-${taps}`);
     if (taps < 3) return;
     // Only now is the egg used up: a child who closes it halfway still has it.
-    state.hatched = [...state.hatched, id];
-    state.eggDay = today();
-    saveState(state);
+    let mine = false;
+    update(() => {
+      if (state.eggDay === today()) return; // the other copy's save, read in just now
+      mine = true;
+      state.hatched = [...state.hatched, id];
+      state.eggDay = today();
+    });
+    if (!mine) { dialog.close(); return; }
     egg.classList.add('open');
     egg.setAttribute('aria-label', d.name);
     // Faded shells and confetti still count as overflow and would give the dialog a scrollbar.
@@ -480,8 +495,7 @@ function renderFavorites(): void {
       return;
     }
     clearTimeout(armed);
-    state.favorites = [];
-    saveState(state);
+    update(() => { state.favorites = []; });
     render();
   });
 }
@@ -519,8 +533,7 @@ function renderDetail(d: Dino): void {
   baby?.addEventListener('click', () => hop(d.id, baby));
   view.querySelector('#print-dino')!.addEventListener('click', () => void printSheet(dinoSheet(d)));
   view.querySelector('#fav')!.addEventListener('click', () => {
-    state.favorites = toggleFavorite(state.favorites, d.id);
-    saveState(state);
+    update(() => { if (state.favorites.includes(d.id) === isFav) state.favorites = toggleFavorite(state.favorites, d.id); });
     render();
     view.querySelector<HTMLElement>('#fav')?.focus(); // the page is rebuilt: keep keyboard and screen reader on the heart
   });
@@ -549,11 +562,14 @@ function renderChallenge(id: string, level?: Level): void {
       renderChallenge('', lv);
     },
     onWin(d) {
-      if (!repeat && !state.won.includes(d.id)) { state.won = [...state.won, d.id]; state.wonOn = { ...state.wonOn, [d.id]: today() }; }
-      saveState(state);
+      if (!repeat) update(() => {
+        if (state.won.includes(d.id)) return;
+        state.won = [...state.won, d.id];
+        state.wonOn = { ...state.wonOn, [d.id]: today() };
+      });
       // Ask the browser not to clear the collection when it tidies up (Safari drops a whole site at a time). No prompt in Safari and Chrome.
       void navigator.storage?.persist?.().catch(() => {});
-      queue = [d.id, ...freshQueue().filter((x) => x !== d.id)]; // the new card on top, and the next to win dealt in
+      deal(d.id); // the new card on top, and the next to win dealt in
       renderNav();
     },
     roar(d) { if (!state.muted) play(roarSrc(d.id, state.cute)); },
@@ -604,10 +620,9 @@ function render(): void {
   if ((hash === '#/foralder' && !parentOpen) || (hash.startsWith('#/dino/') && !dino)) history.replaceState(null, '', '#/');
   if (parentOpen) {
     // Any of the four can change which cards are open or what the page says: rebuild the deck order and the navigation.
-    const saved = (change: () => void) => () => {
-      change();
-      saveState(state);
-      queue = freshQueue();
+    const saved = (change: () => void): void => {
+      update(change);
+      deal();
       applySettings();
       renderNav();
     };
@@ -630,21 +645,24 @@ function render(): void {
         return DINOS.filter(isOpen);
       },
       print: (ids) => void printSheet(...ids.flatMap((id) => { const d = byId.get(id); return d ? [dinoSheet(d)] : []; })),
-      toggleUnlock: saved(() => { state.unlockAll = !state.unlockAll; }),
-      toggleMute: saved(() => { state.muted = !state.muted; }),
-      toggleCute: saved(() => { state.cute = !state.cute; }),
-      toggleLang: saved(() => { state.lang = state.lang === 'sv' ? 'en' : 'sv'; }),
-      setTimer: (minutes) => saved(() => { state.timer = minutes; })(),
-      reset: saved(() => { Object.assign(state, resetCollection(state)); }),
+      // The new value is the opposite of what was here at the press, not of what another tab may just have saved.
+      toggleUnlock() { const unlockAll = !state.unlockAll; saved(() => { state.unlockAll = unlockAll; }); },
+      toggleMute() { const muted = !state.muted; saved(() => { state.muted = muted; }); },
+      toggleCute() { const cute = !state.cute; saved(() => { state.cute = cute; }); },
+      toggleLang() { const to = state.lang === 'sv' ? 'en' : 'sv'; saved(() => { state.lang = to; }); },
+      setTimer: (minutes) => saved(() => { state.timer = minutes; }),
+      reset: () => saved(() => { Object.assign(state, resetCollection(state)); }),
       backup: () => JSON.stringify(state),
       wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
-      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); })(),
+      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); }),
     });
   } else if (dino && isOpen(dino)) renderDetail(dino);
   else if (dino) renderChallenge(dino.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
-  else if (hash.startsWith('#/scen')) renderScene(view, { lang: lang(), open: DINOS.filter(isOpen), scene: state.scene, selectId: hash.split('/')[2], art: (id) => artSrc(id, state.cute), save: () => saveState(state), print: (scene) => void printSheet(sceneSheet(scene)), roar: (id, el) => { if (!state.muted) roar(id, el); } });
-  else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
+  else if (hash.startsWith('#/scen')) {
+    const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
+    renderScene(view, { lang: lang(), open: DINOS.filter(isOpen), scene, selectId: hash.split('/')[2], art: (id) => artSrc(id, state.cute), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar: (id, el) => { if (!state.muted) roar(id, el); } });
+  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
     if (backInGrid) {
@@ -662,7 +680,7 @@ attachHold(
     parentOpen = true;
     // The parent's long press also wakes the dinosaurs and starts the play time over.
     played = { day: '', ms: 0 };
-    if (state.sleptOn) { state.sleptOn = ''; saveState(state); }
+    if (state.sleptOn) update(() => { state.sleptOn = ''; });
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';
   },
@@ -716,10 +734,7 @@ for (const touch of ['pointerdown', 'keydown']) document.addEventListener(touch,
 // The app open twice (a browser tab and the installed app): take the other copy's saves instead of overwriting them.
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return;
-  const openBefore = DINOS.filter(isOpen).map((d) => d.id).join();
   Object.assign(state, loadState(ids, state.lang));
-  // A win, a reset or "all open" over there changes which cards are open: deal the deck again, or reset cards stay in it as silhouettes.
-  if (DINOS.filter(isOpen).map((d) => d.id).join() !== openBefore) queue = freshQueue();
   applySettings();
   // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars.
   if (view.querySelector('.challenge')) renderNav();

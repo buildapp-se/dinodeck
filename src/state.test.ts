@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { addPlay, advance, deckOrder, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, resetCollection, saveState, timeUp, type State, toggleFavorite, wonThisWeek } from './state.ts';
+import { addPlay, advance, deckOrder, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, resetCollection, saveState, timeUp, type State, toggleFavorite, updateState, wonThisWeek } from './state.ts';
 
 const ids = DINOS.map((d) => d.id);
 const noLater = { favorites: [], won: [], seen: [], hatched: [], wonOn: {} };
@@ -267,4 +267,25 @@ test('only what looks like an animal id is set aside', () => {
   const s = parseState(JSON.stringify({ won: [...junk, 'new-dino'], later: { won: junk, wonOn: 'x' }, wonOn: { 'new-dino': 'igår', '<b>': '2026-12-23' } }), ids, 'sv');
   assert.deepEqual(s.later, { ...noLater, won: ['new-dino'] });
   assert.equal(parseState(JSON.stringify({ won: Array.from({ length: 900 }, (_, i) => `d${i}`) }), ids, 'sv').later.won.length, 500);
+});
+
+test('updateState keeps what another tab saved, and the session when nothing can be saved', (ctx) => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  ctx.after(() => { if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete (globalThis as { localStorage?: unknown }).localStorage; });
+  let stored: string | null = null;
+  let full = false;
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => stored, setItem: (_: string, v: string) => { if (full) throw new Error('quota'); stored = v; } } });
+  const ids = ['spinosaurus', 'triceratops', 'stegosaurus'];
+  const a = loadState(ids, 'sv');
+  const b = parseState(null, ids, 'sv'); // the other tab's copy, from before the win below
+  updateState(a, ids, () => { a.won = ['spinosaurus']; a.wonOn = { spinosaurus: '2026-12-26' }; });
+  const won = stored;
+  stored = JSON.stringify(b); loadState(ids, 'sv'); stored = won; // b last read storage before the win
+  updateState(b, ids, () => { b.favorites = toggleFavorite(b.favorites, 'triceratops'); });
+  const saved = parseState(stored, ids, 'sv');
+  assert.deepEqual([saved.won, saved.wonOn, saved.favorites], [['spinosaurus'], { spinosaurus: '2026-12-26' }, ['triceratops']]);
+  full = true;
+  updateState(b, ids, () => { b.favorites = toggleFavorite(b.favorites, 'stegosaurus'); });
+  updateState(b, ids, () => { b.muted = true; });
+  assert.deepEqual(b.favorites, ['triceratops', 'stegosaurus'], 'a failed save does not bring the old state back');
 });

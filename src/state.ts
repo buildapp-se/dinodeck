@@ -185,19 +185,38 @@ export function deckOrder(open: readonly string[], toWin: readonly string[], sho
   return out;
 }
 
-export function loadState(knownIds: readonly string[], fallbackLang: Lang): State {
-  let raw: string | null = null;
+// What storage held when this copy of the app last read or wrote it.
+let known: string | null = null;
+
+function readRaw(): string | null {
   try {
-    raw = localStorage.getItem(KEY);
+    return localStorage.getItem(KEY);
   } catch {
-    // Private mode or blocked storage: run with defaults.
+    return null; // Private mode or blocked storage: run with defaults.
   }
-  return parseState(raw, knownIds, fallbackLang);
+}
+
+export function loadState(knownIds: readonly string[], fallbackLang: Lang): State {
+  known = readRaw();
+  return parseState(known, knownIds, fallbackLang);
+}
+
+/**
+ * Changes the state and saves it. If another copy of the app has saved since, its state is read in first, so only
+ * this change is added. Storage that is empty or still as we left it is not read: if saving fails, the session lives in `state` alone.
+ */
+export function updateState(state: State, knownIds: readonly string[], change: () => void): void {
+  const raw = readRaw();
+  if (raw !== null && raw !== known) Object.assign(state, loadState(knownIds, state.lang));
+  change();
+  saveState(state);
 }
 
 export function saveState(state: State): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    const next = JSON.stringify(state);
+    localStorage.setItem(KEY, next);
+    known = next;
   } catch {
     // Storage full or blocked: the session still works, it just is not remembered.
   }
