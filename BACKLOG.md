@@ -36,6 +36,13 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (rättat 2026-12-26, agent, gren `kvot/2026-12-26`, fynd från en Codex-granskning) Samma skript på gamla och nya bygget (`%TEMP%\aifabriken-lanes\kvot-1226-dinodeck\probe.mjs`, Chrome):
+  - **Två flikar skrev över varandra** när den ena inte hunnit få den andras sparning. Före: vinsten borta när den andra fliken sparade en favorit. Efter: båda kvar (`updateState`, test, `6dae046`).
+  - **Första frågan väntade 1,5 s** om en enda bild var långsam. Före: 1,9 s, efter: 0,02 s. Silhuettfrågorna kommer fortfarande med på vanligt nät (22 av 30 starter, före 18). Ersätter `PROBE_MS` (test, `a239d28`).
+  - **Föräldraläget öppnades fast knappen tappat fokus** (Enter nere, Tab, släpp). Nu avbryts hållet, ett riktigt håll öppnar som förut (test, `91f8fd7`).
+  - **"Ställ ut" i en full scen** tappade djuret utan ett ord. Nu står det att scenen är full, och djuret kommer när ett annat tas bort. Djurlistan tonas ner (test, `f4cd8a9`).
+  - **Varje besök i scenen lämnade en tangentlyssnare**. Före: 20 efter 20 besök, efter: 0 (samma commit).
+
 - ✅ (rättat 2026-12-23, agent, gren `kvot5/2026-12-23`, granskning av dagens ändringar) Skript i `%TEMP%\aifabriken-lanes\kvot5-dinodeck\`: `oldsafari.mjs` (WebKit 15.4) och `sus.mjs` (Chromium), röda på bygget före och gröna efter.
   - **Hela appen var tom i Safari före 16.4** (till exempel en iPad som stannat på iOS 15), live från cirka 02:52 till 11:05 den 23 december: `softName` (`224790c`) använde lookbehind i ett reguljärt uttryck, och då kan webbläsaren inte läsa skriptet alls. Omskrivet utan (`96cf7df`), test som fäller lookbehind i `src/`. Samma commit: bygget slog ihop scenens `overflow: hidden` och `clip` till bara `clip`, som Safari 15 inte kan; nu ligger `clip` i `@supports`.
   - **Nedhållen Enter i föräldraläget** slog av och på samma brytare (11 gånger på en halv sekund), en följd av att fokus nu ligger kvar (`7c55efb`). Den gick också förbi "Tryck igen" för Nollställ och Ta bort alla favoriter (det gjorde den även före idag). Nu ett val per tryck på alla knappar, utom scenens storleksknappar (`83da8c3`).
@@ -49,7 +56,7 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
   - **Djur dragna över scenens kant** på stående telefon försvann och gick inte att få tillbaka där, eftersom telefonen bara visar scenens mitt. Mitten av djuret stannar nu inom det som syns (`keepInView`, test, `92b1913`).
   - **Utställda djur gick inte att välja med tangentbord** efter omladdning, så de gick inte att flytta eller ta bort. Nu Tab till djuret, Enter väljer, Enter igen ger vrål (`92b1913`).
   - **Tillbaka från ett kort** hamnade överst i samlingen (7 809 px upp från det sista djuret). Nu samma plats, med tangentbordsfokus på samma kort (`leftAt` i `src/main.ts`, `07058b4`).
-- [ ] `[needs-info]` En full scen (20 djur) gör ingenting när man trycker på ett djur till, och "Ställ ut" efter en vinst visar då inte det vunna djuret. **Patrik väljer:** ska det äldsta djuret gå ut när det tjugoförsta kommer in?
+- [ ] `[needs-info]` En full scen (20 djur) säger sedan 2026-12-26 att den är full och ber barnet ta bort ett djur, och ett djur från "Ställ ut" väntar på plats. Är alla 20 dolda (utställda med "Alla kort öppna" som sedan slogs av) finns inget att ta bort förrän brytaren slås på igen. **Patrik väljer:** ska det äldsta djuret gå ut när det tjugoförsta kommer in?
 - [ ] `[needs-info]` Laddas sidan om mitt i en utmaning (telefonen kan göra det själv när den har ont om minne) är stjärnorna borta. **Patrik väljer:** ska en påbörjad omgång sparas?
 
 - ✅ (rättat 2026-12-23, agent, gren `kvot3/2026-12-23`, hela appkoden läst) Nio fel (tio kontroller, speltiden har två), alla sedda röda på förra bygget och gröna efter med `%TEMP%\aifabriken-lanes\kvot3-dinodeck\bugs.mjs` (Chromium, 390 och 1 280 px):

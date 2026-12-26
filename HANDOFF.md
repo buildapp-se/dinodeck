@@ -4,10 +4,17 @@ status: active
 currentGoal: 70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten
 nextAction: Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)
 blockers: []
-reviewedAt: 2026-12-23
+reviewedAt: 2026-12-26
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-26: kvotbatch, fynd från en Codex-granskning (agent, worktree `_wt/dinodeck-1226c`, gren `kvot/2026-12-26`, klart)
+
+- reviewedAt 2026-12-26. Scope: sparning med två flikar, utmaningens bildväntan, föräldraknappen, full scen, scenens tangentlyssnare. Alla fem fynden återskapade och rättade, lista och bevis överst i BACKLOG P3.
+- **Sparning:** allt i `src/main.ts` sparar via `update()` (`updateState` i `src/state.ts`), som först läser in vad en annan flik sparat. Inget lås: två flikar som sparar i exakt samma ögonblick kan i teorin krocka. Scenen sparas hel, den senaste vinner.
+- **Agentens val:** djuret som kommer in i en full scen är inte valt, annars tar ett dubbeltryck på krysset bort det också. Om äldsta djuret ska gå ut är fortfarande Patriks fråga i BACKLOG.
+- **Verifierat:** `npm test` 114/114, `npm run build`, `probe.mjs` på gamla och nya bygget. Sparat läge från gamla bygget (vinst, unge, scen) är oförändrat i det nya. Full scen granskad på 320, 393, 852 (liggande) och 1 280 px. Ej provat: riktig telefon, Safari, Firefox.
 
 ## 2026-12-23: round 5 review, granskning av dagens ändringar (agent, worktree `_wt/dinodeck-1223m`, gren `kvot5/2026-12-23`, klart)
 
