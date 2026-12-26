@@ -46,6 +46,7 @@ export function attachHold(button: HTMLElement, onHeld: () => void, onShort: () 
   button.addEventListener('pointerup', () => { if (stop()) onShort(); });
   button.addEventListener('pointerleave', stop);
   button.addEventListener('pointercancel', stop);
+  button.addEventListener('blur', stop); // Tab or another window: the keyup goes elsewhere
   button.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press on a phone opens a menu otherwise
   button.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(); });
   button.addEventListener('keyup', () => { if (stop()) onShort(); });
