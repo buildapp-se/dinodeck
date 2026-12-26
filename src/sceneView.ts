@@ -60,15 +60,23 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   let selected: SceneItem | null = null;
   // Set when an animal is placed right now: it drops in with a bounce instead of just appearing.
   let fresh: SceneItem | null = null;
-  const fromPrize = ctx.open.find((animal) => animal.id === ctx.selectId);
-  if (fromPrize && scene.items.length < MAX_SCENE_ITEMS) {
-    selected = { id: fromPrize.id, x: 0.5, y: 0.7, size: startSize(fromPrize), flip: false };
-    fresh = selected;
-    scene.items.push(selected);
-    ctx.save();
-  }
-  // Forget the id once it is placed, or Back, reload or a relaunch on this address adds another copy.
-  if (ctx.selectId) history.replaceState(null, '', '#/scen');
+  // The card just won. In a full scene it waits, address and all, until something is taken away.
+  let prize = ctx.open.find((animal) => animal.id === ctx.selectId);
+  // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
+  const full = (): boolean => scene.items.length >= MAX_SCENE_ITEMS;
+  const placePrize = (): void => {
+    if (prize && full()) return;
+    if (prize) {
+      selected = { id: prize.id, x: 0.5, y: 0.7, size: startSize(prize), flip: false };
+      fresh = selected;
+      scene.items.push(selected);
+      prize = undefined;
+      ctx.save();
+    }
+    // Forget the id once it is placed, or Back, reload or a relaunch on this address adds another copy.
+    if (ctx.selectId) history.replaceState(null, '', '#/scen');
+  };
+  placePrize();
 
   view.innerHTML = `
     <section class="scene">
@@ -83,6 +91,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         <button type="button" data-tool="flip" aria-label="${t(l, 'turn')}">${icon('mirror')}</button>
         <button type="button" data-tool="remove" aria-label="${t(l, 'takeAway')}">${icon('close')}</button>
       </div>
+      <p class="scene-full" role="status" hidden></p>
       <div class="tray">
         ${ctx.open.map((d) => `<button type="button" data-add="${d.id}" aria-label="${d.name}"><img src="${ctx.art(d.id)}" alt="" draggable="false"></button>`).join('')}
       </div>
@@ -90,6 +99,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
 
   const stage = view.querySelector<HTMLElement>('.stage')!;
   const tools = view.querySelector<HTMLElement>('.tools')!;
+  const fullNote = view.querySelector<HTMLElement>('.scene-full')!;
   // A mouse has no finger to swipe the tray with, and its scrollbar is hidden: drag it or turn the wheel.
   const tray = view.querySelector<HTMLElement>('.tray')!;
   dragScroll(tray);
@@ -136,6 +146,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       if (hadFocus && item === selected) el.focus({ preventScroll: true });
     }
     tools.classList.toggle('on', selected !== null);
+    fullNote.hidden = !full();
+    fullNote.textContent = full() ? `${t(l, 'sceneFull')}${prize ? ` ${t(l, 'sceneFullPrize')} ${prize.name}.` : ''}` : '';
+    // aria-disabled, not disabled: the button that placed the last one keeps the keyboard's focus.
+    view.querySelectorAll('[data-add]').forEach((b) => b.setAttribute('aria-disabled', String(full())));
     view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.bg === scene.bg)),
     );
@@ -233,8 +247,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   view.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((b) =>
     b.addEventListener('click', () => {
       const d = ctx.open.find((x) => x.id === b.dataset.add);
-      // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
-      if (!d || scene.items.length >= MAX_SCENE_ITEMS) return;
+      if (!d || full()) return;
       selected = { id: d.id, x: 0.5 + [0, -0.1, 0.1, -0.2, 0.2][scene.items.length % 5]!, y: 0.7, size: startSize(d), flip: false };
       scene.items.push(selected);
       ctx.save();
@@ -260,10 +273,13 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (tool === 'flip') selected.flip = !selected.flip;
     if (tool === 'remove') {
       scene.items.splice(scene.items.indexOf(selected), 1);
-      selected = null;
+      fresh = null;
+      placePrize();
+      selected = null; // not the prize either: a double tap or a held key would take it away again
     }
     ctx.save();
     draw();
+    if (tool === 'remove' && fresh) dropIn(fresh);
   });
 
   // Delete (Backspace on a Mac keyboard) does what the take-away button does; the arrows move it, as a drag would.
@@ -290,7 +306,11 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // The first notification only repeats the size draw() already drew with, and would replace a dropping animal mid-bounce.
   let size = stage.getBoundingClientRect();
   const watch = new ResizeObserver(() => {
-    if (!stage.isConnected) return watch.disconnect();
+    // Fires once more when the scene leaves the page: the place to let go of everything.
+    if (!stage.isConnected) {
+      document.removeEventListener('keydown', onKey);
+      return watch.disconnect();
+    }
     const r = stage.getBoundingClientRect();
     if (r.width === size.width && r.height === size.height) return;
     size = r;

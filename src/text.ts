@@ -65,6 +65,8 @@ export const UI = {
   smaller: { sv: 'Mindre och längre bort', en: 'Smaller and further away' },
   turn: { sv: 'Vänd åt andra hållet', en: 'Turn around' },
   takeAway: { sv: 'Ta bort', en: 'Remove' },
+  sceneFull: { sv: 'Scenen är full. Tryck på ett djur och ta bort det.', en: 'The scene is full. Tap an animal and remove it.' },
+  sceneFullPrize: { sv: 'Då kommer', en: 'That makes room for' },
   challenge: { sv: 'Utmaning', en: 'Challenge' },
   winMe: { sv: 'Vinn mig', en: 'Win me' },
   winThis: { sv: 'Vinn', en: 'Win' },

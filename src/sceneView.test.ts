@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 
 import { test } from 'node:test';
 
-import { itemStyle, keepInView, shownItems, startSize } from './sceneView.ts';
+import { itemStyle, keepInView, renderScene, shownItems, startSize } from './sceneView.ts';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
-import { MAX_SIZE, MIN_SIZE } from './state.ts';
+import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, type Scene } from './state.ts';
 
 test('scene items are placed with translate, not left/top (left/top would run layout on every drag move)', () => {
   const f = { worldWidth: 300, worldHeight: 200, left: 10, top: 20 };
@@ -51,4 +51,44 @@ test('keepInView: an upright phone shows only the middle of the scene, and an an
   const wide = { worldWidth: 900, worldHeight: 600, left: 0, top: -100 }; // a 400 px high stage
   assert.deepEqual(keepInView(wide, -1, 0), { x: 0, y: 100 / 600 });
   assert.deepEqual(keepInView(wide, 1, 1), { x: 1, y: 1 - 100 / 600 });
+});
+
+test('a prize for a full scene waits for a free place, and a scene that is left lets go of the keyboard', (ctx) => {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const names = ['document', 'history', 'matchMedia', 'ResizeObserver'];
+  const before = names.map((n) => Object.getOwnPropertyDescriptor(g, n));
+  ctx.after(() => names.forEach((n, i) => { if (before[i]) Object.defineProperty(g, n, before[i]); else delete g[n]; }));
+  const set = (name: string, value: unknown) => Object.defineProperty(g, name, { configurable: true, writable: true, value });
+  const box = { left: 0, top: 0, width: 300, height: 200 };
+  const items: ReturnType<typeof element>[] = [];
+  const element = () => Object.assign(new EventTarget(), {
+    style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {} }, isConnected: true, hidden: false, textContent: '',
+    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, querySelectorAll: () => [], setPointerCapture() {},
+  });
+  let keys = 0;
+  let left = (): void => {};
+  set('document', { createElement: element, addEventListener: () => keys++, removeEventListener: () => keys-- });
+  let address = '#/scen/allosaurus';
+  set('history', { replaceState: (_: unknown, __: string, to: string) => (address = to) });
+  set('matchMedia', () => ({ matches: true }));
+  set('ResizeObserver', class { constructor(fn: () => void) { left = fn; } observe() {} disconnect() {} });
+
+  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element() };
+  const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
+  const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, () => ({ id: 'triceratops', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
+  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', art: (id) => id, save() {}, print() {}, roar() {} });
+  assert.equal(address, '#/scen/allosaurus', 'still waiting');
+  assert.match(parts['.scene-full']!.textContent, /full.*Allosaurus/);
+
+  items[0]!.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 0, clientY: 0, pointerId: 1 }));
+  const click = new Event('click');
+  Object.defineProperty(click, 'target', { value: { closest: () => ({ dataset: { tool: 'remove' } }) } });
+  parts['.tools']!.dispatchEvent(click);
+  parts['.tools']!.dispatchEvent(click); // a double tap takes one animal away, not the prize too
+  assert.deepEqual([scene.items.length, scene.items.at(-1)!.id, address], [MAX_SCENE_ITEMS, 'allosaurus', '#/scen']);
+
+  assert.equal(keys, 1);
+  parts['.stage']!.isConnected = false;
+  left();
+  assert.equal(keys, 0);
 });
