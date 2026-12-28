@@ -41,8 +41,32 @@ export function addPoint(p: number[], x: number, y: number): boolean {
   return true;
 }
 
-// shortcut: 4 000 points an animal (about 30 kB), past it the oldest strokes go. Move to IndexedDB if children paint that much.
-export const MAX_POINTS = 4000;
+/** The points that carry the stroke's shape: none left out lies more than 2 units (under a pixel on a phone) from the line without it. */
+export function simplify(p: readonly number[]): number[] {
+  const n = p.length / 2;
+  const keep = new Set([0, n - 1]);
+  const spans: [number, number][] = [[0, n - 1]];
+  for (let span = spans.pop(); span; span = spans.pop()) {
+    const [a, b] = span;
+    const [ax, ay] = [p[2 * a]!, p[2 * a + 1]!];
+    const [dx, dy] = [p[2 * b]! - ax, p[2 * b + 1]! - ay];
+    let far = 2;
+    let at = -1;
+    for (let i = a + 1; i < b; i++) {
+      const [x, y] = [p[2 * i]! - ax, p[2 * i + 1]! - ay];
+      const along = Math.min(1, Math.max(0, (x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+      const off = Math.hypot(x - along * dx, y - along * dy);
+      if (off > far) [far, at] = [off, i];
+    }
+    if (at > 0) { keep.add(at); spans.push([a, at], [at, b]); }
+  }
+  return p.filter((_, i) => keep.has(i >> 1));
+}
+
+// shortcut: 20 000 points an animal (about 150 kB, over five minutes with the finger down), past it the oldest strokes go. Move to IndexedDB if children paint that much.
+export const MAX_POINTS = 20_000;
+/** All paintings together. Browsers give the whole site about 5 million characters, and a won card must always fit. Past it a painting lasts the session only. */
+export const MAX_CHARS = 3_000_000;
 const cost = (s: Stroke): number => Math.max(1, s.p.length / 2);
 
 /** Drops the oldest strokes past MAX_POINTS. The last whole-animal colour among them stays, or the ground would vanish mid-painting. */
@@ -110,6 +134,7 @@ export function paintStore(knownIds: readonly string[]) {
     art = next;
     try {
       const raw = JSON.stringify({ v: 1, art });
+      if (raw.length > MAX_CHARS) return false;
       localStorage.setItem(PAINT_KEY, raw);
       known = raw;
       unsaved = {};

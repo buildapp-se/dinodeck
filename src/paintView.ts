@@ -1,5 +1,5 @@
 import type { Dino, Lang } from './dinos.ts';
-import { COLOURS, ERASER, FILL, WIDTHS, addPoint, type PaintStore, type Stroke } from './paint.ts';
+import { COLOURS, ERASER, FILL, WIDTHS, addPoint, simplify, type PaintStore, type Stroke } from './paint.ts';
 import { icon } from './icons.ts';
 import { wakeSound } from './sound.ts';
 import { t } from './text.ts';
@@ -142,7 +142,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
     if (!stroke) return;
     const s = stroke;
     stroke = null;
-    save([...store.of(d.id), s]);
+    save([...store.of(d.id), { ...s, p: simplify(s.p) }]);
   };
 
   const point = (e: PointerEvent): [number, number] => {

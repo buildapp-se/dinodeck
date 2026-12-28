@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { COLOURS, ERASER, FILL, MAX_POINTS, PAINT_KEY, WIDTHS, addPoint, limit, paintStore, parseArt, type Stroke } from './paint.ts';
+import { COLOURS, ERASER, FILL, MAX_CHARS, MAX_POINTS, PAINT_KEY, WIDTHS, addPoint, limit, paintStore, parseArt, simplify, type Stroke } from './paint.ts';
 import { isBackup, parseState } from './state.ts';
 
 const ids = ['triceratops', 'spinosaurus', 'stegosaurus'];
@@ -53,10 +53,49 @@ test('past the limit the oldest strokes go, but not the colour the whole animal 
   const long = (points: number, c: number): Stroke => ({ c, w: 0, p: Array.from({ length: points * 2 }, (_, i) => i % 1000) });
   const fits = [long(MAX_POINTS - 1, 1), ground];
   assert.equal(limit(fits), fits);
-  assert.deepEqual(limit([long(3000, 1), long(1500, 2), long(2000, 3)]).map((s) => s.c), [2, 3]);
-  assert.deepEqual(limit([ground, long(3000, 1), long(3000, 3)]), [ground, long(3000, 3)]);
+  assert.deepEqual(limit([long(0.75 * MAX_POINTS, 1), long(0.375 * MAX_POINTS, 2), long(0.5 * MAX_POINTS, 3)]).map((s) => s.c), [2, 3]);
+  assert.deepEqual(limit([ground, long(0.75 * MAX_POINTS, 1), long(0.75 * MAX_POINTS, 3)]), [ground, long(0.75 * MAX_POINTS, 3)]);
   const one = limit([red, long(MAX_POINTS + 10, 4)]);
   assert.deepEqual([one.length, one[0]!.p.length, one[0]!.c], [1, 2 * MAX_POINTS, 4]);
+});
+
+/** A finger that scribbles for `secs`, one point per frame at 60 Hz. */
+const scribble = (secs: number): number[] => {
+  const p: number[] = [];
+  for (let f = 0; f < secs * 60; f++) addPoint(p, Math.round(500 + 400 * Math.sin(f / 9)), Math.round(500 + 300 * Math.sin(f / 50)));
+  return p;
+};
+
+test('five minutes of colouring: the first stroke is still there', () => {
+  const strokes = [blue, ...Array.from({ length: 100 }, (): Stroke => ({ c: 0, w: 1, p: scribble(3) }))];
+  assert.equal(limit(strokes)[0], blue);
+});
+
+test('a saved stroke has fewer points and the same shape', () => {
+  assert.deepEqual(simplify([5, 5]), [5, 5]);
+  assert.deepEqual(simplify([0, 0, 50, 1, 100, 0]), [0, 0, 100, 0]);
+  assert.deepEqual(simplify([0, 0, 100, 0, 0, 0]), [0, 0, 100, 0, 0, 0], 'there and back');
+  const [p, q] = [scribble(10), simplify(scribble(10))];
+  assert.ok(q.length < p.length * 0.8, `${q.length} of ${p.length}`);
+  for (let i = 0; i < p.length; i += 2) {
+    let off = Infinity;
+    for (let j = 0; j + 3 < q.length; j += 2) {
+      const [ax, ay, dx, dy] = [q[j]!, q[j + 1]!, q[j + 2]! - q[j]!, q[j + 3]! - q[j + 1]!];
+      const k = Math.min(1, Math.max(0, ((p[i]! - ax) * dx + (p[i + 1]! - ay) * dy) / (dx * dx + dy * dy)));
+      off = Math.min(off, Math.hypot(p[i]! - ax - k * dx, p[i + 1]! - ay - k * dy));
+    }
+    assert.ok(off <= 2.001, `point ${i / 2} is ${off} away`);
+  }
+});
+
+test('paintings never take the room the collection needs', (ctx) => {
+  const s = storage(ctx);
+  const many = Array.from({ length: 40 }, (_, i) => `dino-${i}`);
+  const store = paintStore(many);
+  const big: Stroke = { c: 0, w: 1, p: Array.from({ length: 2 * MAX_POINTS }, (_, i) => 100 + (i % 900)) };
+  for (const id of many) store.set(id, [big]);
+  assert.ok(s.raw.get(PAINT_KEY)!.length <= MAX_CHARS);
+  assert.deepEqual(store.of('dino-39'), [big], 'still there in this session');
 });
 
 test('two tabs that paint different animals keep both', (ctx) => {
