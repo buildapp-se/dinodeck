@@ -4,10 +4,17 @@ status: active
 currentGoal: "70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten"
 nextAction: "Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)"
 blockers: []
-reviewedAt: 2026-12-26
+reviewedAt: 2026-12-28
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-28: tre fel Patrik sett när barn spelar (agent, `main`)
+
+- **Grävfrågan rullade:** svaren får sin plats från början (`.options.waiting`), bilden krymper i stället för att sidan växer, och `#view` är låst medan stenen ligger kvar. Lyssna och "Försök igen!" delar rad (`.ask`), och under 620 px höjd är allt tätare.
+- **Radbrytningar:** `nameHtml` håller ihop namn och skiljetecken, rubrikerna balanseras, prickarna står i rader om fem.
+- **Dubbletter:** `freshQuestion` minns de tio senaste frågorna, även mellan omgångar. Samma djur som skugga och under sten räknas som samma fråga, liksom 1 + 3 och 3 + 1. Minnet försvinner när sidan laddas om.
+- **Verifierat:** `npm test` 117/117. Chrome i 360×560, 375×547, 390×664 och 390×844 med ljud på: ingen frågetyp rullar (förut upp till 128 px), och ett simulerat finger utanför stenen flyttar inget. Ej provat: riktig telefon, Safari.
 
 ## 2026-12-26: kvotbatch, fynd från en Codex-granskning (agent, worktree `_wt/dinodeck-1226c`, gren `kvot/2026-12-26`, klart)
 

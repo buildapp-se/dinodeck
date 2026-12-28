@@ -1,6 +1,6 @@
-import { DIG_COLS, DIG_ROWS, LEVELS, WINS_NEEDED, digAt, dugOut, makeQuestion, type Level, type Option, type Question } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, WINS_NEEDED, digAt, dugOut, freshQuestion, makeQuestion, type Level, type Option, type Question } from './challenge.ts';
 import type { Dino, Lang } from './dinos.ts';
-import { softName, t } from './text.ts';
+import { nameHtml, softName, t } from './text.ts';
 import { icon } from './icons.ts';
 
 export interface ChallengeContext {
@@ -40,6 +40,8 @@ function findImages(dinos: readonly Dino[]): void {
 }
 
 const AGES: Record<Level, string[]> = { small: ['3', '4', '5'], mid: ['6', '7'], big: ['8', '9', '10'] };
+// Rows of five, as on a hand: a row that breaks wherever the button ends cannot be counted at a glance.
+const dots = (n: number): string => (n > 5 ? `${'●'.repeat(5)}<br>${'●'.repeat(Math.min(5, n - 5))}` : '●'.repeat(n));
 const sayBtn = (key: string, l: Lang): string => `<button type="button" class="say-btn" data-sound="prompt-${key}-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button>`;
 const stars = (count: number, l: Lang): string => `<div class="progress" role="img" aria-label="${count} ${l === 'sv' ? 'av' : 'of'} ${WINS_NEEDED}">${Array.from({ length: WINS_NEEDED }, (_, i) => `<span class="${i < count ? 'on' : ''}">${icon('challenge')}</span>`).join('')}</div>`;
 
@@ -106,6 +108,8 @@ export const burstHtml = (): string => `<div class="burst" aria-hidden="true">${
 
 // Counts pickers and games drawn: a game whose number has passed must not draw again.
 let latest = 0;
+// The last questions, kept from one round to the next: "One more" must not start with the one just answered.
+const asked: string[] = [];
 
 export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): void {
   latest++;
@@ -115,7 +119,7 @@ export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): voi
   view.innerHTML = `
     <section class="challenge">
       <div class="prize${ctx.repeat ? '' : ' locked'}">${ctx.artHtml(ctx.target)}</div>
-      <h2>${ctx.repeat ? t(l, 'allWon') : `${t(l, 'winThis')} ${ctx.target.name}`}</h2>
+      <h2>${ctx.repeat ? t(l, 'allWon') : `${t(l, 'winThis')} ${nameHtml(ctx.target.name)}`}</h2>
       <p class="hint">${t(l, 'howOld')} ${sayBtn('how-old', l)}</p>
       <div class="levels">
         ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}"><span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join(' ')}</span> <small>${t(l, 'years')}</small></button>`).join('')}
@@ -139,7 +143,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   let right = 0;
 
   const optionHtml = (o: Option, i: number): string => {
-    if ('text' in o) return `<button type="button" class="big" data-i="${i}">${level === 'small' && /^\d+$/.test(o.text[l]) ? `<span class="answer-dots" aria-hidden="true">${'●'.repeat(Math.min(10, Number(o.text[l])))}</span>` : ''}${softName(o.text[l])}</button>`;
+    if ('text' in o) return `<button type="button" class="big" data-i="${i}">${level === 'small' && /^\d+$/.test(o.text[l]) ? `<span class="answer-dots" aria-hidden="true">${dots(Number(o.text[l]))}</span>` : ''}${softName(o.text[l])}</button>`;
     const d = byId.get(o.dino);
     return d ? `<button type="button" class="big pic" data-i="${i}" aria-label="${d.name}">${ctx.artHtml(d)}</button>` : '';
   };
@@ -149,7 +153,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const dinos = (n: number): string => Array.from({ length: n }, () => `<img src="${ctx.art('tyrannosaurus-rex')}" alt="">`).join('');
     if ('n' in q.show) return `<div class="count" aria-hidden="true">${dinos(q.show.n)}</div>`;
     if ('add' in q.show) return `<div class="count add" aria-hidden="true"><span>${dinos(q.show.add[0])}</span><b>+</b><span>${dinos(q.show.add[1])}</span></div>`;
-    if ('dig' in q.show) return `<div class="shape dig"><img src="img/line/${q.show.dig}.webp" alt=""><canvas aria-hidden="true"></canvas></div><p class="dig-row"><button type="button" class="chip" data-dig>${t(l, 'dig')}</button></p>`;
+    if ('dig' in q.show) return `<div class="shape dig"><img src="img/line/${q.show.dig}.webp" alt=""><canvas aria-hidden="true"></canvas></div>`;
     const d = byId.get(q.show.silhouette);
     return d ? `<div class="shape locked">${ctx.artHtml(d)}</div>` : '';
   };
@@ -157,30 +161,33 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const ask = (): void => {
     if (gone()) return;
     const withImage = ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id));
-    const q = makeQuestion(level, Math.random, ctx.target, ctx.dinos, withImage);
+    const q = freshQuestion(asked, () => makeQuestion(level, Math.random, ctx.target, ctx.dinos, withImage));
+    const name = ctx.target.name;
     let misses = 0;
     view.innerHTML = `
       <section class="challenge">
         <p class="win-count" aria-label="${ctx.wonCount} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="collect"><i style="width:${Math.round((100 * ctx.wonCount) / toWin)}%"></i></span>${ctx.wonCount} / ${toWin}</p>
         ${stars(right, l)}
         ${showHtml(q)}
-        <h2${level === 'small' ? ' class="visually-hidden"' : ''}>${q.prompt[l]}</h2>
-        ${q.say ? `<p class="say-again">${sayBtn(q.say, l)}</p>` : ''}
-        <p class="hint" id="msg" aria-live="polite">&nbsp;</p>
-        <div class="options${q.kind === 'fact' ? ' words' : ''}">${q.options.map(optionHtml).join('')}</div>
+        <h2${level === 'small' ? ' class="visually-hidden"' : ''}>${q.prompt[l].replace(`${name}?`, nameHtml(name, '?')).replace(name + ' ', `${nameHtml(name)} `)}</h2>
+        <div class="ask">${q.say ? sayBtn(q.say, l) : ''}<p class="hint" id="msg" aria-live="polite">&nbsp;</p></div>
+        <div class="answers">
+          <div class="options${q.kind === 'fact' ? ' words' : ''}">${q.options.map(optionHtml).join('')}</div>
+          ${q.kind === 'dig' ? `<button type="button" class="chip" data-dig>${t(l, 'dig')}</button>` : ''}
+        </div>
       </section>`;
     // Read aloud for the two younger levels, a moment after the question appears.
     const say = q.say;
     const digBtn = view.querySelector<HTMLButtonElement>('[data-dig]');
     if (digBtn) {
-      // The answers and the spoken question wait until the animal is dug out.
+      // The answers and the spoken question wait until the animal is dug out. Their place is kept, so nothing moves when they come.
       const options = view.querySelector<HTMLElement>('.options')!;
       const msg = view.querySelector('#msg')!;
-      options.hidden = true;
+      options.classList.add('waiting');
       msg.textContent = t(l, 'digHint');
       stone(view.querySelector<HTMLElement>('.shape.dig')!, digBtn, () => {
         const viaButton = document.activeElement === digBtn;
-        options.hidden = false;
+        options.classList.remove('waiting');
         msg.innerHTML = '&nbsp;';
         if (viaButton) options.querySelector<HTMLButtonElement>('[data-i]')?.focus();
         if (say && !gone()) ctx.say(say);
@@ -221,7 +228,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
       <section class="challenge">
         ${stars(WINS_NEEDED, l)}
         <div class="prize reveal">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
-        <h2>${t(l, 'youWon')} ${ctx.target.name}!</h2>
+        <h2>${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}</h2>
         <div class="levels win-actions" hidden>
           <a class="big primary" href="#/scen/${ctx.target.id}">${l === 'sv' ? 'Ställ ut' : 'Display it'}</a>
           <button type="button" class="big again">${t(l, 'oneMore')}</button>

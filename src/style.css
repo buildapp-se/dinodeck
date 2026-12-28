@@ -306,7 +306,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 /* Only the picture gives way: the rest keeps its height, or the parent mode rows (also a .challenge) are squeezed into each other. */
 .challenge > * { flex-shrink: 0; }
-.challenge h2 { font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.05; margin-top: 8px; }
+.challenge h2 { font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.05; margin-top: 8px; text-wrap: balance; }
+.challenge h2 .name { display: inline-block; max-width: 100%; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .win-count { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: .875rem; font-weight: 700; }
 /* How much of the collection is won, as a bar a child can read without numbers. */
@@ -325,13 +326,16 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .count.add span { display: flex; flex-wrap: wrap; justify-content: center; max-width: 116px; }
 .count.add b { font-size: 2.5rem; line-height: 1; color: var(--ink); }
 .prize, .shape { display: flex; flex: 0 1 min(34vh, 260px); min-height: 96px; }
-/* The dig question: the line drawing under a canvas of stone. The finger scrapes, so the page must not scroll under it. */
-.shape.dig { flex: none; height: min(34vh, 260px); position: relative; aspect-ratio: 3 / 2; max-width: 100%; margin: 0 auto; border-radius: var(--r-l); overflow: hidden; background: var(--card); }
-.shape.dig img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+/* The dig question: the line drawing under a canvas of stone. The finger scrapes, so the page stands still until the stone is gone, wherever the finger lands. */
+#view:has(.dig canvas) { overflow: hidden; touch-action: none; }
+.shape.dig { position: relative; width: min(100%, 51vh, 390px); margin: 0 auto; border-radius: var(--r-l); overflow: hidden; background: var(--card); }
+.shape.dig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8px; }
 .shape.dig canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-.dig-row { margin: 8px 0 0; text-align: center; }
-.dig-row .chip { min-height: 44px; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
-.dig-row .chip[hidden], .options[hidden] { display: none; }
+.answers { display: grid; }
+.answers > * { grid-area: 1 / 1; }
+.answers .chip { place-self: center; }
+.answers .chip[hidden] { display: none; }
+.options.waiting { visibility: hidden; }
 .levels, .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 /* Answers in words (names, diets) lie under each other on an upright screen: a third of a phone chops the names into pieces. */
 @media (orientation: portrait) { .options.words { grid-template-columns: 1fr; gap: 8px; } .options.words .big { min-height: 56px; } }
@@ -367,7 +371,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .big.right { background: var(--ok); color: var(--card); opacity: 1; }
 .big.pic.right { background: #dcebd9; box-shadow: inset 0 0 0 4px var(--ok); }
 .big.right svg { width: 28px; height: 28px; }
-.answer-dots { display: block; font-size: .75rem; letter-spacing: 2px; }
+.answer-dots { display: block; white-space: nowrap; line-height: 1.2; font-size: .75rem; letter-spacing: 2px; }
 .prize.reveal { position: relative; }
 .prize.reveal .art img { animation: reveal 600ms var(--ease-out) both; }
 @keyframes reveal { from { filter: brightness(0); opacity: .4; scale: .8; } 60% { filter: brightness(0); opacity: 1; } to { filter: brightness(1); scale: 1; } }
@@ -379,8 +383,23 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .prize.reveal::before { content: ''; position: absolute; inset: -10%; background: radial-gradient(closest-side, rgb(227 164 60 / .35), transparent); animation: glow 900ms 400ms var(--ease-out) both; }
 @keyframes glow { from { opacity: 0; scale: .6; } }
 .win-actions { margin-top: 20px; }
-.say-again { margin-top: 4px; }
-.say-again .say-btn { width: 52px; height: 52px; margin: 0; }
+/* Listen and "Try again!" share a row, so both fit on a short phone. */
+.ask { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
+.ask .say-btn { flex: none; width: 52px; height: 52px; margin: 0; }
+.ask .hint { margin: 0; }
+/* While the stone is there the question cannot be answered yet: only the hint, in a row as high as the button that comes. */
+.dig ~ .ask { min-height: 52px; }
+.ask:has(+ .answers .waiting) .say-btn { display: none; }
+/* The lowest phones, and those with the browser's bars showing: tighter, so every answer is above the menu. */
+@media (max-height: 620px) {
+  .challenge:has(.answers) { padding: 12px 16px; }
+  .challenge:has(.answers) h2 { font-size: 1.5rem; }
+  .challenge .progress { margin: 4px 0; }
+  .challenge .progress svg { width: 28px; height: 28px; }
+  .answers .options { margin-top: 10px; gap: 8px; }
+  .answers .big.pic { height: 104px; }
+  .answers .options.words .big { min-height: 48px; padding: 6px 10px; }
+}
 .win-actions .primary { grid-column: 1 / -1; min-height: 72px; background: var(--ochre); color: var(--ink); }
 .win-actions .secondary { background: var(--page-2); color: var(--ink); }
 .win-actions[hidden] { display: none; }

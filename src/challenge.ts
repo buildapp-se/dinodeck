@@ -181,6 +181,31 @@ export function makeQuestion(
   return math(rand, level);
 }
 
+/** What makes two questions the same to a child: the same animal (dug out or as a shape), the same number to count, the same sum. */
+export function questionKey(q: Question): string {
+  if (q.show) {
+    if ('n' in q.show) return `count ${q.show.n}`;
+    if ('add' in q.show) return `add ${[...q.show.add].sort().join(' ')}`;
+    return `who ${'dig' in q.show ? q.show.dig : q.show.silhouette}`;
+  }
+  // "Which one was longest?" is the same words every time: the three animals tell them apart.
+  return q.say === 'longest' ? `longest ${q.options.map((o) => ('text' in o ? o.text.en : o.dino)).sort().join(' ')}` : q.prompt.en;
+}
+
+const REMEMBERED = 10;
+
+/** Draws until the question is not among the last ten asked, and remembers it. When all are used up, the one asked longest ago comes back. */
+export function freshQuestion(asked: string[], draw: () => Question): Question {
+  let best = draw();
+  for (let tries = 0; tries < 60 && asked.includes(questionKey(best)); tries++) {
+    const q = draw();
+    if (asked.lastIndexOf(questionKey(q)) < asked.lastIndexOf(questionKey(best))) best = q;
+  }
+  asked.push(questionKey(best));
+  if (asked.length > REMEMBERED) asked.shift();
+  return best;
+}
+
 /** The stone over a dig question, as a coarse grid: a finger clears the cells around it, and the animal is dug out when most are gone. */
 export const DIG_COLS = 8;
 export const DIG_ROWS = 6;

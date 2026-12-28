@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, digAt, dugOut, makeQuestion, shuffle, type Option, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, digAt, dugOut, freshQuestion, makeQuestion, questionKey, shuffle, type Option, type Question, type Rand } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 
@@ -531,4 +531,29 @@ test('digging: one touch is not enough, a touch outside does nothing, scraping m
   assert.ok(dugOut(cleared));
   assert.ok(cleared.size >= 0.6 * DIG_COLS * DIG_ROWS && sizes.at(-2)! < 0.6 * DIG_COLS * DIG_ROWS);
   assert.ok([...cleared].every((c) => Number.isInteger(c) && c >= 0 && c < DIG_COLS * DIG_ROWS));
+});
+
+test('no question comes back within the last ten, not in the next round either', () => {
+  const open = DINOS.filter((d) => d.starter).map((d) => d.id);
+  for (const level of LEVELS) for (let seed = 1; seed <= 40; seed++) {
+    const rand = seeded(seed);
+    const asked: string[] = [];
+    const keys = Array.from({ length: 30 }, () => questionKey(freshQuestion(asked, () => makeQuestion(level, rand, DINOS[20]!, DINOS, open))));
+    keys.forEach((k, i) => assert.ok(!keys.slice(Math.max(0, i - 10), i).includes(k), `${level} seed ${seed}: "${k}" again at ${i}`));
+  }
+});
+
+test('when every question has been asked, the oldest comes back, never the one just answered', () => {
+  const asked: string[] = [];
+  const rand = seeded(3);
+  const qs = [1, 2, 3].map((n) => ({ kind: 'count' as const, prompt: { sv: '', en: '' }, show: { n }, options: [], answer: 0 }));
+  const keys = Array.from({ length: 30 }, () => questionKey(freshQuestion(asked, () => qs[Math.floor(rand() * 3)]!)));
+  keys.forEach((k, i) => i && assert.notEqual(k, keys[i - 1]));
+});
+
+test('the same animal dug out and as a shape, and a sum either way round, count as the same question', () => {
+  const q = (show: NonNullable<Question['show']>): Question => ({ kind: 'count', prompt: { sv: '', en: '' }, show, options: [], answer: 0 });
+  assert.equal(questionKey(q({ dig: 'a' })), questionKey(q({ silhouette: 'a' })));
+  assert.equal(questionKey(q({ add: [1, 3] })), questionKey(q({ add: [3, 1] })));
+  assert.notEqual(questionKey(q({ n: 2 })), questionKey(q({ n: 3 })));
 });

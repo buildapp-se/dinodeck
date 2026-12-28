@@ -198,6 +198,9 @@ export const num = (lang: Lang, n: number): string => new Intl.NumberFormat(loca
 export const softName = (name: string): string =>
   name.replace(/(\p{L})((?:saurus|lophus|gnathus|pterus|pteryx|ceratops|rhynchus|coatlus)(?: |$))/u, '$1\u00ad$2');
 
+/** A name inside a sentence, with the mark after it: moves to the next line in one piece, and breaks at its soft hyphen only when wider than the box. */
+export const nameHtml = (name: string, mark = ''): string => `<span class="name">${softName(name)}${mark}</span>`;
+
 /** The build stamp as a local time, so a parent can see which version the device is running. */
 export const buildTime = (lang: Lang, iso: string): string =>
   new Date(iso).toLocaleString(locale(lang), { timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short' });
