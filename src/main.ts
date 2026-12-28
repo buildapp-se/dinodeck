@@ -243,6 +243,7 @@ const handlers: DragHandlers = {
     if (flipped && card.dataset.id && state.won.includes(card.dataset.id)) {
       const { id } = card.dataset;
       update(() => { state.seen = markSeen(state.seen, id); });
+      card.querySelector('.badge.new')?.remove(); // turned over once: no NY when it is turned back
     }
     markOnboarded();
   },
