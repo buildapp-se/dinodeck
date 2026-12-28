@@ -9,6 +9,13 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: granskning av Måla (agent, worktree `_wt/dinodeck-1229ar`, gren `forska-prov/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. Hela diffen `69e1ad6` till `e6cd468` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI eller tjänstarbetaren. Två fel rättade, bevis överst i BACKLOG P3.
+- **Verifierat:** `npm test` 129/129, `npm run build`, egna skript i Chromium och WebKit (`long.mjs`, `again.mjs`, `look.mjs` på fem storlekar från 320 till 1 280 px) och byggarens `edge.mjs`, `flow.mjs`, `tabs.mjs`. **Ej provat:** riktig telefon, riktig Safari, hur vrålet låter.
+- **Kvar som det var:** en sparfil från före målningarna tar bort dem när den läses in (den ersätter hela samlingen).
+- **Fälla för skript:** speltidsprovet i `edge.mjs` faller om det körs inom tio minuter före midnatt, eftersom speltiden börjar om en ny dag. Ge låtsasklockan en fast tid.
+
 ## 2026-12-29: måla på skärmen (agent, worktree `_wt/dinodeck-1229a`, gren `forska/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. **Byggt:** penselknapp på varje öppet kort och knappen "Måla" i detaljvyn leder till `#/mala/<id>`. "Klar" går till `#/scen/<id>/min`: djuret faller in, vrålar och går att flytta som andra. Står det redan en målad kopia där väljs den i stället. Målade djur ligger först i djurlistan.

@@ -36,6 +36,9 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (rättat 2026-12-29, agent, gren `forska-prov/2026-12-29`, granskning av Måla) Skript i `%TEMP%\aifabriken-lanes\forska-prov-dinodeck\`, röda på bygget före och gröna efter i Chromium och WebKit:
+  - **De första färgerna försvann** när barnet målat en stund: gränsen på 4 000 punkter nåddes efter ungefär en minut med fingret nere, och då togs de äldsta strecken bort. Ett helt blått djur var vitt igen efter två minuter med rött (`long.mjs`). Nu sparas bara de punkter som bär streckets form (`simplify`), gränsen är 20 000, och alla målningar tillsammans får ta högst 3 miljoner tecken så att vunna kort alltid får plats (`e73be34`, tre tester).
+  - **Ett ommålat djur syntes inte efter Klar** om det redan stod i scenen bakom ett större djur, eller utanför kanten sedan telefonen vridits. Nu ställs det främst, och i mitten om det inte syns (`a7d1fcc`, test, `again.mjs`).
 - ✅ (byggt 2026-12-29, agent, gren `forska/2026-12-29`) **Måla på skärmen:** barnet målar ett öppet djur med fingret och ställer ut det i scenen i sina egna färger (CONTEXT raden Måla, detaljer i HANDOFF). Bevis: `src/paint.test.ts` (9 tester) och Playwright i `%TEMP%\aifabriken-lanes\forska-dinodeck\`: färgen finns i scenens djur även efter omladdning (Chromium, Firefox, WebKit), hörnen genomskinliga och linjerna svarta efter klotter över hela bilden på fyra djur, ångra, sudda, börja om, två fingrar, vriden skärm, full scen, speltid som tar slut mitt i ett streck, sparfil med och utan målningar.
 - [ ] `[needs-triage]` Stämplar i målarvyn: prickar, ränder och liknande mönster att trycka dit. Naturligt nästa steg om målningen används.
 - [ ] `[needs-triage]` Mata djuren i scenen. Kräver matbilder. Ett djur som inte får mat får aldrig försvinna: en missad dag kostar inget i Dinodeck.
