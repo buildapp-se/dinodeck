@@ -7,7 +7,7 @@ Dinosauriekort för barn 3 till 10 år, som också ska hålla som litet uppslags
 | Område | Beslut |
 |---|---|
 | Publik | Byggs som publik: inga konton, ingen persondata, inga annonser. Lanseras tyst. |
-| Sparande | Bara `localStorage` (nyckel `dinodeck`). Ingen backend, ingen Cloudflare. Efter varje vinst ber appen webbläsaren behålla lagringen (`navigator.storage.persist()`), och föräldraläget kan spara samlingen som en fil och läsa in den igen (2026-12-03). |
+| Sparande | Bara `localStorage` (nyckel `dinodeck`, målningarna i `dinodeck-paint`). Ingen backend, ingen Cloudflare. Efter varje vinst ber appen webbläsaren behålla lagringen (`navigator.storage.persist()`), och föräldraläget kan spara samlingen som en fil och läsa in den igen (2026-12-03). |
 | Språk | Svenska och engelska från start. Varje text i katalogen är `{ sv, en }`. |
 | Ålder | 3 till 10 år. Kort barntext överst, längre text under. Uppläsning av texter är v2. |
 | Urval | 70 djur (30 från start, 10 tillagda 2026-10-25, 10 tillagda 2026-10-29 och 20 tillagda 2026-12-22, underlag i `docs/research/batch-3.md`, `batch-4.md`, `batch-5a.md` och `batch-5b.md`). Flygödlor och havsreptiler är med, märkta "inte en dinosaurie". |
@@ -16,6 +16,7 @@ Dinosauriekort för barn 3 till 10 år, som också ska hålla som litet uppslags
 | Bläddring | Som Tinder: höger = favorit, vänster = nästa. Inget kort försvinner, det läggs sist. Tryck på djuret ger vrål, tryck på resten av kortet eller vändknappen vänder. Med ljudet av vänder även tryck på djuret. |
 | Scen | Bara öppna eller vunna djur. Tre bakgrunder (trias, jura, krita). Flytta och ändra storlek. Sparas lokalt. |
 | Samling | Fliken Favoriter heter Samling (2026-12-03): alla djur i ett rutnät, låsta som silhuett som leder till utmaningen, räknare, sökfält och knappar för favoriter, djurgrupp, period och kost. Adressen är kvar (`#/favoriter`). |
+| Måla | Barnet målar djurets linjeteckning med fingret i appen (2026-12-29, `#/mala/<id>`), och "Klar" ställer det målade djuret i scenen. Bara där: kort, silhuetter, utmaningar, storleksjämförelsen och utskrifterna behåller sina vanliga bilder. Bara öppna kort. Målningen sparas som streck, inte som bild, i en egen nyckel (`dinodeck-paint`), en målning per djur. |
 | Tidslinje | Vågrät remsa trias, jura, krita, djuren där de levde, "idag"-märke. Tryck öppnar kortet. |
 | Utmaningar | Fem typer: para silhuett, matte, faktafråga från kortet, gräv fram djuret (bara 3 till 5 år, tillagd 2026-12-03: stenen över en linjeteckning skrapas bort, sedan väljs rätt djur av tre öppna kort), och plus med figurer (bara 3 till 5 år, tillagd 2026-12-06: två grupper dinosaurier med ett plustecken emellan, summan högst 5, hälften av räknefrågorna; barnet kan räkna en i taget men ser grupperna). Plus med siffror ligger kvar på 6 till 7 år. Nivåer 3 till 5, 6 till 7, 8 till 10, vald med tre knappar vid varje start. 5 rätt vinner ett kort. Fel ger "försök igen", inget straff. |
 | Profiler | En gemensam samling per enhet. Inga profiler. |

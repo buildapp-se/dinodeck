@@ -14,6 +14,9 @@ function audioCtx(): AudioContext | undefined {
   return ctx;
 }
 
+/** Called from a tap when the sound itself comes later, from a timer: phones start audio only in a tap. */
+export const wakeSound = (): void => void audioCtx();
+
 /** Plays one sound, cutting off the one before it. Has to be called from a tap: browsers allow no sound before one.
  *  `onStart` gets a clock once the sound starts: seconds into it, or null once it has ended or been cut off. */
 export function play(url: string, onStart?: (elapsed: () => number | null) => void): void {

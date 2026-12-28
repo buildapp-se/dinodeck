@@ -192,8 +192,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .round.heart.on svg { fill: currentColor; }
 .round:active { transform: scale(0.92); }
 /* Every button gives under the finger, and springs back as smoothly as it went down. */
-:is(.round, .chip, .big, .tile, .tray button, .seg button, .row) { transition: transform var(--t-tap) var(--ease-out), background-color 160ms; }
-:is(.chip, .big, .tile, .tray button, .seg button, .row):not(:disabled):active { transform: scale(.96); }
+:is(.round, .chip, .big, .tile, .tray button, .seg button, .row, .paint button) { transition: transform var(--t-tap) var(--ease-out), background-color 160ms; }
+:is(.chip, .big, .tile, .tray button, .seg button, .row, .paint button):not(:disabled):active { transform: scale(.96); }
 
 /* Favourites */
 .grid {
@@ -249,9 +249,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .detail-top #fav { width: 56px; height: 56px; margin: 0; }
 .detail .art { flex: none; aspect-ratio: 900 / 545; margin: 8px 0 16px; }
 .detail .art img { cursor: pointer; }
-/* Two levels: the colouring page, which only this view has, is the one filled button. The rest are quieter. */
+/* Two levels: painting, right here in the app, is the one filled button. The rest are quieter. */
 .detail .chip, .detail .say-btn { background: var(--page-2); color: var(--ink); }
-.detail .print-btn { background: var(--forest); color: var(--card); }
+.detail .paint-btn { background: var(--forest); color: var(--card); }
+.detail-do { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .detail .lead { font-weight: 400; }
 
 .nav {
@@ -471,6 +472,55 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 .tray img { width: 100%; height: 100%; object-fit: contain; }
 
+/* Paint: a sheet of paper, pans of paint under it (beside it on a wide screen), and one way on. */
+.paint { flex: 1; min-height: 0; display: grid; grid-template: auto minmax(120px, 1fr) auto auto / auto minmax(0, 1fr); gap: 8px 12px; width: min(100% - 24px, 720px); margin: 0 auto; padding: 4px 0 10px; user-select: none; -webkit-user-select: none; }
+.paint-top, .paint-sheet, .palette { grid-column: 1 / -1; }
+.paint-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.paint-top a { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; }
+.paint-top a svg { width: 20px; height: 20px; }
+.paint-top .chip { flex: none; }
+.paint-top .confirm { background: var(--heart); color: #fff; }
+.paint [aria-disabled='true'] { opacity: .45; cursor: default; }
+/* touch-action: a finger that starts on the paper paints, it never moves the page. */
+.paint-sheet { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 12px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--shadow-card); overflow: hidden; touch-action: none; }
+.paint-sheet canvas { width: 0; height: 0; touch-action: none; cursor: crosshair; }
+.paint-sheet p { max-width: 30ch; font-size: 1.2rem; line-height: 1.5; text-align: center; }
+.paint.failed > :not(.paint-top, .paint-sheet), .paint.failed .paint-top button { display: none; }
+.palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; justify-items: center; }
+.palette button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--paint); box-shadow: inset 0 0 0 2px rgb(46 42 32 / .25), inset 0 -4px 0 rgb(46 42 32 / .16); cursor: pointer; }
+.palette svg { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--card); color: var(--ink); stroke-width: 4; visibility: hidden; }
+.palette [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); }
+.palette [aria-pressed='true'] svg { visibility: visible; }
+.paint-tools { display: flex; gap: 6px; }
+.paint-tool { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: var(--r-m); background: var(--page-2); color: var(--ink); cursor: pointer; }
+.paint-tool svg { width: 26px; height: 26px; }
+.paint-tool i { width: 26px; height: 26px; border-radius: 50%; background: currentColor; }
+.paint-tool[data-width='0'] i { width: 10px; height: 10px; }
+.paint-tool[aria-pressed='true'] { background: var(--forest); color: var(--card); }
+.paint-done { min-height: 46px; padding: 4px 10px; font-size: 1.35rem; }
+/* Room to spare: bigger pans, and the way on gets a row of its own. */
+@media (orientation: portrait) and (min-height: 700px) {
+  .paint { gap: 12px; }
+  .palette { gap: 10px; }
+  .palette button, .paint-tool { width: 54px; height: 54px; }
+  .paint-tools { grid-column: 1 / -1; justify-content: center; gap: 12px; }
+  .paint-done { grid-column: 1 / -1; min-height: 64px; }
+}
+@media (orientation: portrait) and (min-width: 700px) { .palette { grid-template-columns: repeat(10, 1fr); } }
+@media (orientation: landscape) {
+  .paint { grid-template: auto auto auto minmax(56px, 1fr) / minmax(0, 1fr) 316px; gap: 12px 20px; width: min(100% - 32px, 1200px); padding: 8px 0 12px; }
+  .paint > * { grid-column: 2; }
+  .paint .paint-sheet { grid-area: 1 / 1 / -1 / 2; }
+  .paint-tools { justify-content: space-between; }
+  .paint-done { align-self: start; min-height: 56px; }
+}
+@media (orientation: landscape) and (min-height: 541px) {
+  .paint { row-gap: 20px; }
+  .palette { gap: 14px 8px; }
+  .palette button, .paint-tool { width: 54px; height: 54px; }
+  .paint-done { min-height: 72px; }
+}
+
 /* Size comparison: animal and child on the same ground line, the animal as a dark shape */
 .scale {
   display: flex;
@@ -486,8 +536,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scale-note { margin-top: 6px; color: var(--muted); font-weight: 600; }
 
 /* Sound */
-.snd { position: absolute; top: 16px; left: 16px; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--forest); color: var(--card); cursor: pointer; }
-.snd svg { width: 26px; height: 26px; }
+.snd, .paint-link { position: absolute; top: 16px; left: 16px; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--forest); color: var(--card); cursor: pointer; }
+.paint-link { left: 72px; }
+.muted .paint-link { left: 16px; }
+/* A low card: the picture starts under the two buttons, or they cover the head of a long-necked animal. */
+@media (max-height: 760px) { .card:not(.locked) .front .art { margin-top: 40px; } }
+:is(.snd, .paint-link) svg { width: 26px; height: 26px; }
 .listen { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; background: var(--forest); color: var(--card); }
 .say-btn svg, .listen svg { width: 22px; height: 22px; }
 .guess, .colour-note { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
@@ -723,10 +777,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes vt-in { from { opacity: 0; translate: 0 12px; } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 /* Colouring pages: only the sheet built by src/print.ts reaches the paper. */
-.print-btn { display: inline-flex; align-items: center; gap: 8px; }
-.print-btn svg { width: 22px; height: 22px; flex: none; }
+.print-btn, .paint-btn { display: inline-flex; align-items: center; gap: 8px; }
+:is(.print-btn, .paint-btn) svg { width: 22px; height: 22px; flex: none; }
 .scene .seg .print-btn { min-width: 44px; padding: 6px; justify-content: center; }
-.detail .print-btn { margin-top: 12px; cursor: pointer; font: inherit; font-weight: 700; }
 #print { display: none; }
 @media print {
   /* Most animals and every scene are wider than tall: A4 landscape, 273 x 186 mm inside the margins.
@@ -830,4 +883,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   [aria-checked='true'] .switch::after { background: Highlight; }
   .nav a[aria-current] .ico, .seg button[aria-pressed='true'], .big.right { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .progress .on svg { forced-color-adjust: none; fill: Highlight; stroke: Highlight; }
+  .palette button { forced-color-adjust: none; border-color: CanvasText; } /* here the colours are the content */
+  .palette [aria-pressed='true'], .paint-tool[aria-pressed='true'] { outline: 4px solid Highlight; outline-offset: 2px; }
+  .paint-tool i { forced-color-adjust: none; background: ButtonText; }
+  .paint-sheet { border: 2px solid CanvasText; forced-color-adjust: none; }
 }

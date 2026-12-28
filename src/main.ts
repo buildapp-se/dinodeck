@@ -13,6 +13,8 @@ import { burstHtml, renderLevelPicker } from './challengeView.ts';
 import type { Level } from './challenge.ts';
 import { attachHold, renderParent } from './parentView.ts';
 import { renderScene } from './sceneView.ts';
+import { PAINT_KEY, paintStore } from './paint.ts';
+import { renderPaint, showPainted } from './paintView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
@@ -23,6 +25,7 @@ import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.t
 const ids = DINOS.map((d) => d.id);
 const byId = new Map(DINOS.map((d) => [d.id, d]));
 const state = loadState(ids, navigator.language.startsWith('sv') ? 'sv' : 'en');
+const paintings = paintStore(ids);
 /** Every save goes through here: what the app open in another tab has saved is kept. */
 const update = (change: () => void): void => updateState(state, ids, change);
 const markOnboarded = (): void => { if (!state.onboarded) update(() => { state.onboarded = true; }); };
@@ -52,6 +55,8 @@ document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageEle
 
 // Where "back" on a card leads: the list the child came from.
 let backTo = '#/favoriter';
+// The same for the paint view: the deck, or the card's own page.
+let paintFrom = '#/';
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const nav = document.querySelector<HTMLElement>('#nav')!;
@@ -183,6 +188,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       <h2 lang="la">${d.name}</h2>
       <p class="tag">${when(l, d)}</p>
       <button type="button" class="snd" aria-label="${t(l, 'listen')}">${icon('sound')}</button>
+      <a class="paint-link" href="#/mala/${d.id}" aria-label="${t(l, 'paint')}">${icon('brush')}</a>
       <span class="cue cue-save" aria-hidden="true">♥</span>
       <span class="cue cue-skip" aria-hidden="true">→</span>
     </div>
@@ -204,7 +210,7 @@ function showFace(card: HTMLElement, back: boolean): void {
 function roar(id: string, picture: HTMLElement): void {
   play(roarSrc(id, state.cute));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  picture.animate([{ transform: 'none' }, { transform: 'scale(1.07) rotate(-2deg)' }, { transform: 'none' }], 350);
+  picture.animate([{ transform: 'none' }, { transform: 'scale(1.07) rotate(-2deg)' }, { transform: 'none' }], { duration: 350, composite: 'add' }); // added to the place and turn an animal in the scene already has
 }
 
 /** A baby's hello: its own peep and a hop that crouches, jumps and lands with a squash. */
@@ -523,7 +529,10 @@ function renderDetail(d: Dino): void {
       <h2 lang="la">${d.name}</h2>
       <p class="say">${d.pronounce[l]} <button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}">${icon('sound')}</button></p>
       <p class="lead">${readable(l, d, 'short', d.short[l])}</p>
-      <button type="button" id="print-dino" class="chip print-btn">${icon('print')} ${t(l, 'printColour')}</button>
+      <div class="detail-do">
+        <a class="chip paint-btn" href="#/mala/${d.id}">${icon('brush')} ${t(l, 'paint')}</a>
+        <button type="button" id="print-dino" class="chip print-btn">${icon('print')} ${t(l, 'printColour')}</button>
+      </div>
       ${scaleHtml(d)}
       ${factsHtml(d, true)}
     </article>`;
@@ -582,7 +591,8 @@ function renderChallenge(id: string, level?: Level): void {
 function renderNav(): void {
   const l = lang();
   const h = location.hash;
-  const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') ? (backTo === '#/tidslinje' ? 'time' : 'fav') : h.startsWith('#/favoriter') ? 'fav' : 'deck';
+  const card = backTo === '#/tidslinje' ? 'time' : 'fav';
+  const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') || (h.startsWith('#/mala/') && paintFrom !== '#/') ? card : h.startsWith('#/favoriter') ? 'fav' : 'deck';
   const toWin = DINOS.filter((d) => !d.starter).length;
   const cur = (k: string) => (k === here ? ' aria-current="page"' : '');
   nav.innerHTML = `
@@ -590,7 +600,7 @@ function renderNav(): void {
     <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${state.won.length} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="ico">${icon('challenge')}</span><span>${t(l, 'challenge')}</span></a>
     <a href="#/scen"${cur('scene')}><span class="ico">${icon('scene')}</span><span>${t(l, 'scene')}</span></a>
     <a href="#/tidslinje"${cur('time')}><span class="ico">${icon('timeline')}</span><span>${t(l, 'timeline')}</span></a>
-    <a href="#/favoriter"${cur('fav')} aria-label="${t(l, 'collection')}, ${t(l, 'favorites')}: ${state.favorites.length}"><span class="ico">${icon('heart')}${state.favorites.length ? `<b class="badge">${state.favorites.length}</b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
+    <a href="#/favoriter"${cur('fav')}><span class="ico">${icon('heart')}${state.favorites.length ? `<b class="badge">${state.favorites.length}<span class="visually-hidden"> ${t(l, 'favorites')}, </span></b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
 }
 
 /** What the whole page shows of the settings: its language, and no sound buttons when sound is off. */
@@ -608,6 +618,7 @@ function render(): void {
   parentBtn.setAttribute('aria-label', `${t(lang(), 'parent')}: ${t(lang(), 'holdHint')}`);
   const hash = location.hash;
   const backInGrid = hash === '#/favoriter' && backTo === hash && drawn === `#/dino/${leftAt.id}`;
+  const before = drawn;
   drawn = hash;
   if (hash === '#/tidslinje' || hash === '#/favoriter') backTo = hash;
   if (hash !== '#/foralder') parentOpen = false;
@@ -617,8 +628,20 @@ function render(): void {
   const dino = hash.startsWith('#/dino/') ? byId.get(hash.slice('#/dino/'.length)) : undefined;
   // A card keeps its list in the history entry, so "back" still leads there after a reload or a return from another page.
   if (dino) { if (typeof history.state?.backTo === 'string') backTo = history.state.backTo; else history.replaceState({ backTo }, ''); }
+  const toPaint = hash.startsWith('#/mala/') ? byId.get(hash.slice('#/mala/'.length)) : undefined;
+  if (toPaint) {
+    const kept = history.state as { backTo?: unknown; paintFrom?: unknown } | null;
+    const page = `#/dino/${toPaint.id}`;
+    if (typeof kept?.paintFrom === 'string') {
+      paintFrom = kept.paintFrom === page ? page : '#/';
+      if (typeof kept.backTo === 'string') backTo = kept.backTo;
+    } else {
+      paintFrom = before === page ? page : '#/';
+      history.replaceState({ backTo, paintFrom }, '');
+    }
+  }
   // The deck stands in for an address it does not belong to (parent mode after a reload, a card that does not exist): the address and the navigation say deck too.
-  if ((hash === '#/foralder' && !parentOpen) || (hash.startsWith('#/dino/') && !dino)) history.replaceState(null, '', '#/');
+  if ((hash === '#/foralder' && !parentOpen) || (hash.startsWith('#/dino/') && !dino) || (hash.startsWith('#/mala/') && !toPaint)) history.replaceState(null, '', '#/');
   if (parentOpen) {
     // Any of the four can change which cards are open or what the page says: rebuild the deck order and the navigation.
     const saved = (change: () => void): void => {
@@ -652,17 +675,21 @@ function render(): void {
       toggleCute() { const cute = !state.cute; saved(() => { state.cute = cute; }); },
       toggleLang() { const to = state.lang === 'sv' ? 'en' : 'sv'; saved(() => { state.lang = to; }); },
       setTimer: (minutes) => saved(() => { state.timer = minutes; }),
-      reset: () => saved(() => { Object.assign(state, resetCollection(state)); }),
-      backup: () => JSON.stringify(state),
+      reset: () => saved(() => { Object.assign(state, resetCollection(state)); paintings.reset(); }),
+      backup: () => JSON.stringify({ ...state, paint: paintings.file() }),
       wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
-      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); }),
+      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); paintings.restore(raw); }),
     });
   } else if (dino && isOpen(dino)) renderDetail(dino);
   else if (dino) renderChallenge(dino.id);
+  else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
+  else if (toPaint) renderChallenge(toPaint.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
   else if (hash.startsWith('#/scen')) {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
-    renderScene(view, { lang: lang(), open: DINOS.filter(isOpen), scene, selectId: hash.split('/')[2], art: (id) => artSrc(id, state.cute), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar: (id, el) => { if (!state.muted) roar(id, el); } });
+    const [, , selectId, mine] = hash.split('/');
+    const open = DINOS.filter(isOpen);
+    renderScene(view, { lang: lang(), open, scene, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar: (id, el) => { if (!state.muted) roar(id, el); } });
   } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
@@ -734,11 +761,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 for (const touch of ['pointerdown', 'keydown']) document.addEventListener(touch, () => { if (view.querySelector('.sleep') && !asleep()) render(); });
 // The app open twice (a browser tab and the installed app): take the other copy's saves instead of overwriting them.
 window.addEventListener('storage', (e) => {
+  if (e.key === PAINT_KEY && location.hash.startsWith('#/scen')) return render();
   if (e.key !== KEY) return;
   Object.assign(state, loadState(ids, state.lang));
   applySettings();
-  // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars.
-  if (view.querySelector('.challenge')) renderNav();
+  // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars. Nor a painting under the finger.
+  if (view.querySelector('.challenge, .paint')) renderNav();
   else render();
 });
 // Links out of the app go through an adult question (app stores' rule for children's apps).

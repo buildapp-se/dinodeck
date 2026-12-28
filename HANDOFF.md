@@ -4,10 +4,19 @@ status: active
 currentGoal: "70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten"
 nextAction: "Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)"
 blockers: []
-reviewedAt: 2026-12-28
+reviewedAt: 2026-12-29
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-29: måla på skärmen (agent, worktree `_wt/dinodeck-1229a`, gren `forska/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. **Byggt:** penselknapp på varje öppet kort och knappen "Måla" i detaljvyn leder till `#/mala/<id>`. "Klar" går till `#/scen/<id>/min`: djuret faller in, vrålar och går att flytta som andra. Står det redan en målad kopia där väljs den i stället. Målade djur ligger först i djurlistan.
+- **Kod:** `src/paint.ts` (ren: streck, gräns, tolkning, lagring), `src/paintView.ts` (vyn och bilden till scenen), `mine` på `SceneItem`. Sparfilen har fältet `paint`, nollställning tar bort målningarna.
+- **Agentens val, Patrik kan ändra:** färgerna och penslarna (`COLOURS`, `WIDTHS`; lägg nya färger sist, strecken sparar numret), Klar utan målning ställer ut den vanliga bilden, en hink som målar hela djuret.
+- **Ändrat på vägen:** vrålets lilla hopp flyttade ett djur i scenen i sidled (`composite: 'add'` i `roar`). På kort lägre än 760 px börjar bilden under knapparna, annars täckte de huvudet på långhalsade djur. Samlingens menynamn för skärmläsare är nu den synliga texten.
+- **Fälla:** efter ett snabbt streck slukade Chromium (Playwright, pekhändelser via CDP) nästa tryck, även på en tom sida. `preventDefault` på `touchstart` i målarbilden löser det.
+- **Verifierat:** `npm test` 126/126, `npm run build`, skript i `%TEMP%\aifabriken-lanes\forska-dinodeck\`: `flow.mjs` (kort till scen och omladdning, Chromium, Firefox, WebKit), `edge.mjs`, `tabs.mjs`, `shots.mjs` (åtta storlekar, axe 0 fel). Skärmbilder granskade på 393 och 1 280 px. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur vrålet låter.
 
 ## 2026-12-28: tre fel Patrik sett när barn spelar (agent, `main`)
 

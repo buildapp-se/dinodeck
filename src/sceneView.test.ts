@@ -76,7 +76,7 @@ test('a prize for a full scene waits for a free place, and a scene that is left 
   const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element() };
   const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
   const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, () => ({ id: 'triceratops', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
-  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', art: (id) => id, save() {}, print() {}, roar() {} });
+  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {} });
   assert.equal(address, '#/scen/allosaurus', 'still waiting');
   assert.match(parts['.scene-full']!.textContent, /full.*Allosaurus/);
 

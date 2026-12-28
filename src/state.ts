@@ -8,6 +8,8 @@ export interface SceneItem {
   /** Width as a fraction of the scene's width. */
   size: number;
   flip: boolean;
+  /** The child's own painting of the animal (src/paint.ts), not the card's art. */
+  mine?: true;
 }
 
 export interface Scene {
@@ -35,6 +37,7 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
       y: clamp(i.y, 0, 1, 0.7),
       size: clamp(i.size, MIN_SIZE, MAX_SIZE, 0.3),
       flip: i.flip === true,
+      ...(i.mine === true && { mine: true as const }),
     }));
   return { bg, items };
 }
@@ -84,7 +87,7 @@ export interface Played { day: string; ms: number }
 export const addPlay = (p: Played, day: string, ms: number): Played => ({ day, ms: (p.day === day ? p.ms : 0) + ms });
 
 /** Shaped like an animal's id. Anything else in a save file is junk, not an animal of a newer version. */
-const isId = (v: unknown): v is string => typeof v === 'string' && v.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
+export const isId = (v: unknown): v is string => typeof v === 'string' && v.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
 const MAX_LATER = 500;
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 

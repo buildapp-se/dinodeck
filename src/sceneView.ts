@@ -10,8 +10,14 @@ export interface SceneContext {
   open: readonly Dino[];
   scene: Scene;
   selectId?: string;
+  /** `selectId` is the child's own painting, sent here by Done in the paint view. */
+  selectMine?: boolean;
+  /** Animals the child has painted. */
+  painted: ReadonlySet<string>;
   /** Image path per animal: the cute style swaps some (src/cute.ts). */
   art(id: string): string;
+  /** Puts the child's painting of the animal in the picture. */
+  showMine(img: HTMLImageElement, id: string): void;
   save(): void;
   /** The scene as a colouring page: the animals it shows, no locked ones. */
   print(scene: Scene): void;
@@ -65,9 +71,15 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
   const full = (): boolean => scene.items.length >= MAX_SCENE_ITEMS;
   const placePrize = (): void => {
+    // Painted once more: the copy already standing here shows the new painting, a second one would only be in the way.
+    const here = ctx.selectMine && prize ? scene.items.find((i) => i.mine && i.id === prize!.id) : undefined;
+    if (here) {
+      selected = fresh = here;
+      prize = undefined;
+    }
     if (prize && full()) return;
     if (prize) {
-      selected = { id: prize.id, x: 0.5, y: 0.7, size: startSize(prize), flip: false };
+      selected = { id: prize.id, x: 0.5, y: 0.7, size: startSize(prize), flip: false, ...(ctx.selectMine && { mine: true as const }) };
       fresh = selected;
       scene.items.push(selected);
       prize = undefined;
@@ -93,6 +105,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       </div>
       <p class="scene-full" role="status" hidden></p>
       <div class="tray">
+        ${ctx.open.filter((d) => ctx.painted.has(d.id)).map((d) => `<button type="button" data-add="${d.id}" data-mine aria-label="${t(l, 'my')} ${d.name}"><img alt="" draggable="false"></button>`).join('')}
         ${ctx.open.map((d) => `<button type="button" data-add="${d.id}" aria-label="${d.name}"><img src="${ctx.art(d.id)}" alt="" draggable="false"></button>`).join('')}
       </div>
     </section>`;
@@ -118,6 +131,12 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     img.addEventListener('error', () => button?.remove());
   });
 
+  const showArt = (img: HTMLImageElement, id: string, mine?: boolean): void => {
+    if (mine) ctx.showMine(img, id);
+    else img.src = ctx.art(id);
+  };
+  view.querySelectorAll<HTMLButtonElement>('[data-mine]').forEach((b) => showArt(b.querySelector('img')!, b.dataset.add!, true));
+
   const place = (el: HTMLElement, item: SceneItem): void => {
     const s = itemStyle(frame(), item);
     el.style.translate = s.translate;
@@ -135,8 +154,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     for (const item of shownItems(scene.items, ctx.open)) {
       const el = document.createElement('img');
       el.className = 'item';
-      el.src = ctx.art(item.id);
-      el.alt = ctx.open.find((d) => d.id === item.id)!.name;
+      showArt(el, item.id, item.mine);
+      el.alt = `${item.mine ? `${t(l, 'my')} ` : ''}${ctx.open.find((d) => d.id === item.id)!.name}`;
       el.setAttribute('role', 'button');
       el.tabIndex = 0;
       el.draggable = false;
@@ -156,9 +175,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   };
 
   /** A new animal falls in from above and lands with a bounce. The last keyframe is place()'s own transform. */
+  const elOf = (item: SceneItem): HTMLElement | undefined => stage.querySelectorAll<HTMLElement>('.item')[shownItems(scene.items, ctx.open).indexOf(item)];
   const dropIn = (item: SceneItem): void => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const el = stage.querySelectorAll<HTMLElement>('.item')[shownItems(scene.items, ctx.open).indexOf(item)];
+    const el = elOf(item);
     if (!el) return;
     const s = item.flip ? -1 : 1;
     el.animate([
@@ -167,6 +187,12 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       { transform: `translate(-50%, -50%) translateY(-2.5%) scaleX(${s})`, offset: 0.82 },
       { transform: `translate(-50%, -50%) scaleX(${s})` },
     ], 600);
+  };
+
+  /** The prize arrives. The child's own painting roars as it lands. */
+  const arrive = (item: SceneItem): void => {
+    dropIn(item);
+    if (item.mine) setTimeout(() => { const el = stage.isConnected && elOf(item); if (el) ctx.roar(item.id, el); }, 600);
   };
 
   const drag = (el: HTMLElement, item: SceneItem): void => {
@@ -248,7 +274,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     b.addEventListener('click', () => {
       const d = ctx.open.find((x) => x.id === b.dataset.add);
       if (!d || full()) return;
-      selected = { id: d.id, x: 0.5 + [0, -0.1, 0.1, -0.2, 0.2][scene.items.length % 5]!, y: 0.7, size: startSize(d), flip: false };
+      selected = { id: d.id, x: 0.5 + [0, -0.1, 0.1, -0.2, 0.2][scene.items.length % 5]!, y: 0.7, size: startSize(d), flip: false, ...('mine' in b.dataset && { mine: true as const }) };
       scene.items.push(selected);
       ctx.save();
       draw();
@@ -279,7 +305,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
     ctx.save();
     draw();
-    if (tool === 'remove' && fresh) dropIn(fresh);
+    if (tool === 'remove' && fresh) arrive(fresh);
   });
 
   // Delete (Backspace on a Mac keyboard) does what the take-away button does; the arrows move it, as a drag would.
@@ -301,7 +327,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   document.addEventListener('keydown', onKey);
 
   draw();
-  if (fresh) dropIn(fresh);
+  if (fresh) arrive(fresh);
   // Redraw rather than re-place by index: a picture that failed to load is removed, which would shift the indexes.
   // The first notification only repeats the size draw() already drew with, and would replace a dropping animal mid-bounce.
   let size = stage.getBoundingClientRect();

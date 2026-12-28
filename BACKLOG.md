@@ -36,6 +36,13 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (byggt 2026-12-29, agent, gren `forska/2026-12-29`) **Måla på skärmen:** barnet målar ett öppet djur med fingret och ställer ut det i scenen i sina egna färger (CONTEXT raden Måla, detaljer i HANDOFF). Bevis: `src/paint.test.ts` (9 tester) och Playwright i `%TEMP%\aifabriken-lanes\forska-dinodeck\`: färgen finns i scenens djur även efter omladdning (Chromium, Firefox, WebKit), hörnen genomskinliga och linjerna svarta efter klotter över hela bilden på fyra djur, ångra, sudda, börja om, två fingrar, vriden skärm, full scen, speltid som tar slut mitt i ett streck, sparfil med och utan målningar.
+- [ ] `[needs-triage]` Stämplar i målarvyn: prickar, ränder och liknande mönster att trycka dit. Naturligt nästa steg om målningen används.
+- [ ] `[needs-triage]` Mata djuren i scenen. Kräver matbilder. Ett djur som inte får mat får aldrig försvinna: en missad dag kostar inget i Dinodeck.
+- [ ] `[needs-triage]` Djur som rör sig själva i scenen. Med en platt bild per djur blir det bara gung eller glid.
+- [ ] `[needs-triage]` Sätta ihop skelettet efter grävfrågan. Kräver skelettbilder som inte finns, och ligger nära pusslet som redan avslagits.
+- [ ] `[needs-triage]` På en bred, låg skärm (1 280×800) hamnar ett stort nytt djurs fötter nedanför scenens kant, både vanliga och målade (`y: 0.7` i `src/sceneView.ts`, `.stage` högst 58vh). Det går att dra upp.
+
 - ✅ (rättat 2026-12-26, agent, gren `kvot/2026-12-26`, fynd från en Codex-granskning) Samma skript på gamla och nya bygget (`%TEMP%\aifabriken-lanes\kvot-1226-dinodeck\probe.mjs`, Chrome):
   - **Två flikar skrev över varandra** när den ena inte hunnit få den andras sparning. Före: vinsten borta när den andra fliken sparade en favorit. Efter: båda kvar (`updateState`, test, `6dae046`).
   - **Första frågan väntade 1,5 s** om en enda bild var långsam. Före: 1,9 s, efter: 0,02 s. Silhuettfrågorna kommer fortfarande med på vanligt nät (22 av 30 starter, före 18). Ersätter `PROBE_MS` (test, `a239d28`).
