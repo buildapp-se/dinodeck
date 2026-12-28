@@ -76,6 +76,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (here) {
       selected = fresh = here;
       prize = undefined;
+      scene.items.splice(scene.items.indexOf(here), 1);
+      scene.items.push(here); // in front: a bigger animal may have hidden it
     }
     if (prize && full()) return;
     if (prize) {
@@ -326,6 +328,13 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   };
   document.addEventListener('keydown', onKey);
 
+  const back = fresh as SceneItem | null;
+  if (back) {
+    // Placed while the phone was held the other way, it may stand outside what the screen shows now: start from the middle again.
+    const seen = keepInView(frame(), back.x, back.y);
+    if (seen.x !== back.x || seen.y !== back.y) Object.assign(back, { x: 0.5, y: 0.7 });
+    ctx.save();
+  }
   draw();
   if (fresh) arrive(fresh);
   // Redraw rather than re-place by index: a picture that failed to load is removed, which would shift the indexes.

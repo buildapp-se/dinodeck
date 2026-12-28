@@ -91,4 +91,16 @@ test('a prize for a full scene waits for a free place, and a scene that is left 
   parts['.stage']!.isConnected = false;
   left();
   assert.equal(keys, 0);
+
+  // Painted once more: the copy already here comes to the front, and into the part an upright phone shows.
+  Object.assign(box, { width: 100 });
+  parts['.stage']!.isConnected = true;
+  const mine = { id: 'velociraptor', x: 0.03, y: 0.5, size: 0.2, flip: false, mine: true as const };
+  const again: Scene = { bg: 'jurassic', items: [mine, { id: 'triceratops', x: 0.5, y: 0.5, size: 0.6, flip: false }] };
+  let saved = 0;
+  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: again, selectId: 'velociraptor', selectMine: true, painted: new Set(['velociraptor']), art: (id) => id, showMine() {}, save() { saved++; }, print() {}, roar() {} });
+  assert.deepEqual([again.items.map((i) => i.id), saved], [['triceratops', 'velociraptor'], 1]);
+  assert.equal(mine.x, 0.5);
+  parts['.stage']!.isConnected = false;
+  left();
 });
