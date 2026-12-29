@@ -9,6 +9,16 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: mata djuren i scenen (agent, worktree `_wt/dinodeck-1229f`, gren `forska3/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. **Byggt:** se CONTEXT raden Mata i scenen. Ren logik i `src/feed.ts`, vyn i `src/sceneView.ts` (`give`, `seat`, `serve`, `tick`), tuggljudet i `chime('munch')`.
+- **Så funkar det:** under gången har djuret en `Pose` som bara ritas. Det sparade läget är redan målet, så en omladdning mitt i ger aldrig ett djur utanför bilden. Slingan går bara när det finns mat.
+- **Munnen** läses ur bilden (första pixlarna från vänster). För tolv djur når en vinge, klo eller ett horn längre: de står i `MOUTHS`, avlästa för ögat. Ett nytt eller omritat djur med sådan pose behöver en rad där.
+- **Matbilderna:** Codex, brief i `docs/food/brief.md`. Originalen ligger i `%TEMP%\aifabriken-lanes\forska3-dinodeck\food\`, inte i `img-src/` (agenten fick inte röra huvudkopian).
+- **Agentens val, Patrik kan ändra:** fullt vrål efter varje måltid, kött på ben, växelvis från höger och vänster så att nya djur inte hamnar i en hög, nya djur krymps så att huvudet syns.
+- **Fälla för skript:** flera sidor som använder musen samtidigt i Firefox (Playwright) stör varandra. Kör dem en i taget. WebKit på Windows saknar Web Audio, så där hämtas inget vrål.
+- **Verifierat:** `npm test` 136/136, `npm run build`, `flow.mjs` (Chromium, delar i WebKit och Firefox), målarvyns gamla skript gröna, skärmbilder granskade på 320, 393, 844 och 1 280 px. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur tuggandet låter.
+
 ## 2026-12-29: granskning av Måla (agent, worktree `_wt/dinodeck-1229ar`, gren `forska-prov/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. Hela diffen `69e1ad6` till `e6cd468` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI eller tjänstarbetaren. Två fel rättade, bevis överst i BACKLOG P3.

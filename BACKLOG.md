@@ -36,15 +36,16 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (byggt 2026-12-29, agent, gren `forska3/2026-12-29`) **Mata djuren i scenen**, och därmed djur som rör sig själva (CONTEXT raden Mata i scenen, detaljer i HANDOFF). Bevis: `src/feed.test.ts` (7 tester) och `flow.mjs` i `%TEMP%\aifabriken-lanes\forska3-dinodeck\` mot det byggda: tom scen och tre sorters mat på 320, 393, 844×390 och 1 280 px i båda bildstilarna (Chromium), 393 och 1 280 px i WebKit och Firefox, oförändrat efter omladdning, avbrott mitt i en måltid, fem mat på rad, full scen, minskad rörelse, ljud av, tangentbord, axe 0 fel.
+  - **Rättat i samma pass:** ett stort nytt djur på en bred, låg skärm (1 280×800) hamnade med fötterna nedanför scenen. Nu står det på marken och krymps om det annars inte får plats från huvud till fot (`fitNew`). Djur som barnet själv ställt rörs inte.
+- [ ] `[needs-triage]` Djur i scenen som strövar, tittar sig om och reagerar på varandra utan mat. Rörelsen finns nu i `src/sceneView.ts`, så det är nästa naturliga steg.
+- [ ] `[needs-triage]` Dansande dinosaurier till en enkel takt i scenen. Uppskattat i en konkurrerande app, men lär ut mindre om djuren än maten gör.
 - ✅ (rättat 2026-12-29, agent, gren `forska-prov/2026-12-29`, granskning av Måla) Skript i `%TEMP%\aifabriken-lanes\forska-prov-dinodeck\`, röda på bygget före och gröna efter i Chromium och WebKit:
   - **De första färgerna försvann** när barnet målat en stund: gränsen på 4 000 punkter nåddes efter ungefär en minut med fingret nere, och då togs de äldsta strecken bort. Ett helt blått djur var vitt igen efter två minuter med rött (`long.mjs`). Nu sparas bara de punkter som bär streckets form (`simplify`), gränsen är 20 000, och alla målningar tillsammans får ta högst 3 miljoner tecken så att vunna kort alltid får plats (`e73be34`, tre tester).
   - **Ett ommålat djur syntes inte efter Klar** om det redan stod i scenen bakom ett större djur, eller utanför kanten sedan telefonen vridits. Nu ställs det främst, och i mitten om det inte syns (`a7d1fcc`, test, `again.mjs`).
 - ✅ (byggt 2026-12-29, agent, gren `forska/2026-12-29`) **Måla på skärmen:** barnet målar ett öppet djur med fingret och ställer ut det i scenen i sina egna färger (CONTEXT raden Måla, detaljer i HANDOFF). Bevis: `src/paint.test.ts` (9 tester) och Playwright i `%TEMP%\aifabriken-lanes\forska-dinodeck\`: färgen finns i scenens djur även efter omladdning (Chromium, Firefox, WebKit), hörnen genomskinliga och linjerna svarta efter klotter över hela bilden på fyra djur, ångra, sudda, börja om, två fingrar, vriden skärm, full scen, speltid som tar slut mitt i ett streck, sparfil med och utan målningar.
 - [ ] `[needs-triage]` Stämplar i målarvyn: prickar, ränder och liknande mönster att trycka dit. Naturligt nästa steg om målningen används.
-- [ ] `[needs-triage]` Mata djuren i scenen. Kräver matbilder. Ett djur som inte får mat får aldrig försvinna: en missad dag kostar inget i Dinodeck.
-- [ ] `[needs-triage]` Djur som rör sig själva i scenen. Med en platt bild per djur blir det bara gung eller glid.
 - [ ] `[needs-triage]` Sätta ihop skelettet efter grävfrågan. Kräver skelettbilder som inte finns, och ligger nära pusslet som redan avslagits.
-- [ ] `[needs-triage]` På en bred, låg skärm (1 280×800) hamnar ett stort nytt djurs fötter nedanför scenens kant, både vanliga och målade (`y: 0.7` i `src/sceneView.ts`, `.stage` högst 58vh). Det går att dra upp.
 
 - ✅ (rättat 2026-12-26, agent, gren `kvot/2026-12-26`, fynd från en Codex-granskning) Samma skript på gamla och nya bygget (`%TEMP%\aifabriken-lanes\kvot-1226-dinodeck\probe.mjs`, Chrome):
   - **Två flikar skrev över varandra** när den ena inte hunnit få den andras sparning. Före: vinsten borta när den andra fliken sparade en favorit. Efter: båda kvar (`updateState`, test, `6dae046`).

@@ -73,10 +73,10 @@ test('a prize for a full scene waits for a free place, and a scene that is left 
   set('matchMedia', () => ({ matches: true }));
   set('ResizeObserver', class { constructor(fn: () => void) { left = fn; } observe() {} disconnect() {} });
 
-  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element() };
+  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element() };
   const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
   const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, () => ({ id: 'triceratops', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
-  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {} });
+  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() {} });
   assert.equal(address, '#/scen/allosaurus', 'still waiting');
   assert.match(parts['.scene-full']!.textContent, /full.*Allosaurus/);
 
@@ -98,7 +98,7 @@ test('a prize for a full scene waits for a free place, and a scene that is left 
   const mine = { id: 'velociraptor', x: 0.03, y: 0.5, size: 0.2, flip: false, mine: true as const };
   const again: Scene = { bg: 'jurassic', items: [mine, { id: 'triceratops', x: 0.5, y: 0.5, size: 0.6, flip: false }] };
   let saved = 0;
-  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: again, selectId: 'velociraptor', selectMine: true, painted: new Set(['velociraptor']), art: (id) => id, showMine() {}, save() { saved++; }, print() {}, roar() {} });
+  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: again, selectId: 'velociraptor', selectMine: true, painted: new Set(['velociraptor']), art: (id) => id, showMine() {}, save() { saved++; }, print() {}, roar() {}, munch() {} });
   assert.deepEqual([again.items.map((i) => i.id), saved], [['triceratops', 'velociraptor'], 1]);
   assert.equal(mine.x, 0.5);
   parts['.stage']!.isConnected = false;
