@@ -310,13 +310,16 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     return other.off < first.off ? other : first;
   };
 
-  /** The child takes over: the animal stays where it is now, and its food waits for the next one. */
+  /** The child takes over: the animal stays where it is now, and what is left of its food waits for the next one. */
   const stop = (item: SceneItem): void => {
     landing.delete(item);
     const p = poses.get(item);
     if (p) Object.assign(item, keepInView(frame(), p.x, p.y), { flip: p.flip });
     poses.delete(item);
-    for (const m of meals) if (m.eater === item) { m.eater = undefined; m.eating = false; }
+    for (const m of meals.filter((x) => x.eater === item)) {
+      if (m.bites === BITES) clear(m); // eaten up: nothing left to come back for
+      else { m.eater = undefined; m.eating = false; }
+    }
   };
 
   const send = (m: Meal, item: SceneItem, f: StageFrame, from: { x: number; flip: boolean }): void => {
@@ -375,6 +378,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   /** One picture of one meal. */
   const serve = (m: Meal, f: StageFrame, dt: number, now: number): void => {
     if (m.eater && !(els.get(m.eater)?.isConnected && scene.items.includes(m.eater))) stop(m.eater);
+    if (!meals.includes(m)) return;
     if (!m.eater) seat(m, f, now);
     const item = m.eater;
     if (!item) {

@@ -53,17 +53,17 @@ test('keepInView: an upright phone shows only the middle of the scene, and an an
   assert.deepEqual(keepInView(wide, 1, 1), { x: 1, y: 1 - 100 / 600 });
 });
 
-test('a prize for a full scene waits for a free place, and a scene that is left lets go of the keyboard', (ctx) => {
+test('a prize for a full scene waits for a free place, a scene that is left lets go of the keyboard, and eaten food calls nobody back', (ctx) => {
   const g = globalThis as unknown as Record<string, unknown>;
-  const names = ['document', 'history', 'matchMedia', 'ResizeObserver'];
+  const names = ['document', 'history', 'matchMedia', 'ResizeObserver', 'requestAnimationFrame'];
   const before = names.map((n) => Object.getOwnPropertyDescriptor(g, n));
   ctx.after(() => names.forEach((n, i) => { if (before[i]) Object.defineProperty(g, n, before[i]); else delete g[n]; }));
   const set = (name: string, value: unknown) => Object.defineProperty(g, name, { configurable: true, writable: true, value });
   const box = { left: 0, top: 0, width: 300, height: 200 };
   const items: ReturnType<typeof element>[] = [];
   const element = () => Object.assign(new EventTarget(), {
-    style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {} }, isConnected: true, hidden: false, textContent: '',
-    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, querySelectorAll: () => [], setPointerCapture() {},
+    style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {}, remove() {} }, isConnected: true, hidden: false, textContent: '',
+    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, querySelectorAll: () => [], setPointerCapture() {}, remove() {},
   });
   let keys = 0;
   let left = (): void => {};
@@ -101,6 +101,28 @@ test('a prize for a full scene waits for a free place, and a scene that is left 
   renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: again, selectId: 'velociraptor', selectMine: true, painted: new Set(['velociraptor']), art: (id) => id, showMine() {}, save() { saved++; }, print() {}, roar() {}, munch() {} });
   assert.deepEqual([again.items.map((i) => i.id), saved], [['triceratops', 'velociraptor'], 1]);
   assert.equal(mine.x, 0.5);
+  parts['.stage']!.isConnected = false;
+  left();
+
+  // Taken by the finger while it hops after a meal: it stays where the child puts it.
+  Object.assign(box, { width: 300 });
+  parts['.stage']!.isConnected = true;
+  let frame: ((now: number) => void) | undefined;
+  set('requestAnimationFrame', (fn: typeof frame) => (frame = fn));
+  const run = (until: () => boolean): void => { for (let now = 0; frame && !until() && now < 9000; now += 16) { const f = frame; frame = undefined; f(now + 1); } };
+  const rex = { id: 'tyrannosaurus-rex', x: 0.5, y: 0.7, size: 0.2, flip: false };
+  const meat = Object.assign(element(), { dataset: { food: 'meat' } });
+  const fed = { ...view, querySelectorAll: (s: string) => (s === '[data-food]' ? [meat] : []) };
+  let bites = 0;
+  renderScene(fed as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: { bg: 'jurassic', items: [rex] }, painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() { bites++; } });
+  const el = items.at(-1)!;
+  meat.dispatchEvent(new Event('click'));
+  run(() => bites === 3);
+  assert.equal(bites, 3);
+  for (const [type, clientX] of [['pointerdown', 0], ['pointermove', 60], ['pointerup', 60]] as const) el.dispatchEvent(Object.assign(new Event(type), { clientX, clientY: 0, pointerId: 1 }));
+  const put = { ...rex };
+  run(() => false);
+  assert.deepEqual(rex, put);
   parts['.stage']!.isConnected = false;
   left();
 });

@@ -9,6 +9,12 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: granskning av Mata (agent, worktree `_wt/dinodeck-1229fr`, gren `forska3-prov/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. Hela diffen `c38cb5c` till `a9c8d79` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Ett fel rättat, bevis överst i BACKLOG P3.
+- **Verifierat:** `npm test` 136/136, `npm run build`, egna skript i `%TEMP%\aifabriken-lanes\forska3-prov-dinodeck\`: `use.mjs all` (alla 70 djur äter, båda bildstilarna, 393 och 1 280 px, Chromium), `use.mjs` och `mono.mjs` (Chromium och WebKit: omladdning mitt i, sparad scen från före ändringen, vriden skärm i fyra lägen, bara tangentbord, trasig matbild, full lagring), byggarens `flow.mjs` (Chromium). **Ej provat:** riktig telefon, riktig Safari, hur tuggandet låter.
+- **Kvar som det var:** på 1 280×800 går bildrutan för Brachiosaurus och Argentinosaurus 14 till 23 px över scenens kant medan de nickar. Köttätare i havet (Mosasaurus) får fisk, men texten säger "äter kött" som på kortet.
+
 ## 2026-12-29: mata djuren i scenen (agent, worktree `_wt/dinodeck-1229f`, gren `forska3/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. **Byggt:** se CONTEXT raden Mata i scenen. Ren logik i `src/feed.ts`, vyn i `src/sceneView.ts` (`give`, `seat`, `serve`, `tick`), tuggljudet i `chime('munch')`.
