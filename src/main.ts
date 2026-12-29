@@ -554,14 +554,14 @@ function renderDetail(d: Dino): void {
   });
 }
 
-/** `id` is the card asked for with "Vinn mig"; without it a random locked card is the prize. */
+/** `id` is the card asked for with "Vinn mig"; without it the card of a round already begun is the prize, or else the next one to win. */
 function renderChallenge(id: string, level?: Level): void {
   const l = lang();
-  const asked = byId.get(id);
+  const asked = byId.get(id) ?? byId.get(state.round?.id ?? '');
   const target = asked && notWon(asked) ? asked : toWin()[0];
   const repeat = !target;
   const open = DINOS.filter(isOpen);
-  const prize = target ?? open[Math.floor(Math.random() * open.length)]!;
+  const prize = target ?? open.find((d) => d.id === state.round?.id) ?? open[Math.floor(Math.random() * open.length)]!;
   renderLevelPicker(view, {
     lang: l,
     dinos: DINOS,
@@ -570,15 +570,18 @@ function renderChallenge(id: string, level?: Level): void {
     wonCount: state.won.length,
     repeat,
     level,
+    begun: state.round?.id === prize.id ? state.round : null,
     artHtml,
     art: (id) => artSrc(id, state.cute),
     oneMore(lv) {
       history.replaceState(null, '', '#/utmaning');
       renderChallenge('', lv);
     },
+    onStar: (lv, right) => update(() => { state.round = { id: prize.id, level: lv, right }; }),
     onWin(d) {
-      if (!repeat) update(() => {
-        if (state.won.includes(d.id)) return;
+      update(() => {
+        state.round = null;
+        if (repeat || state.won.includes(d.id)) return;
         state.won = [...state.won, d.id];
         state.wonOn = { ...state.wonOn, [d.id]: today() };
       });

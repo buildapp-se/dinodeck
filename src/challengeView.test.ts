@@ -28,11 +28,13 @@ test('a game starts while the pictures are still loading, and the win is saved o
   ctx.after(() => { Object.assign(g, before); mock.timers.reset(); });
   const { view, press, html } = page();
   const won: string[] = [];
+  const kept: unknown[] = [];
   const target = DINOS.find((m) => m.id === 'spinosaurus')!;
-  renderLevelPicker(view, {
+  const ctx2 = {
     lang: 'sv', dinos: DINOS, matchPool: DINOS, target, wonCount: 0, artHtml: () => '', art: (id) => id,
-    oneMore() {}, onWin: (d) => won.push(d.id), roar() {}, chime() {}, say() {},
-  } satisfies ChallengeContext);
+    oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d) => won.push(d.id), roar() {}, chime() {}, say() {},
+  } satisfies ChallengeContext;
+  renderLevelPicker(view, ctx2);
   press('level', 'mid');
   for (let i = 1; i <= 5; i++) {
     const sum = /(\d+) ([+−]) (\d+) = \?/.exec(html());
@@ -42,5 +44,16 @@ test('a game starts while the pictures are still loading, and the win is saved o
     press('i', option[1]!);
     assert.deepEqual(won, i === 5 ? ['spinosaurus'] : [], `after answer ${i}`);
     if (i < 5) mock.timers.tick(700);
+  }
+  assert.deepEqual(kept, [['mid', 1], ['mid', 2], ['mid', 3], ['mid', 4]], 'every star short of the win is saved');
+
+  // The page was loaded again after three stars: the same age goes on from them, another age starts over.
+  const lit = (): number => html().match(/class="on"/g)?.length ?? 0;
+  const again = { ...ctx2, begun: { level: 'mid', right: 3 } } satisfies ChallengeContext;
+  for (const [level, stars] of [['mid', 3], ['small', 0]] as const) {
+    renderLevelPicker(view, again);
+    assert.equal(lit(), 3, 'the picker shows them');
+    press('level', level);
+    assert.equal(lit(), stars, level);
   }
 });

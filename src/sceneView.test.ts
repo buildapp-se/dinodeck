@@ -53,7 +53,7 @@ test('keepInView: an upright phone shows only the middle of the scene, and an an
   assert.deepEqual(keepInView(wide, 1, 1), { x: 1, y: 1 - 100 / 600 });
 });
 
-test('a prize for a full scene waits for a free place, a scene that is left lets go of the keyboard, eaten food calls nobody back, and an animal that strolls still roars and eats', (ctx) => {
+test('a prize for a full scene sends the oldest animal away, a scene that is left lets go of the keyboard, eaten food calls nobody back, and an animal that strolls still roars and eats', (ctx) => {
   const g = globalThis as unknown as Record<string, unknown>;
   const names = ['document', 'history', 'matchMedia', 'ResizeObserver', 'requestAnimationFrame'];
   const before = names.map((n) => Object.getOwnPropertyDescriptor(g, n));
@@ -75,17 +75,18 @@ test('a prize for a full scene waits for a free place, a scene that is left lets
 
   const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element(), '.scene': element() };
   const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
-  const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, () => ({ id: 'triceratops', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
+  const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, (_, i) => ({ id: i ? 'triceratops' : 'stegosaurus', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
   renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() {} });
-  assert.equal(address, '#/scen/allosaurus', 'still waiting');
-  assert.match(parts['.scene-full']!.textContent, /full.*Allosaurus/);
+  assert.equal(address, '#/scen');
+  assert.deepEqual([scene.items.length, scene.items.at(-1)!.id, scene.items.some((i) => i.id === 'stegosaurus')], [MAX_SCENE_ITEMS, 'allosaurus', false], 'the oldest went out');
+  assert.equal(parts['.eat-note']!.textContent, 'Stegosaurus gick iväg');
 
-  items[0]!.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 0, clientY: 0, pointerId: 1 }));
   const click = new Event('click');
   Object.defineProperty(click, 'target', { value: { closest: () => ({ dataset: { tool: 'remove' } }) } });
+  items.at(-1)!.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 0, clientY: 0, pointerId: 1 }));
   parts['.tools']!.dispatchEvent(click);
-  parts['.tools']!.dispatchEvent(click); // a double tap takes one animal away, not the prize too
-  assert.deepEqual([scene.items.length, scene.items.at(-1)!.id, address], [MAX_SCENE_ITEMS, 'allosaurus', '#/scen']);
+  parts['.tools']!.dispatchEvent(click); // a double tap takes one animal away, not two
+  assert.equal(scene.items.length, MAX_SCENE_ITEMS - 1);
 
   assert.equal(keys, 1);
   parts['.stage']!.isConnected = false;

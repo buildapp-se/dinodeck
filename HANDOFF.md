@@ -9,6 +9,14 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: Patriks tre svar (agent, worktree `_wt/dinodeck-1229q`, gren `svar/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. **Byggt:** det äldsta djuret går ut ur en full scen, och stjärnorna i en påbörjad utmaning sparas. Bevis i BACKLOG P3. **Omskriven fråga:** om spelet alls ska till Google Play (BACKLOG, Appbutiker). Reklambilden väntar på den.
+- **Nytt i sparat läge:** `nr` på djur i scenen (räknar uppåt, lägst har stått längst; djur från före ändringen saknar det och räknas som äldst, i listans ordning) och `round` (kort, ålder, stjärnor). En äldre version av appen kastar båda.
+- **Agentens val, Patrik kan ändra:** åldersvalet visas fortfarande efter en omladdning, så att ett syskon kan välja sin ålder. En omgång i taget sparas. Utan valt kort leder Utmaning till den påbörjade omgångens kort. Ett djur som skickas till scenen igen räknas som nytt.
+- **Borttaget:** texten "Scenen är full" och den nedtonade djurlistan.
+- **Verifierat:** `npm test` 141/141, `npm run build`, `use.mjs` i Chromium och WebKit, skärmbilder granskade. **Ej provat:** riktig telefon eller surfplatta, riktig Safari.
+
 ## 2026-12-29: granskning av Scenen lever (agent, worktree `_wt/dinodeck-1229ir`, gren `forska6-prov/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. Hela diffen `aa88dbe` till `db033cb` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Fyra fel rättade, bevis överst i BACKLOG P3.
@@ -69,7 +77,7 @@ reviewedAt: 2026-12-29
 
 - reviewedAt 2026-12-26. Scope: sparning med två flikar, utmaningens bildväntan, föräldraknappen, full scen, scenens tangentlyssnare. Alla fem fynden återskapade och rättade, lista och bevis överst i BACKLOG P3.
 - **Sparning:** allt i `src/main.ts` sparar via `update()` (`updateState` i `src/state.ts`), som först läser in vad en annan flik sparat. Inget lås: två flikar som sparar i exakt samma ögonblick kan i teorin krocka. Scenen sparas hel, den senaste vinner.
-- **Agentens val:** djuret som kommer in i en full scen är inte valt, annars tar ett dubbeltryck på krysset bort det också. Om äldsta djuret ska gå ut är fortfarande Patriks fråga i BACKLOG.
+- **Agentens val:** djuret som kommer in i en full scen är inte valt, annars tar ett dubbeltryck på krysset bort det också. Ersatt 2026-12-29: det äldsta djuret går ut.
 - **Verifierat:** `npm test` 114/114, `npm run build`, `probe.mjs` på gamla och nya bygget. Sparat läge från gamla bygget (vinst, unge, scen) är oförändrat i det nya. Full scen granskad på 320, 393, 852 (liggande) och 1 280 px. Ej provat: riktig telefon, Safari, Firefox.
 
 ## 2026-12-23: round 5 review, granskning av dagens ändringar (agent, worktree `_wt/dinodeck-1223m`, gren `kvot5/2026-12-23`, klart)
@@ -87,7 +95,7 @@ reviewedAt: 2026-12-29
 - **Nya tester:** `src/deck.test.ts` (svepet hade inget test: tryck, 35 %, snabbt kast, två fingrar, nedhållen tangent), `src/dragScroll.test.ts`, `keepInView`, `later`. Sju avsiktliga fel i koden gav alla rött.
 - **Verifierat:** `npm test` 106/106, `npm run build`, `%TEMP%\aifabriken-lanes\kvot4-dinodeck\` (`probe.mjs`, `shots.mjs` på 640×400 som är 200 % zoom på 1 280 px och 320 px, `axe.mjs` 0 fel på scen, samling och kortlek), förra omgångens `bugs.mjs` och `more.mjs` gröna. Tillbaka till rätt plats i samlingen och tangentbordsval i scenen har bara Playwright-skript (DOM-kod). Ej provat: riktig telefon, Safari, Firefox.
 - **Inte gjort:** granskning av diffen av en annan agent (sessionen saknar verktyget).
-- **Fråga till Patrik:** två nya `[needs-info]` i BACKLOG P3 (full scen, omladdning mitt i en utmaning).
+- Full scen och omladdning mitt i en utmaning: besvarade och byggda 2026-12-29.
 
 ## 2026-12-23: kvotbatch omgång 3, hela koden läst (agent, worktree `_wt/dinodeck-1223e`, gren `kvot3/2026-12-23`, klart)
 

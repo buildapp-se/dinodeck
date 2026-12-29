@@ -1,6 +1,6 @@
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dragScroll } from './dragScroll.ts';
-import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, type Scene, type SceneItem } from './state.ts';
+import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, enter, type Scene, type SceneItem } from './state.ts';
 import { FOODS, MOUTHS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, type Food, type Look } from './feed.ts';
 import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
@@ -137,10 +137,22 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   let selected: SceneItem | null = null;
   // Set when an animal is placed right now: it drops in with a bounce instead of just appearing.
   let fresh: SceneItem | null = null;
-  // The card just won. In a full scene it waits, address and all, until something is taken away.
+  // The card just won.
   let prize = ctx.open.find((animal) => animal.id === ctx.selectId);
   // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
-  const full = (): boolean => scene.items.length >= MAX_SCENE_ITEMS;
+  const els = new Map<SceneItem, HTMLImageElement>();
+  /** Under a finger. More than one when two hands play. */
+  const held = new Set<SceneItem>();
+  // The animal that just made room for a new one, until the scene has said so.
+  let left: Dino | undefined;
+  const come = (item: SceneItem): void => {
+    const out = enter(scene.items, item, held);
+    if (!out) return;
+    left = ctx.open.find((d) => d.id === out.id); // a hidden one leaves without a word
+    els.get(out)?.remove();
+    els.delete(out);
+    if (selected === out) selected = null;
+  };
   const placePrize = (): void => {
     // It already stands here (and shows a new painting too): a second copy would only be in the way.
     const here = prize && scene.items.find((i) => !!i.mine === !!ctx.selectMine && i.id === prize!.id);
@@ -148,13 +160,12 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       selected = fresh = here;
       prize = undefined;
       scene.items.splice(scene.items.indexOf(here), 1);
-      scene.items.push(here); // in front: a bigger animal may have hidden it
+      come(here); // in front: a bigger animal may have hidden it
     }
-    if (prize && full()) return;
     if (prize) {
       selected = { id: prize.id, x: deserted ? 0.5 : spread(), y: 0.7, size: startSize(prize), flip: false, unfitted: true, ...(ctx.selectMine && { mine: true as const }) };
       fresh = selected;
-      scene.items.push(selected);
+      come(selected);
       prize = undefined;
       ctx.save();
     }
@@ -186,7 +197,6 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         <button type="button" data-tool="flip" aria-label="${t(l, 'turn')}">${icon('mirror')}</button>
         <button type="button" data-tool="remove" aria-label="${t(l, 'takeAway')}">${icon('close')}</button>
       </div>
-      <p class="scene-full" role="status" hidden></p>
       <div class="tray">
         ${ctx.open.filter((d) => ctx.painted.has(d.id)).map((d) => `<button type="button" data-add="${d.id}" data-mine aria-label="${t(l, 'my')} ${d.name}"><img alt="" draggable="false"></button>`).join('')}
         ${ctx.open.map((d) => `<button type="button" data-add="${d.id}" aria-label="${d.name}"><img src="${ctx.art(d.id)}" alt="" draggable="false"></button>`).join('')}
@@ -197,14 +207,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // The animals and their food. The buttons on the stage lie outside it, or drawing would take the keyboard's focus from them.
   const animals = view.querySelector<HTMLElement>('.animals')!;
   const eatNote = view.querySelector<HTMLElement>('.eat-note')!;
-  const els = new Map<SceneItem, HTMLImageElement>();
   const poses = new Map<SceneItem, Pose>();
   const strolls = new Map<SceneItem, Stroll>();
   let meals: Meal[] = [];
-  /** Under a finger. More than one when two hands play. */
-  const held = new Set<SceneItem>();
   const tools = view.querySelector<HTMLElement>('.tools')!;
-  const fullNote = view.querySelector<HTMLElement>('.scene-full')!;
   // A mouse has no finger to swipe the tray with, and its scrollbar is hidden: drag it or turn the wheel.
   const tray = view.querySelector<HTMLElement>('.tray')!;
   dragScroll(tray);
@@ -264,13 +270,18 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     else el.addEventListener('load', land, { once: true });
   };
 
+  const note = (text: string): void => {
+    eatNote.textContent = text;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { eatNote.textContent = ''; }, 2500);
+  };
+
   const status = (): void => {
+    if (left) note(`${left.name} ${t(l, 'wentOff')}`);
+    left = undefined;
     stage.classList.toggle('empty-stage', scene.items.length === 0);
     tools.classList.toggle('on', selected !== null);
-    fullNote.hidden = !full();
-    fullNote.textContent = full() ? `${t(l, 'sceneFull')}${prize ? ` ${t(l, 'sceneFullPrize')} ${prize.name}.` : ''}` : '';
-    // aria-disabled, not disabled: the button that placed the last one keeps the keyboard's focus.
-    view.querySelectorAll('[data-add]').forEach((b) => b.setAttribute('aria-disabled', String(full())));
+    // aria-disabled, not disabled: the button that gave the last food keeps the keyboard's focus.
     view.querySelectorAll('[data-food]').forEach((b) => b.setAttribute('aria-disabled', String(meals.length >= MAX_FOOD)));
     view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.bg === scene.bg)),
@@ -367,10 +378,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (eater) return send(m, eater, f);
     if (here.some((i) => eats(dinoOf(i), m.food))) return; // busy: the food waits for one of them
     // An animal whose picture never came has no button in the tray either.
-    const d = full() ? undefined : pickNewcomer(ctx.open.filter((x) => view.querySelector(`[data-add="${x.id}"]`)), m.food, scene.bg, Math.random);
+    const d = pickNewcomer(ctx.open.filter((x) => view.querySelector(`[data-add="${x.id}"]`)), m.food, scene.bg, Math.random);
     if (d) {
       const item: SceneItem = { id: d.id, x: m.x, y: 0.7, size: startSize(d), flip: false, unfitted: true, ...(ctx.painted.has(d.id) && { mine: true as const }) };
-      scene.items.push(item);
+      come(item);
       add(item);
       m.prefer = m.x > 0.5;
       // It comes from the side its body will stand on: one after another from the right and the left, never in a heap.
@@ -424,9 +435,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         m.eating = true;
         m.bites0 = m.bites;
         m.t = m.bites * BITE_MS;
-        eatNote.textContent = `${dinoOf(item).name} ${t(l, 'eats')} ${dietName(l, dinoOf(item).diet).toLowerCase()}`;
-        clearTimeout(noteTimer);
-        noteTimer = setTimeout(() => { eatNote.textContent = ''; }, 2500);
+        note(`${dinoOf(item).name} ${t(l, 'eats')} ${dietName(l, dinoOf(item).diet).toLowerCase()}`);
         ctx.save();
       }
       placeFood(m, f);
@@ -676,9 +685,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   view.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((b) =>
     b.addEventListener('click', () => {
       const d = ctx.open.find((x) => x.id === b.dataset.add);
-      if (!d || full()) return;
+      if (!d) return;
       selected = { id: d.id, x: spread(), y: 0.7, size: startSize(d), flip: false, unfitted: true, ...('mine' in b.dataset && { mine: true as const }) };
-      scene.items.push(selected);
+      come(selected);
       ctx.save();
       draw();
       dropIn(selected);
@@ -743,13 +752,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (tool === 'flip') selected.flip = !selected.flip;
     if (tool === 'remove') {
       scene.items.splice(scene.items.indexOf(selected), 1);
-      fresh = null;
-      placePrize();
-      selected = null; // not the prize either: a double tap or a held key would take it away again
+      selected = null;
     }
     ctx.save();
     draw();
-    if (tool === 'remove' && fresh) arrive(fresh);
   });
 
   // Delete (Backspace on a Mac keyboard) does what the take-away button does; the arrows move it, as a drag would.
@@ -787,11 +793,11 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     // With the one that lands they stand in one line at the front, the smallest nearest: none hides another or hangs on its belly.
     if (fresh && dinoOf(fresh).group === 'dinosaur') (fresh as SceneItem).y = 1;
     pickGuests(ctx.open, scene.bg, coming, Math.random).forEach((d, i) => {
-      if (full()) return;
+      if (scene.items.length >= MAX_SCENE_ITEMS) return; // hidden animals fill it: guests send nobody away
       const side = i ? 1 : -1;
       const y = coming ? 1 : 0.7;
       const item: SceneItem = { id: d.id, x: 0.5 + side * 0.27 * shown, y, size: clamp(startSize(d), MIN_SIZE, Math.max(MIN_SIZE, 0.42 * shown)), flip: side < 0, unfitted: true, ...(ctx.painted.has(d.id) && { mine: true as const }) };
-      scene.items.push(item);
+      come(item);
       if (calm()) return;
       poses.set(item, { x: 0.5 + side * (shown + item.size) / 2, y: item.y, flip: side < 0, tilt: 0, lift: 0 });
       strolls.set(item, { rest: 0, to: item.x, speed: 0.0002, t: 0 });

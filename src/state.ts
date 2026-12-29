@@ -1,3 +1,4 @@
+import { LEVELS, WINS_NEEDED, type Level } from './challenge.ts';
 import type { Lang, Period } from './dinos.ts';
 
 /** One animal placed in the scene. x and y are the centre, as fractions of the scene's width and height. */
@@ -12,6 +13,8 @@ export interface SceneItem {
   mine?: true;
   /** New here and its picture has not loaded yet: how tall it is, and so where its feet go, is known only then. Saved, or a child who leaves before that finds it below the edge. */
   unfitted?: true;
+  /** Counts up with every animal placed: the lowest has stood here longest. Those placed before 2026-12-29 have none, and came first. */
+  nr?: number;
 }
 
 export interface Scene {
@@ -20,6 +23,16 @@ export interface Scene {
 }
 
 export const MAX_SCENE_ITEMS = 20;
+/** Puts an animal in the scene. In a full one the animal that has stood there longest goes out, but never one in `held` (under a finger). Returns the one that left. */
+export function enter(items: SceneItem[], item: SceneItem, held: ReadonlySet<SceneItem> = new Set()): SceneItem | undefined {
+  const age = (i: SceneItem): number => i.nr ?? 0;
+  const oldest = items.filter((i) => !held.has(i)).sort((a, b) => age(a) - age(b))[0];
+  const out = items.length >= MAX_SCENE_ITEMS ? oldest : undefined;
+  if (out) items.splice(items.indexOf(out), 1);
+  item.nr = 1 + Math.max(0, ...items.map(age));
+  items.push(item);
+  return out;
+}
 export const MIN_SIZE = 0.12;
 export const MAX_SIZE = 0.8;
 
@@ -41,6 +54,7 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
       flip: i.flip === true,
       ...(i.mine === true && { mine: true as const }),
       ...(i.unfitted === true && { unfitted: true as const }),
+      ...(Number.isSafeInteger(i.nr) && (i.nr as number) > 0 && { nr: i.nr as number }),
     }));
   return { bg, items };
 }
@@ -48,6 +62,16 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
 /** Animals this version does not know, saved by a newer one with more of them: kept as they are and read back once they are known. */
 export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched', string[]> & { wonOn: Record<string, string> };
 const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], wonOn: {} });
+
+/** A challenge begun but not won: picking the same age for the same card goes on from its stars. */
+export interface Round { id: string; level: Level; right: number }
+
+function parseRound(raw: unknown, knownIds: readonly string[]): Round | null {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const level = LEVELS.find((l) => l === r.level);
+  const right = Number.isInteger(r.right) ? (r.right as number) : 0;
+  return typeof r.id === 'string' && knownIds.includes(r.id) && level && right > 0 && right < WINS_NEEDED ? { id: r.id, level, right } : null;
+}
 
 export interface State {
   v: 1;
@@ -74,6 +98,7 @@ export interface State {
   timer: Timer;
   /** The local date (YYYY-MM-DD) the play time ran out: asleep for the rest of that day, until a parent's long press. */
   sleptOn: string;
+  round: Round | null;
   later: Later;
 }
 
@@ -98,7 +123,7 @@ export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', later: noLater() };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', round: null, later: noLater() };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -135,6 +160,7 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     wonOn: Object.fromEntries(days.filter(([id]) => knownIds.includes(id))),
     timer: TIMERS.find((m) => m === d.timer) ?? 0,
     sleptOn: isDay(d.sleptOn) ? d.sleptOn : '',
+    round: parseRound(d.round, knownIds),
     later,
   };
 }
@@ -151,7 +177,7 @@ export function isBackup(raw: string): boolean {
 
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, later: noLater() };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, round: null, later: noLater() };
 }
 
 /** Cards won in the seven days up to and including `today` (YYYY-MM-DD), newest first. */

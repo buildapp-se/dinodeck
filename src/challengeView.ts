@@ -14,10 +14,14 @@ export interface ChallengeContext {
   repeat?: boolean;
   /** Set by "One more": play straight away at the level just played. */
   level?: Level;
+  /** Stars saved from a round for this card that was never finished. */
+  begun?: { level: Level; right: number } | null;
   artHtml(d: Dino): string;
   /** The picture file for an animal in the chosen style (src/cute.ts). */
   art(id: string): string;
   oneMore(level: Level): void;
+  /** A star short of the win: saved, a phone low on memory reloads the page by itself. */
+  onStar(level: Level, right: number): void;
   onWin(d: Dino): void;
   roar(d: Dino): void;
   /** Right, wrong and win sounds; quiet when sound is off. */
@@ -122,7 +126,7 @@ export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): voi
       <h2>${ctx.repeat ? t(l, 'allWon') : `${t(l, 'winThis')} ${nameHtml(ctx.target.name)}`}</h2>
       <p class="hint">${t(l, 'howOld')} ${sayBtn('how-old', l)}</p>
       <div class="levels">
-        ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}"><span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join(' ')}</span> <small>${t(l, 'years')}</small></button>`).join('')}
+        ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}"><span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join(' ')}</span> <small>${t(l, 'years')}</small>${ctx.begun?.level === lv ? stars(ctx.begun.right, l) : ''}</button>`).join('')}
       </div>
     </section>`;
   ctx.say('how-old');
@@ -140,7 +144,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const toWin = ctx.dinos.filter((d) => !d.starter).length;
   const byId = new Map(ctx.dinos.map((d) => [d.id, d]));
   const l = ctx.lang;
-  let right = 0;
+  let right = ctx.begun?.level === level ? ctx.begun.right : 0;
 
   const optionHtml = (o: Option, i: number): string => {
     if ('text' in o) return `<button type="button" class="big" data-i="${i}">${level === 'small' && /^\d+$/.test(o.text[l]) ? `<span class="answer-dots" aria-hidden="true">${dots(Number(o.text[l]))}</span>` : ''}${softName(o.text[l])}</button>`;
@@ -209,6 +213,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         right++;
         // Saved at once, not after the pause: the child may leave, or close the app, before the win screen.
         if (right >= WINS_NEEDED) ctx.onWin(ctx.target);
+        else ctx.onStar(level, right);
         btn.classList.add('right');
         btn.insertAdjacentHTML('afterbegin', icon('check'));
         buzz(15);
