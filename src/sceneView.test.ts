@@ -53,7 +53,7 @@ test('keepInView: an upright phone shows only the middle of the scene, and an an
   assert.deepEqual(keepInView(wide, 1, 1), { x: 1, y: 1 - 100 / 600 });
 });
 
-test('a prize for a full scene waits for a free place, a scene that is left lets go of the keyboard, and eaten food calls nobody back', (ctx) => {
+test('a prize for a full scene waits for a free place, a scene that is left lets go of the keyboard, eaten food calls nobody back, and an animal that strolls still roars and eats', (ctx) => {
   const g = globalThis as unknown as Record<string, unknown>;
   const names = ['document', 'history', 'matchMedia', 'ResizeObserver', 'requestAnimationFrame'];
   const before = names.map((n) => Object.getOwnPropertyDescriptor(g, n));
@@ -63,7 +63,7 @@ test('a prize for a full scene waits for a free place, a scene that is left lets
   const items: ReturnType<typeof element>[] = [];
   const element = () => Object.assign(new EventTarget(), {
     style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {}, remove() {} }, isConnected: true, hidden: false, textContent: '',
-    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, querySelectorAll: () => [], setPointerCapture() {}, remove() {},
+    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, querySelectorAll: () => [], setPointerCapture() {}, remove() {}, animate() {},
   });
   let keys = 0;
   let left = (): void => {};
@@ -73,7 +73,7 @@ test('a prize for a full scene waits for a free place, a scene that is left lets
   set('matchMedia', () => ({ matches: true }));
   set('ResizeObserver', class { constructor(fn: () => void) { left = fn; } observe() {} disconnect() {} });
 
-  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element() };
+  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element(), '.scene': element() };
   const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
   const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, () => ({ id: 'triceratops', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
   renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() {} });
@@ -125,4 +125,38 @@ test('a prize for a full scene waits for a free place, a scene that is left lets
   assert.deepEqual(rex, put);
   parts['.stage']!.isConnected = false;
   left();
+
+  // On its own it strolls, which is only drawn. One tap roars, and food reaches it from where it is seen.
+  parts['.stage']!.isConnected = true;
+  set('matchMedia', () => ({ matches: false }));
+  let clock = 0;
+  const film = (until: () => boolean): void => { for (const end = clock + 20_000; frame && !until() && clock < end; clock += 16) { const f = frame; frame = undefined; f(clock + 1); } };
+  const home = { id: 'tyrannosaurus-rex', x: 0.5, y: 0.7, size: 0.2, flip: false };
+  const steak = Object.assign(element(), { dataset: { food: 'meat' } });
+  const own = { ...view, querySelectorAll: (s: string) => (s === '[data-food]' ? [steak] : []) };
+  const tale: string[] = [];
+  const saves: string[] = [];
+  const alive: Scene = { bg: 'jurassic', items: [home] };
+  renderScene(own as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: alive, visit: true, painted: new Set(), art: (id) => id, showMine() {}, save() { saves.push(JSON.stringify(alive)); }, print() {}, roar(id) { tale.push(id); }, munch() { tale.push('bite'); } });
+  const walker = items.at(-1)!;
+  const seen = (): number => parseFloat((walker.style as { translate: string }).translate);
+  assert.equal(seen(), 150);
+  film(() => Math.abs(seen() - 150) > 4);
+  assert.ok(Math.abs(seen() - 150) > 4, 'it strolls');
+  assert.deepEqual([saves, home.x, alive.items.length], [[], 0.5, 1], 'nothing saved, and nobody else comes');
+
+  const was = seen();
+  steak.dispatchEvent(new Event('click'));
+  film(() => home.x !== 0.5);
+  assert.ok(Math.abs(seen() - was) < 3, 'no jump back home');
+  film(() => tale.length === 4);
+  assert.deepEqual(tale, ['bite', 'bite', 'bite', 'tyrannosaurus-rex']);
+  film(() => saves.length === 2);
+
+  for (const type of ['pointerdown', 'pointerup']) walker.dispatchEvent(Object.assign(new Event(type), { clientX: 0, clientY: 0, pointerId: 1 }));
+  assert.equal(tale.length, 5, 'the first tap roars');
+  parts['.stage']!.isConnected = false;
+  left();
+  film(() => false);
+  assert.equal(frame, undefined, 'no loop left behind');
 });

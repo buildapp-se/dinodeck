@@ -230,7 +230,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         <div class="prize reveal">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
         <h2>${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}</h2>
         <div class="levels win-actions" hidden>
-          <a class="big primary" href="#/scen/${ctx.target.id}">${l === 'sv' ? 'Ställ ut' : 'Display it'}</a>
+          <a class="big primary" href="#/scen/${ctx.target.id}">${t(l, 'display')}</a>
           <button type="button" class="big again">${t(l, 'oneMore')}</button>
           <a class="big secondary" href="#/">${l === 'sv' ? 'Till kortleken' : 'To the cards'}</a>
         </div>

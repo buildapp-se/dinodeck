@@ -2,6 +2,7 @@ import type { Dino, Lang, Period } from './dinos.ts';
 import { dragScroll } from './dragScroll.ts';
 import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, type Scene, type SceneItem } from './state.ts';
 import { FOODS, MOUTHS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, type Food, type Look } from './feed.ts';
+import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
 import { wakeSound } from './sound.ts';
 import { dietName, periodName, t } from './text.ts';
@@ -11,6 +12,8 @@ export interface SceneContext {
   /** Only open cards can be placed: winning a card is what brings the animal here. */
   open: readonly Dino[];
   scene: Scene;
+  /** The child just came here: an empty scene gets guests. Not when another tab's save draws the page again. */
+  visit?: boolean;
   selectId?: string;
   /** `selectId` is the child's own painting, sent here by Done in the paint view. */
   selectMine?: boolean;
@@ -23,7 +26,7 @@ export interface SceneContext {
   save(): void;
   /** The scene as a colouring page: the animals it shows, no locked ones. */
   print(scene: Scene): void;
-  /** Two quick taps on a placed animal. */
+  /** One tap on a placed animal, a prize that lands, or a finished meal. */
   roar(id: string, el: HTMLElement): void;
   /** One bite of food. */
   munch(): void;
@@ -65,7 +68,7 @@ export const startSize = (d: Dino): number => clamp(0.12 + (d.lengthM / 35) * 0.
 export const shownItems = (items: readonly SceneItem[], open: readonly Dino[]): SceneItem[] =>
   items.filter((i) => open.some((d) => d.id === i.id));
 
-/** How an animal looks right now while it goes for food. Its place in the saved scene is where it is going, so a save halfway is never outside the picture. */
+/** How an animal looks right now when that is not as saved. On the way to food the saved place is where it is going, so a save halfway is never outside the picture; for one that strolls or looks around it is its home. */
 interface Pose { x: number; y: number; flip: boolean; tilt: number; lift: number }
 /** Food in the scene, never saved. x is its middle, y the line it lies on, as fractions of the scene. */
 interface Meal {
@@ -87,6 +90,17 @@ interface Meal {
   /** When a food nobody here eats goes away. */
   until?: number;
 }
+/** An animal on its own, between walks or (with `to`) on one. Only drawn, never saved. */
+interface Stroll {
+  rest: number;
+  to?: number;
+  speed: number;
+  /** Milliseconds into the walk. */
+  t: number;
+}
+/** Without a touch: the chosen animal is let go, and after a while all of them stand still. */
+const LET_GO_MS = 5000;
+const REST_MS = 60_000;
 const MAX_FOOD = 5;
 const BITES = 3;
 const BITE_MS = 450;
@@ -130,8 +144,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
   const full = (): boolean => scene.items.length >= MAX_SCENE_ITEMS;
   const placePrize = (): void => {
-    // Painted once more: the copy already standing here shows the new painting, a second one would only be in the way.
-    const here = ctx.selectMine && prize ? scene.items.find((i) => i.mine && i.id === prize!.id) : undefined;
+    // It already stands here (and shows a new painting too): a second copy would only be in the way.
+    const here = prize && scene.items.find((i) => !!i.mine === !!ctx.selectMine && i.id === prize!.id);
     if (here) {
       selected = fresh = here;
       prize = undefined;
@@ -150,6 +164,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     // Forget the id once it is placed, or Back, reload or a relaunch on this address adds another copy.
     if (ctx.selectId) history.replaceState(null, '', '#/scen');
   };
+  const deserted = !shownItems(scene.items, ctx.open).length;
+  const coming = prize?.id;
   placePrize();
 
   view.innerHTML = `
@@ -184,6 +200,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const eatNote = view.querySelector<HTMLElement>('.eat-note')!;
   const els = new Map<SceneItem, HTMLImageElement>();
   const poses = new Map<SceneItem, Pose>();
+  const strolls = new Map<SceneItem, Stroll>();
   let meals: Meal[] = [];
   let held: SceneItem | undefined;
   const tools = view.querySelector<HTMLElement>('.tools')!;
@@ -313,6 +330,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   /** The child takes over: the animal stays where it is now, and what is left of its food waits for the next one. */
   const stop = (item: SceneItem): void => {
     landing.delete(item);
+    strolls.delete(item);
     const p = poses.get(item);
     if (p) Object.assign(item, keepInView(frame(), p.x, p.y), { flip: p.flip });
     poses.delete(item);
@@ -322,12 +340,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
   };
 
-  const send = (m: Meal, item: SceneItem, f: StageFrame, from: { x: number; flip: boolean }): void => {
+  const send = (m: Meal, item: SceneItem, f: StageFrame, walksIn?: { x: number; flip: boolean }): void => {
+    const from = walksIn ?? poses.get(item) ?? item; // one that strolls starts from where it is seen
+    strolls.delete(item);
     m.eater = item;
     m.t = 0;
     m.until = undefined;
     m.el.classList.remove('going');
-    if (from === item) m.prefer = from.x < m.x;
+    if (!walksIn) m.prefer = from.x < m.x;
     const to = goal(m, item, f);
     const p: Pose = { x: from.x, y: item.y, flip: from.flip, tilt: 0, lift: 0 };
     // A step or two back is taken looking at the food, a real walk looking ahead.
@@ -341,9 +361,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   /** Finds the food an eater: one that is here, or else one of the child's own animals from outside the picture. */
   const seat = (m: Meal, f: StageFrame, now: number): void => {
     const here = shownItems(scene.items, ctx.open).filter((i) => els.get(i)?.isConnected);
-    const busy = new Set([...poses.keys(), ...(held ? [held] : [])]);
-    const eater = pickEater(here, busy, m.food, m, ctx.open);
-    if (eater) return send(m, eater, f, eater);
+    const busy = new Set([...meals.map((x) => x.eater), held].filter((i) => i !== undefined));
+    const eater = pickEater(here, busy, m.food, m, ctx.open, (i) => poses.get(i) ?? i);
+    if (eater) return send(m, eater, f);
     if (here.some((i) => eats(dinoOf(i), m.food))) return; // busy: the food waits for one of them
     // An animal whose picture never came has no button in the tray either.
     const d = full() ? undefined : pickNewcomer(ctx.open.filter((x) => view.querySelector(`[data-add="${x.id}"]`)), m.food, scene.bg, Math.random);
@@ -375,6 +395,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     status();
   };
 
+  /** Rocks on its feet, or glides. */
+  const gait = (item: SceneItem, t: number, much = 1): Pick<Pose, 'tilt' | 'lift'> =>
+    dinoOf(item).group !== 'dinosaur' ? { tilt: 0, lift: 3 * much * Math.sin(t / 260) } : { tilt: 3 * much * Math.sin(t / 75), lift: Math.abs(2 * much * Math.cos(t / 75)) };
+
   /** One picture of one meal. */
   const serve = (m: Meal, f: StageFrame, dt: number, now: number): void => {
     if (m.eater && !(els.get(m.eater)?.isConnected && scene.items.includes(m.eater))) stop(m.eater);
@@ -391,12 +415,11 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const p = poses.get(item)!;
     const to = goal(m, item, f); // every time: the picture may load, or the screen turn, on the way
     const still = calm();
-    const glides = dinoOf(item).group !== 'dinosaur';
     Object.assign(item, { x: to.x, y: to.y, flip: to.flip });
     m.t += dt;
     if (!m.eating) {
       Object.assign(p, stepTo(p, to, m.speed, dt), { flip: m.ahead });
-      if (!still) Object.assign(p, glides ? { lift: 3 * Math.sin(m.t / 260) } : { tilt: 3 * Math.sin(m.t / 75), lift: Math.abs(2 * Math.cos(m.t / 75)) });
+      if (!still) Object.assign(p, gait(item, m.t));
       if (p.x === to.x && p.y === to.y) {
         m.eating = true;
         m.bites0 = m.bites;
@@ -428,17 +451,72 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     place(el, item, f);
   };
 
+  const poseOf = (item: SceneItem): Pose => {
+    const p = poses.get(item) ?? { x: item.x, y: item.y, flip: item.flip, tilt: 0, lift: 0 };
+    poses.set(item, p);
+    return p;
+  };
+
+  /** One picture of the animals that have nothing else to do: a few steps, a stop, a few steps more. True while one of them walks. */
+  const wander = (f: StageFrame, dt: number): boolean => {
+    const eating = new Set(meals.map((m) => m.eater));
+    const free = [...els].filter(([i, el]) => el.isConnected && i !== held && i !== selected && !eating.has(i) && !landing.has(i));
+    let walking = free.filter(([i]) => strolls.get(i)?.to !== undefined).length;
+    for (const [item, el] of free) {
+      const s = strolls.get(item) ?? { rest: 400 + Math.random() * 3000, speed: 0, t: 0 };
+      strolls.set(item, s);
+      const p = poses.get(item);
+      if (s.to === undefined) {
+        if ((s.rest -= dt) > 0 || idle > REST_MS || walking >= Math.ceil(els.size / 2)) continue;
+        walking++;
+        Object.assign(s, { to: strollTo(f, item, p?.x ?? item.x, Math.random), speed: 0.00004 + Math.random() * 0.00004, t: 0 });
+      }
+      const to = { x: s.to!, y: item.y };
+      const now = p ?? poseOf(item);
+      s.t += dt;
+      now.flip = to.x === now.x ? now.flip : to.x > now.x;
+      Object.assign(now, stepTo({ x: now.x, y: item.y }, to, s.speed, dt));
+      Object.assign(now, gait(item, s.t * 0.6, Math.min(1, Math.abs(to.x - now.x) / 0.01))); // comes to rest, no jerk
+      if (now.x === to.x) Object.assign(s, { to: undefined, rest: 1500 + Math.random() * 4000 });
+      place(el, item, f);
+    }
+    return walking > 0;
+  };
+
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
   let last = 0;
   let running = false;
-  /** Runs only while there is food in the scene. */
+  // Milliseconds since the last touch or key, and whether it was a key.
+  let idle = 0;
+  let keyed = false;
+  /** Runs while there is food in the scene, or until the animals have come to rest after the last touch. */
   const tick = (now: number): void => {
-    if (!stage.isConnected || !meals.length) { last = 0; running = false; return; }
     const dt = last ? Math.min(50, now - last) : 0;
     last = now;
+    idle = held ? 0 : idle + dt;
     const f = frame();
-    for (const m of [...meals]) serve(m, f, dt, now);
+    if (stage.isConnected) for (const m of [...meals]) serve(m, f, dt, now);
+    const roam = stage.isConnected && !calm() && (wander(f, dt) || idle < REST_MS);
+    if (!stage.isConnected || (!meals.length && !roam)) { last = 0; running = false; return; }
+    // Let go of, so it can stroll as well. The keyboard keeps its animal: the arrows and the tools work on the chosen one.
+    if (roam && selected && !keyed && idle > LET_GO_MS) {
+      const el = els.get(selected);
+      const item = selected;
+      selected = null;
+      if (el) place(el, item, f);
+      status();
+    }
     requestAnimationFrame(tick);
+  };
+  const wake = (): void => {
+    if (running || (!meals.length && calm())) return;
+    running = true;
+    requestAnimationFrame(tick);
+  };
+  const touched = (key: boolean): void => {
+    idle = 0;
+    keyed = key;
+    wake();
   };
 
   let given = 0;
@@ -447,7 +525,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (meals.length >= MAX_FOOD) return;
     wakeSound();
     const f = frame();
-    const shown = 1 + (2 * f.left) / f.worldWidth;
+    const shown = shownWidth(f);
     const spots = [-0.08, 0.12, -0.2, 0.26, 0.02].map((x) => onGround(0.5 + x * shown, floor(f) - 56 / f.worldHeight));
     const next = [...spots.slice(given % 5), ...spots.slice(0, given % 5)];
     const spot = at ? onGround(at.x, at.y) : next.find((s) => meals.every((m) => Math.abs(m.x - s.x) > 0.05 * shown)) ?? next[0]!;
@@ -467,7 +545,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
     meals.push(m);
     status();
-    if (!running) { running = true; requestAnimationFrame(tick); }
+    wake();
   };
 
   /** A new animal falls in from above and lands with a bounce. The last keyframe is place()'s own transform. */
@@ -484,10 +562,35 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     ], 600);
   };
 
-  /** The prize arrives. The child's own painting roars as it lands. */
+  /** The prize arrives, and roars as it lands. */
   const arrive = (item: SceneItem): void => {
     dropIn(item);
-    if (item.mine) setTimeout(() => { const el = stage.isConnected && els.get(item); if (el) ctx.roar(item.id, el); }, 600);
+    setTimeout(() => { const el = stage.isConnected && els.get(item); if (el) ctx.roar(item.id, el); }, 600);
+  };
+
+  let gazes: ReturnType<typeof setTimeout>[] = [];
+  /** The child says hello: the animal roars, and the others turn to it with a small hop. */
+  const hail = (item: SceneItem): void => {
+    const roarer = els.get(item);
+    if (!roarer) return; // taken away under the finger
+    ctx.roar(item.id, roarer);
+    gazes.forEach(clearTimeout);
+    gazes = [];
+    if (calm()) return;
+    const others = [...els.keys()].filter((i) => i !== item && !landing.has(i)).map((i) => ({ i, x: poses.get(i)?.x ?? i.x, y: i.y }));
+    gazes = onlookers(others, item).map(({ who: { i }, delay }) => setTimeout(() => {
+      const el = els.get(i);
+      if (!stage.isConnected || !el?.isConnected || !els.has(item) || i === held || meals.some((m) => m.eater === i)) return;
+      const p = poseOf(i);
+      if (item.x !== p.x) p.flip = item.x > p.x;
+      // One still on its way in from outside the picture only hops: it must not stop out there.
+      if (Math.abs(p.x - i.x) <= ROAM + 1e-9) {
+        Object.assign(p, { tilt: 0, lift: 0 });
+        strolls.set(i, { rest: 1500 + Math.random() * 2500, speed: 0, t: 0 });
+      }
+      place(el, i);
+      el.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-9%)', easing: 'ease-in' }, { transform: 'none' }], { duration: 320, composite: 'add' });
+    }, delay));
   };
 
   const drag = (el: HTMLElement, item: SceneItem): void => {
@@ -499,14 +602,15 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     // Two fingers on the same animal: the last one steers, or it jumps between them.
     let finger = -1;
     let moved = false;
-    let lastTap = 0;
-    // Without a pointer: Enter picks the animal, Enter again makes it roar (two quick taps).
+    // Without a pointer: Enter picks the animal and makes it roar, as a tap does.
     el.addEventListener('keydown', (e) => {
       if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
       e.preventDefault();
-      if (selected === item) return ctx.roar(item.id, el);
+      if (!meals.some((m) => m.eater === item)) stop(item); // it stays where it is seen, and one that eats goes on eating
       selected = item;
+      ctx.save();
       draw();
+      hail(item);
     });
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -530,7 +634,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     });
     el.addEventListener('pointermove', (e) => {
       if (!down || e.pointerId !== finger) return;
-      // A hand that shakes a little is still tapping: without this, two quick taps rarely roar.
+      // A hand that shakes a little is still tapping: without this, a tap rarely roars.
       if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) <= 5) return;
       moved = true;
       const r = stage.getBoundingClientRect();
@@ -544,14 +648,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       if (held === item) held = undefined;
       ctx.save();
     };
-    // Counted by hand: the browser's own dblclick does not fire reliably for a finger on an element that is also dragged.
-    el.addEventListener('pointerup', (e) => {
-      if (!down || moved || e.pointerId !== finger) return;
-      if (e.timeStamp - lastTap < 400) {
-        lastTap = 0;
-        ctx.roar(item.id, el);
-      } else lastTap = e.timeStamp;
-    });
+    el.addEventListener('pointerup', (e) => { if (down && !moved && e.pointerId === finger) hail(item); });
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   };
@@ -652,6 +749,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // Delete (Backspace on a Mac keyboard) does what the take-away button does; the arrows move it, as a drag would.
   const onKey = (e: KeyboardEvent): void => {
     if (!stage.isConnected) return document.removeEventListener('keydown', onKey);
+    touched(true);
     if (!selected) return;
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
@@ -667,6 +765,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
   };
   document.addEventListener('keydown', onKey);
+  view.querySelector('.scene')!.addEventListener('pointerdown', () => touched(false), true); // on the way down: the animals keep it to themselves
 
   const back = fresh as SceneItem | null;
   if (back) {
@@ -675,7 +774,28 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (seen.x !== back.x || seen.y !== back.y) { Object.assign(back, { x: 0.5, y: 0.7 }); landing.add(back); }
     ctx.save();
   }
+  // Nobody home: two of the child's own animals come in from the sides, and stay.
+  if (deserted && ctx.visit) {
+    const f = frame();
+    const shown = shownWidth(f);
+    // With the one that lands they stand in one line at the front, the smallest nearest: none hides another or hangs on its belly.
+    if (fresh && dinoOf(fresh).group === 'dinosaur') (fresh as SceneItem).y = 1;
+    pickGuests(ctx.open, scene.bg, coming, Math.random).forEach((d, i) => {
+      if (full()) return;
+      const side = i ? 1 : -1;
+      const y = coming ? 1 : 0.7;
+      const item: SceneItem = { id: d.id, x: 0.5 + side * 0.27 * shown, y, size: clamp(startSize(d), MIN_SIZE, Math.max(MIN_SIZE, 0.42 * shown)), flip: side < 0, ...(ctx.painted.has(d.id) && { mine: true as const }) };
+      scene.items.push(item);
+      landing.add(item);
+      if (calm()) return;
+      poses.set(item, { x: 0.5 + side * (shown + item.size) / 2, y: item.y, flip: side < 0, tilt: 0, lift: 0 });
+      strolls.set(item, { rest: 0, to: item.x, speed: 0.0002, t: 0 });
+    });
+    scene.items.sort((a, b) => b.size - a.size);
+    ctx.save();
+  }
   draw();
+  wake();
   if (fresh) arrive(fresh);
   // Redraw rather than re-place by index: a picture that failed to load is removed, which would shift the indexes.
   // The first notification only repeats the size draw() already drew with, and would replace a dropping animal mid-bounce.
@@ -684,6 +804,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     // Fires once more when the scene leaves the page: the place to let go of everything.
     if (!stage.isConnected) {
       document.removeEventListener('keydown', onKey);
+      gazes.forEach(clearTimeout);
       return watch.disconnect();
     }
     const r = stage.getBoundingClientRect();

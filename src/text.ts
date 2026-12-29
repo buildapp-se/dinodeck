@@ -72,6 +72,7 @@ export const UI = {
   cancel: { sv: 'Avbryt', en: 'Cancel' },
   open: { sv: 'Öppna', en: 'Open' },
   scene: { sv: 'Scen', en: 'Scene' },
+  display: { sv: 'Ställ ut', en: 'Display it' },
   bigger: { sv: 'Större och närmare', en: 'Bigger and closer' },
   smaller: { sv: 'Mindre och längre bort', en: 'Smaller and further away' },
   turn: { sv: 'Vänd åt andra hållet', en: 'Turn around' },

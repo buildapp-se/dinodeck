@@ -551,12 +551,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scale-note { margin-top: 6px; color: var(--muted); font-weight: 600; }
 
 /* Sound */
-.snd, .paint-link { position: absolute; top: 16px; left: 16px; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--forest); color: var(--card); cursor: pointer; }
-.paint-link { left: 72px; }
+.snd, .paint-link, .scene-link { position: absolute; top: 16px; left: 16px; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--forest); color: var(--card); cursor: pointer; }
+.paint-link, .muted .scene-link { left: 72px; }
+.scene-link { left: 128px; }
 .muted .paint-link { left: 16px; }
-/* A low card: the picture starts under the two buttons, or they cover the head of a long-necked animal. */
+/* A low card: the picture starts under the buttons, or they cover the head of a long-necked animal. */
 @media (max-height: 760px) { .card:not(.locked) .front .art { margin-top: 40px; } }
-:is(.snd, .paint-link) svg { width: 26px; height: 26px; }
+:is(.snd, .paint-link, .scene-link) svg { width: 26px; height: 26px; }
 .listen { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; background: var(--forest); color: var(--card); }
 .say-btn svg, .listen svg { width: 22px; height: 22px; }
 .guess, .colour-note { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }

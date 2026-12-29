@@ -4,7 +4,7 @@ import { onPicture } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre } from './scale.ts';
 import { dinoSheet, printSheet, sceneSheet } from './print.ts';
-import { chime, peep, play } from './sound.ts';
+import { chime, peep, play, wakeSound } from './sound.ts';
 import { DINOS } from './catalog.ts';
 import READ_SV from './read-sv.json';
 import { BABIES, eggChoices } from './babies.ts';
@@ -71,6 +71,9 @@ function artHtml(d: Dino, withBaby = false): string {
   // A picture icon, not a padlock: the card may well be open.
   return `<div class="art"><span class="art-missing" aria-hidden="true">${icon('scene')}</span><img src="${artSrc(d.id, state.cute)}" alt="" decoding="async">${baby}</div>`;
 }
+
+/** The way from a card to the scene: the child's own painting of the animal goes there when there is one. */
+const sceneLink = (d: Dino): string => `#/scen/${d.id}${paintings.of(d.id).length ? '/min' : ''}`;
 
 /** Animal as a dark shape beside a child, same scale. Sized by fitScale once it is in the page. */
 function scaleHtml(d: Dino): string {
@@ -189,6 +192,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       <p class="tag">${when(l, d)}</p>
       <button type="button" class="snd" aria-label="${t(l, 'listen')}">${icon('sound')}</button>
       <a class="paint-link" href="#/mala/${d.id}" aria-label="${t(l, 'paint')}">${icon('brush')}</a>
+      <a class="scene-link" href="${sceneLink(d)}" aria-label="${t(l, 'display')}">${icon('scene')}</a>
       <span class="cue cue-save" aria-hidden="true">♥</span>
       <span class="cue cue-skip" aria-hidden="true">→</span>
     </div>
@@ -206,9 +210,9 @@ function showFace(card: HTMLElement, back: boolean): void {
   card.querySelector<HTMLElement>('.back')!.inert = !back;
 }
 
-/** The film roar, and a small jump so the tap is seen as well as heard. */
+/** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. */
 function roar(id: string, picture: HTMLElement): void {
-  play(roarSrc(id, state.cute));
+  if (!state.muted) play(roarSrc(id, state.cute));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   picture.animate([{ transform: 'none' }, { transform: 'scale(1.07) rotate(-2deg)' }, { transform: 'none' }], { duration: 350, composite: 'add' }); // added to the place and turn an animal in the scene already has
 }
@@ -531,6 +535,7 @@ function renderDetail(d: Dino): void {
       <p class="lead">${readable(l, d, 'short', d.short[l])}</p>
       <div class="detail-do">
         <a class="chip paint-btn" href="#/mala/${d.id}">${icon('brush')} ${t(l, 'paint')}</a>
+        <a class="chip paint-btn" href="${sceneLink(d)}">${icon('scene')} ${t(l, 'display')}</a>
         <button type="button" id="print-dino" class="chip print-btn">${icon('print')} ${t(l, 'printColour')}</button>
       </div>
       ${scaleHtml(d)}
@@ -613,7 +618,8 @@ function applySettings(): void {
 // The address drawn last.
 let drawn = '';
 
-function render(): void {
+/** `visit`: false when another tab's save draws the page again. */
+function render(visit = true): void {
   applySettings();
   parentBtn.setAttribute('aria-label', `${t(lang(), 'parent')}: ${t(lang(), 'holdHint')}`);
   const hash = location.hash;
@@ -689,7 +695,7 @@ function render(): void {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
     const [, , selectId, mine] = hash.split('/');
     const open = DINOS.filter(isOpen);
-    renderScene(view, { lang: lang(), open, scene, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar: (id, el) => { if (!state.muted) roar(id, el); }, munch: () => { if (!state.muted) chime('munch'); } });
+    renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, munch: () => { if (!state.muted) chime('munch'); } });
   } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
@@ -748,7 +754,7 @@ document.addEventListener('click', (e) => {
 // Back or a link while the egg or the adult question is open: the dialog belongs to the page being left (the egg stays unopened until its third tap).
 window.addEventListener('hashchange', () => {
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
-  return document.startViewTransition ? void document.startViewTransition(render).ready.catch(() => {}) : render();
+  return document.startViewTransition ? void document.startViewTransition(() => render()).ready.catch(() => {}) : render();
 });
 // An installed app is mostly resumed, not reloaded: the next morning's egg must show up without a reload.
 document.addEventListener('visibilitychange', () => {
@@ -761,14 +767,16 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 for (const touch of ['pointerdown', 'keydown']) document.addEventListener(touch, () => { if (view.querySelector('.sleep') && !asleep()) render(); });
 // The app open twice (a browser tab and the installed app): take the other copy's saves instead of overwriting them.
 window.addEventListener('storage', (e) => {
-  if (e.key === PAINT_KEY && location.hash.startsWith('#/scen')) return render();
+  if (e.key === PAINT_KEY && location.hash.startsWith('#/scen')) return render(false);
   if (e.key !== KEY) return;
   Object.assign(state, loadState(ids, state.lang));
   applySettings();
   // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars. Nor a painting under the finger.
   if (view.querySelector('.challenge, .paint')) renderNav();
-  else render();
+  else render(false);
 });
+// On the way to the scene the roar comes when the animal lands, and phones only start sound in a tap.
+document.addEventListener('click', (e) => { if (!state.muted && (e.target as Element).closest('a[href^="#/scen/"]')) wakeSound(); });
 // Links out of the app go through an adult question (app stores' rule for children's apps).
 document.addEventListener('click', (e) => {
   const link = (e.target as Element).closest<HTMLElement>('[data-gate]');
