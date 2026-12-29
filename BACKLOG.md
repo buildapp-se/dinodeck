@@ -36,6 +36,9 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (rättat 2026-12-29, agent, gren `forska9-prov/2026-12-29`, granskning av Spring) Test i `src/runView.test.ts` rött före, `use.mjs` i `%TEMP%\aifabriken-lanes\forska9-prov-dinodeck\` rött före och grönt efter i Chromium och WebKit, 393 och 1 280 px:
+  - **Slutskärmen försvann direkt** för den som fortsatte trycka: "Igen" kom under fingret (eller fick markeringen på tangentbordet) och startade om efter ungefär 0,1 s, så barnet såg aldrig att djuret blev mätt. Nu gäller knapparna först en sekund efter att de kommit (`END_MS` i `src/runView.ts`).
+  - **Ett långt musklick gav två hopp**, ett när knappen trycktes ned och ett när den släpptes, och med minskad rörelse två matbitar. Nu ett per tryck. Finger gav redan ett.
 - ✅ (byggt 2026-12-29, agent, gren `forska9/2026-12-29`) **Spring:** barnet styr sitt eget djur genom landskapet, hoppar efter mat och plaskar i lera (CONTEXT raden Spring, detaljer i HANDOFF). Bevis: `src/run.test.ts` (8 tester, 1 000 slumpade banor för både löpare och flygare) och `flow.mjs`, `film.mjs`, `smoke.mjs` i `%TEMP%\aifabriken-lanes\forska9-dinodeck\` mot det byggda, i Chromium och WebKit: kort till slutskärm på 320, 393, 844×390 och 1 280 px, utan ett tryck klart på 67 s, rätt mat, målat och sött djur även efter omladdning, inget sparat, vriden skärm, två flikar, sovdags, 20 besök utan kvarlämnad slinga, minskad rörelse, tangentbord, nedhållen tangent, saknad bild, ljud av, axe 0 fel.
   - **Ändrat på vägen:** kortets knappar ligger i en rad som bryts om den inte får plats. På låga datorfönster (600 till 719 px höga) är kortet kvadratiskt, annars räckte bredden inte till fyra knappar.
 - [ ] `[needs-triage]` Scenens bakgrund svarar på tryck: vattnet plaskar, himlen ger regn, berget mullrar.

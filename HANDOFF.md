@@ -9,6 +9,13 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: granskning av Spring (agent, worktree `_wt/dinodeck-1229kr`, gren `forska9-prov/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. Hela diffen `e9ad631` till `26f9946` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Två fel rättade, bevis överst i BACKLOG P3.
+- **Verifierat:** `npm test` 150/150, `npm run build`, byggarens `flow.mjs` och egna `use.mjs` (Chromium och WebKit: hamrande, sparat läge från före ändringen och trasigt, omladdning mitt i, bakåt), `touch.mjs` (pekhändelser i Chromium: långt tryck, två fingrar, svep), alla 62 djur med knappen till första tuggan i båda bildstilarna, tolv skärmstorlekar från 320×480 till 2 560×700, kortets knappar med ägg och NY-märke på sju storlekar. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur det låter.
+- **Fälla för skript:** vänta minst en sekund på slutskärmen före klick på "Igen" eller "Ställ ut".
+- **Kvar som det var:** på 320×480 (engelska) ligger tipset "Tap to jump!" över djurets huvud tills första trycket.
+
 ## 2026-12-29: Spring (agent, worktree `_wt/dinodeck-1229k`, gren `forska9/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. **Byggt:** se CONTEXT raden Spring. Ren logik i `src/run.ts` (banan, hoppet, vad djuret möter), vyn i `src/runView.ts`, rutten och knapparna i `src/main.ts`.

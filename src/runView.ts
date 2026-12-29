@@ -42,6 +42,8 @@ const TILES = 6;
 const START_MS = 700;
 const STOP_MS = 700;
 const LAND_MS = 200;
+/** The end screen comes under the finger of a child who is still tapping: taps this soon after it are not for its buttons. */
+const END_MS = 1000;
 const ease = (x: number): number => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 
 export function renderRun(view: HTMLElement, ctx: RunContext): void {
@@ -91,6 +93,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   let bite = 0;
   let puff = 0;
   let last = 0;
+  let ended = 0;
 
   const fit = (): void => {
     f = runFrame(stage.clientWidth, stage.clientHeight, lookOf(img, d.id));
@@ -170,6 +173,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     });
     after(still ? 100 : STOP_MS + 400, () => ctx.roar(d.id, art));
     after(still ? 800 : STOP_MS + 800, () => {
+      ended = performance.now();
       end.classList.add('on');
       end.querySelector('p')!.innerHTML = `${nameHtml(d.name)} ${t(l, 'isFull')}`;
       end.querySelector('div')!.hidden = false;
@@ -223,6 +227,8 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     else if (jump(run) && !flies) spray('dust', f.left + f.width * 0.4, 3);
   };
   tap.addEventListener('pointerdown', (e) => { if (!e.button) press(); });
+  // The click that ends a long press is not another press.
+  tap.addEventListener('pointerup', () => { pressed = performance.now(); });
   // No touch gestures: a quick second tap must not zoom the page, and Chromium must not take one for the end of a fling.
   tap.addEventListener('touchstart', (e) => e.preventDefault());
   // A screen reader's double tap comes as a click alone.
@@ -237,6 +243,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     if (!e.repeat) press();
   };
   document.addEventListener('keydown', onKey);
+  end.addEventListener('click', (e) => { if (performance.now() - ended < END_MS) { e.preventDefault(); e.stopPropagation(); } }, true);
   end.querySelector('.again')!.addEventListener('click', () => renderRun(view, ctx));
 
   img.addEventListener('load', () => {
