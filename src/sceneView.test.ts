@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { itemStyle, keepInView, renderScene, shownItems, startSize } from './sceneView.ts';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
-import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, type Scene } from './state.ts';
+import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, parseState, type Scene } from './state.ts';
 
 test('scene items are placed with translate, not left/top (left/top would run layout on every drag move)', () => {
   const f = { worldWidth: 300, worldHeight: 200, left: 10, top: 20 };
@@ -159,4 +159,46 @@ test('a prize for a full scene waits for a free place, a scene that is left lets
   left();
   film(() => false);
   assert.equal(frame, undefined, 'no loop left behind');
+
+  // One hand holds an animal while another taps the next one: the first still follows its finger.
+  parts['.stage']!.isConnected = true;
+  const show = (scene: Scene, selectId?: string): void => renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, visit: true, selectId, painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() {} });
+  const leave = (): void => { parts['.stage']!.isConnected = false; left(); film(() => false); parts['.stage']!.isConnected = true; };
+  const at = (e: (typeof items)[number]): number => parseFloat((e.style as { translate: string }).translate);
+  show({ bg: 'jurassic', items: [{ ...home, x: 0.5 }, { ...home, id: 'triceratops', x: 0.2 }] });
+  const [holds, taps] = items.slice(-2) as [(typeof items)[number], (typeof items)[number]];
+  const press = (e: typeof holds, type: string, clientX: number, pointerId: number) => e.dispatchEvent(Object.assign(new Event(type), { clientX, clientY: 0, pointerId }));
+  press(holds, 'pointerdown', 0, 1);
+  press(taps, 'pointerdown', 0, 2);
+  press(taps, 'pointerup', 0, 2);
+  const soon = clock + 9000;
+  film(() => clock > soon);
+  const held = at(holds);
+  press(holds, 'pointermove', 30, 1);
+  assert.deepEqual([held, at(holds)], [150, 180]);
+  press(holds, 'pointerup', 30, 1);
+
+  // Motion switched off in the middle of a stroll: it stands straight, not halfway through a step.
+  film(() => / rotate\(-?[1-9]/.test((taps.style as { transform: string }).transform));
+  set('matchMedia', () => ({ matches: true }));
+  film(() => false);
+  assert.doesNotMatch((taps.style as { transform: string }).transform, /rotate/);
+  leave();
+
+  // The child leaves before the pictures came: the next visit still fits the new animals to the screen.
+  const early: Scene = { bg: 'jurassic', items: [] };
+  show(early, 'brachiosaurus');
+  assert.equal(early.items.length, 3);
+  leave();
+  const later = parseState(JSON.stringify({ scene: early }), DINOS.map((d) => d.id), 'sv').scene;
+  show(later);
+  for (const e of items.slice(-3)) e.dispatchEvent(Object.assign(new Event('load'), Object.assign(e, { naturalWidth: 100, naturalHeight: 100 }) && {}));
+  for (const i of later.items) assert.ok(i.y + (i.size * 300) / 200 / 2 <= 1 && !i.unfitted, JSON.stringify(i));
+  leave();
+
+  // One card after another: not all in one heap.
+  const heap: Scene = { bg: 'jurassic', items: [] };
+  for (const id of ['triceratops', 'velociraptor', 'ankylosaurus']) { show(heap, id); leave(); }
+  const sent = heap.items.filter((i) => ['velociraptor', 'ankylosaurus'].includes(i.id)).map((i) => i.x);
+  assert.equal(new Set([0.5, ...sent]).size, 3, String(sent));
 });

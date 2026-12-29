@@ -139,8 +139,6 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   let fresh: SceneItem | null = null;
   // The card just won. In a full scene it waits, address and all, until something is taken away.
   let prize = ctx.open.find((animal) => animal.id === ctx.selectId);
-  // New animals whose picture has not loaded yet: how tall they are, and so where their feet go, is known only then.
-  const landing = new Set<SceneItem>();
   // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
   const full = (): boolean => scene.items.length >= MAX_SCENE_ITEMS;
   const placePrize = (): void => {
@@ -154,9 +152,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
     if (prize && full()) return;
     if (prize) {
-      selected = { id: prize.id, x: 0.5, y: 0.7, size: startSize(prize), flip: false, ...(ctx.selectMine && { mine: true as const }) };
+      selected = { id: prize.id, x: deserted ? 0.5 : spread(), y: 0.7, size: startSize(prize), flip: false, unfitted: true, ...(ctx.selectMine && { mine: true as const }) };
       fresh = selected;
-      landing.add(selected);
       scene.items.push(selected);
       prize = undefined;
       ctx.save();
@@ -164,6 +161,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     // Forget the id once it is placed, or Back, reload or a relaunch on this address adds another copy.
     if (ctx.selectId) history.replaceState(null, '', '#/scen');
   };
+  /** New animals spread out from the middle instead of landing in one heap. */
+  const spread = (): number => 0.5 + [0, -0.1, 0.1, -0.2, 0.2][scene.items.length % 5]!;
   const deserted = !shownItems(scene.items, ctx.open).length;
   const coming = prize?.id;
   placePrize();
@@ -202,7 +201,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const poses = new Map<SceneItem, Pose>();
   const strolls = new Map<SceneItem, Stroll>();
   let meals: Meal[] = [];
-  let held: SceneItem | undefined;
+  /** Under a finger. More than one when two hands play. */
+  const held = new Set<SceneItem>();
   const tools = view.querySelector<HTMLElement>('.tools')!;
   const fullNote = view.querySelector<HTMLElement>('.scene-full')!;
   // A mouse has no finger to swipe the tray with, and its scrollbar is hidden: drag it or turn the wheel.
@@ -252,9 +252,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     place(el, item);
     drag(el, item);
     animals.append(el);
-    if (!landing.has(item)) return;
+    if (!item.unfitted) return;
     const land = (): void => {
-      if (!el.isConnected || !landing.delete(item)) return;
+      if (!el.isConnected || !item.unfitted) return;
+      delete item.unfitted;
       Object.assign(item, fitNew(frame(), item, el.naturalHeight / el.naturalWidth));
       place(el, item);
       ctx.save();
@@ -281,7 +282,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     stage.dataset.bg = scene.bg;
     animals.innerHTML = `<img class="bg" src="img/bg-${scene.bg}.webp" alt="">`;
     els.clear();
-    held = undefined; // the animal under the finger is a new element now
+    held.clear(); // the animal under the finger is a new element now
     for (const item of shownItems(scene.items, ctx.open)) {
       add(item);
       if (hadFocus && item === selected) els.get(item)!.focus({ preventScroll: true });
@@ -329,7 +330,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
 
   /** The child takes over: the animal stays where it is now, and what is left of its food waits for the next one. */
   const stop = (item: SceneItem): void => {
-    landing.delete(item);
+    delete item.unfitted;
     strolls.delete(item);
     const p = poses.get(item);
     if (p) Object.assign(item, keepInView(frame(), p.x, p.y), { flip: p.flip });
@@ -361,15 +362,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   /** Finds the food an eater: one that is here, or else one of the child's own animals from outside the picture. */
   const seat = (m: Meal, f: StageFrame, now: number): void => {
     const here = shownItems(scene.items, ctx.open).filter((i) => els.get(i)?.isConnected);
-    const busy = new Set([...meals.map((x) => x.eater), held].filter((i) => i !== undefined));
+    const busy = new Set([...meals.map((x) => x.eater), ...held].filter((i) => i !== undefined));
     const eater = pickEater(here, busy, m.food, m, ctx.open, (i) => poses.get(i) ?? i);
     if (eater) return send(m, eater, f);
     if (here.some((i) => eats(dinoOf(i), m.food))) return; // busy: the food waits for one of them
     // An animal whose picture never came has no button in the tray either.
     const d = full() ? undefined : pickNewcomer(ctx.open.filter((x) => view.querySelector(`[data-add="${x.id}"]`)), m.food, scene.bg, Math.random);
     if (d) {
-      const item: SceneItem = { id: d.id, x: m.x, y: 0.7, size: startSize(d), flip: false, ...(ctx.painted.has(d.id) && { mine: true as const }) };
-      landing.add(item);
+      const item: SceneItem = { id: d.id, x: m.x, y: 0.7, size: startSize(d), flip: false, unfitted: true, ...(ctx.painted.has(d.id) && { mine: true as const }) };
       scene.items.push(item);
       add(item);
       m.prefer = m.x > 0.5;
@@ -460,7 +460,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   /** One picture of the animals that have nothing else to do: a few steps, a stop, a few steps more. True while one of them walks. */
   const wander = (f: StageFrame, dt: number): boolean => {
     const eating = new Set(meals.map((m) => m.eater));
-    const free = [...els].filter(([i, el]) => el.isConnected && i !== held && i !== selected && !eating.has(i) && !landing.has(i));
+    const free = [...els].filter(([i, el]) => el.isConnected && !held.has(i) && i !== selected && !eating.has(i) && !i.unfitted);
     let walking = free.filter(([i]) => strolls.get(i)?.to !== undefined).length;
     for (const [item, el] of free) {
       const s = strolls.get(item) ?? { rest: 400 + Math.random() * 3000, speed: 0, t: 0 };
@@ -493,9 +493,16 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const tick = (now: number): void => {
     const dt = last ? Math.min(50, now - last) : 0;
     last = now;
-    idle = held ? 0 : idle + dt;
+    idle = held.size ? 0 : idle + dt;
     const f = frame();
     if (stage.isConnected) for (const m of [...meals]) serve(m, f, dt, now);
+    // Motion switched off while they walk: back home, not halfway through a step.
+    if (calm()) for (const i of strolls.keys()) {
+      strolls.delete(i);
+      poses.delete(i);
+      const el = els.get(i);
+      if (el) place(el, i, f);
+    }
     const roam = stage.isConnected && !calm() && (wander(f, dt) || idle < REST_MS);
     if (!stage.isConnected || (!meals.length && !roam)) { last = 0; running = false; return; }
     // Let go of, so it can stroll as well. The keyboard keeps its animal: the arrows and the tools work on the chosen one.
@@ -577,10 +584,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     gazes.forEach(clearTimeout);
     gazes = [];
     if (calm()) return;
-    const others = [...els.keys()].filter((i) => i !== item && !landing.has(i)).map((i) => ({ i, x: poses.get(i)?.x ?? i.x, y: i.y }));
+    const others = [...els.keys()].filter((i) => i !== item && !i.unfitted).map((i) => ({ i, x: poses.get(i)?.x ?? i.x, y: i.y }));
     gazes = onlookers(others, item).map(({ who: { i }, delay }) => setTimeout(() => {
       const el = els.get(i);
-      if (!stage.isConnected || !el?.isConnected || !els.has(item) || i === held || meals.some((m) => m.eater === i)) return;
+      if (!stage.isConnected || !el?.isConnected || !els.has(item) || held.has(i) || meals.some((m) => m.eater === i)) return;
       const p = poseOf(i);
       if (item.x !== p.x) p.flip = item.x > p.x;
       // One still on its way in from outside the picture only hops: it must not stop out there.
@@ -618,7 +625,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       down = true;
       stop(item);
       place(el, item);
-      held = item;
+      held.add(item);
       finger = e.pointerId;
       moved = false;
       startX = e.clientX;
@@ -645,7 +652,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const up = (e: PointerEvent): void => {
       if (!down || e.pointerId !== finger) return;
       down = false;
-      if (held === item) held = undefined;
+      held.delete(item);
       ctx.save();
     };
     el.addEventListener('pointerup', (e) => { if (down && !moved && e.pointerId === finger) hail(item); });
@@ -670,8 +677,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     b.addEventListener('click', () => {
       const d = ctx.open.find((x) => x.id === b.dataset.add);
       if (!d || full()) return;
-      selected = { id: d.id, x: 0.5 + [0, -0.1, 0.1, -0.2, 0.2][scene.items.length % 5]!, y: 0.7, size: startSize(d), flip: false, ...('mine' in b.dataset && { mine: true as const }) };
-      landing.add(selected);
+      selected = { id: d.id, x: spread(), y: 0.7, size: startSize(d), flip: false, unfitted: true, ...('mine' in b.dataset && { mine: true as const }) };
       scene.items.push(selected);
       ctx.save();
       draw();
@@ -771,7 +777,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   if (back) {
     // Placed while the phone was held the other way, it may stand outside what the screen shows now: start from the middle again.
     const seen = keepInView(frame(), back.x, back.y);
-    if (seen.x !== back.x || seen.y !== back.y) { Object.assign(back, { x: 0.5, y: 0.7 }); landing.add(back); }
+    if (seen.x !== back.x || seen.y !== back.y) { Object.assign(back, { x: 0.5, y: 0.7, unfitted: true }); }
     ctx.save();
   }
   // Nobody home: two of the child's own animals come in from the sides, and stay.
@@ -784,9 +790,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       if (full()) return;
       const side = i ? 1 : -1;
       const y = coming ? 1 : 0.7;
-      const item: SceneItem = { id: d.id, x: 0.5 + side * 0.27 * shown, y, size: clamp(startSize(d), MIN_SIZE, Math.max(MIN_SIZE, 0.42 * shown)), flip: side < 0, ...(ctx.painted.has(d.id) && { mine: true as const }) };
+      const item: SceneItem = { id: d.id, x: 0.5 + side * 0.27 * shown, y, size: clamp(startSize(d), MIN_SIZE, Math.max(MIN_SIZE, 0.42 * shown)), flip: side < 0, unfitted: true, ...(ctx.painted.has(d.id) && { mine: true as const }) };
       scene.items.push(item);
-      landing.add(item);
       if (calm()) return;
       poses.set(item, { x: 0.5 + side * (shown + item.size) / 2, y: item.y, flip: side < 0, tilt: 0, lift: 0 });
       strolls.set(item, { rest: 0, to: item.x, speed: 0.0002, t: 0 });

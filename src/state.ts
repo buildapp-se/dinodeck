@@ -10,6 +10,8 @@ export interface SceneItem {
   flip: boolean;
   /** The child's own painting of the animal (src/paint.ts), not the card's art. */
   mine?: true;
+  /** New here and its picture has not loaded yet: how tall it is, and so where its feet go, is known only then. Saved, or a child who leaves before that finds it below the edge. */
+  unfitted?: true;
 }
 
 export interface Scene {
@@ -38,6 +40,7 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
       size: clamp(i.size, MIN_SIZE, MAX_SIZE, 0.3),
       flip: i.flip === true,
       ...(i.mine === true && { mine: true as const }),
+      ...(i.unfitted === true && { unfitted: true as const }),
     }));
   return { bg, items };
 }
