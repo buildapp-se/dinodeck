@@ -9,6 +9,16 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: Spring (agent, worktree `_wt/dinodeck-1229k`, gren `forska9/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. **Byggt:** se CONTEXT raden Spring. Ren logik i `src/run.ts` (banan, hoppet, vad djuret möter), vyn i `src/runView.ts`, rutten och knapparna i `src/main.ts`.
+- **Så funkar det:** banan räknas i millisekunder av springande och höjden i andelar av ett hopp, aldrig i pixlar. Därför når alla djur samma mat, och en vriden skärm ändrar bara `runFrame`. Maten delas ut ur en påse (två låga, två höga, en pöl), så att även den som aldrig trycker blir klar.
+- **Munnen** läses med scenens `lookOf`. Lerfläckarna är en egen yta som maskas med djurets bild.
+- **Rörelsen:** bilderna står still, så gungningen, hoppet, skuggan, dammet och hoptryckningen vid landning gör hela springandet (`draw`).
+- **Minskad rörelse:** inget rullar, varje tryck ger nästa matbit.
+- **Verifierat:** `npm test` 149/149, `npm run build`, skripten i BACKLOG i Chromium och WebKit, skärmbilder granskade på 393 och 1 280 px i alla tre perioderna. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur det låter.
+- **Fälla för skript:** WebKit (Playwright) flyttar inte fokus till länkar med Tab, så provet "Enter on Back goes back" i `flow.mjs` faller där och bara där.
+
 ## 2026-12-29: Patriks tre svar (agent, worktree `_wt/dinodeck-1229q`, gren `svar/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. **Byggt:** det äldsta djuret går ut ur en full scen, och stjärnorna i en påbörjad utmaning sparas. Bevis i BACKLOG P3. **Omskriven fråga:** om spelet alls ska till Google Play (BACKLOG, Appbutiker). Reklambilden väntar på den.

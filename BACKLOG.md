@@ -36,6 +36,10 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (byggt 2026-12-29, agent, gren `forska9/2026-12-29`) **Spring:** barnet styr sitt eget djur genom landskapet, hoppar efter mat och plaskar i lera (CONTEXT raden Spring, detaljer i HANDOFF). Bevis: `src/run.test.ts` (8 tester, 1 000 slumpade banor för både löpare och flygare) och `flow.mjs`, `film.mjs`, `smoke.mjs` i `%TEMP%\aifabriken-lanes\forska9-dinodeck\` mot det byggda, i Chromium och WebKit: kort till slutskärm på 320, 393, 844×390 och 1 280 px, utan ett tryck klart på 67 s, rätt mat, målat och sött djur även efter omladdning, inget sparat, vriden skärm, två flikar, sovdags, 20 besök utan kvarlämnad slinga, minskad rörelse, tangentbord, nedhållen tangent, saknad bild, ljud av, axe 0 fel.
+  - **Ändrat på vägen:** kortets knappar ligger i en rad som bryts om den inte får plats. På låga datorfönster (600 till 719 px höga) är kortet kvadratiskt, annars räckte bredden inte till fyra knappar.
+- [ ] `[needs-triage]` Scenens bakgrund svarar på tryck: vattnet plaskar, himlen ger regn, berget mullrar.
+- [ ] `[needs-triage]` Spara scenen som en bild att visa för släkten. Mest för föräldrar, och utskriften av scenen finns redan.
 - ✅ (rättat 2026-12-29, agent, gren `forska6-prov/2026-12-29`, granskning av Scenen lever) Tester i `sceneView.test.ts` röda före, `use.mjs` i `%TEMP%\aifabriken-lanes\forska6-prov-dinodeck\` grönt efter i Chromium och WebKit, 393 och 1 280 px:
   - **Två händer:** hölls ett djur medan ett annat trycktes slutade det första följa fingret (`two`: 11 av 40 px i Chromium på 393 px). Nu håller scenen reda på alla djur som hålls (`held`).
   - **Djuren under kanten:** lämnade eller laddade barnet om sidan innan bilderna kommit stod djuren sedan med bara huvudet synligt, för gott (`slow`). Nu sparas att djuret inte är inpassat än (`unfitted` i `src/state.ts`).

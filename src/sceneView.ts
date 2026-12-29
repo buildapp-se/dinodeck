@@ -109,7 +109,7 @@ const LABEL = { meat: 'giveMeat', plants: 'givePlants', fish: 'giveFish' } as co
 
 const looks = new Map<string, Look>();
 /** The pictures are trimmed and face left, so the snout is the first thing from the left, but for the few in MOUTHS. */
-function lookOf(img: HTMLImageElement, id = ''): Look {
+export function lookOf(img: HTMLImageElement, id = ''): Look {
   if (!img.complete || !img.naturalWidth) return { ratio: 0.6, mouth: { x: 0, y: 0.35 } };
   const known = looks.get(img.src);
   if (known) return known;

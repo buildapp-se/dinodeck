@@ -538,6 +538,58 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .paint-done { min-height: 72px; }
 }
 
+/* Run: the animal's own landscape rolls by under it. Sizes come from runView.ts (runFrame) as --w, --h, --food, --puddle, --tile. */
+.run { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; width: min(100% - 24px, 1200px); margin: 0 auto; padding: 4px 0 10px; user-select: none; -webkit-user-select: none; }
+.run-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.run-top .chip { display: inline-flex; align-items: center; gap: 8px; }
+.run-top .chip svg { width: 20px; height: 20px; }
+/* Ten plates that fill up, in rows of five as in the counting questions. */
+.pips { display: grid; grid-template-columns: repeat(5, 24px); gap: 4px; }
+.pips span { display: grid; place-items: center; height: 24px; border-radius: 50%; background: var(--page-2); box-shadow: inset 0 0 0 1.5px rgb(46 42 32 / .22); }
+.pips img { width: 20px; height: 20px; object-fit: contain; visibility: hidden; }
+.pips .on { background: var(--card); box-shadow: inset 0 0 0 2px var(--ochre); }
+.pips .on img { visibility: visible; animation: star-in 360ms var(--ease-out); }
+@media (min-width: 560px) { .pips { grid-template-columns: repeat(10, 32px); gap: 6px; } .pips span { height: 32px; } .pips img { width: 26px; height: 26px; } }
+.run .run-stage { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; }
+.world, .things { position: absolute; inset: 0; }
+.land { position: absolute; top: 0; bottom: 0; left: 0; display: flex; will-change: transform; }
+/* Every other picture is mirrored, so the edges always meet. One px over the next hides the seam. */
+.land img { flex: none; width: calc(var(--tile) + 1px); height: 100%; margin-right: -1px; }
+.land img:nth-child(even) { transform: scaleX(-1); }
+.runner { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); will-change: transform; }
+.runner .rock { width: 100%; height: 100%; transform-origin: 50% 100%; }
+.runner .art { height: 100%; scale: -1 1; }
+.runner .art-missing { max-width: 100%; max-height: 100%; }
+.run-shadow { position: absolute; left: 0; top: 0; width: calc(var(--w) * .8); height: calc(var(--w) * .09); border-radius: 50%; background: radial-gradient(closest-side, rgb(46 26 12 / .5), transparent); }
+.mud-on { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+@supports not ((mask-image: none) or (-webkit-mask-image: none)) { .mud-on { display: none; } }
+.mud-on i { position: absolute; aspect-ratio: 1.25; border-radius: 58% 42% 50% 50% / 46% 60% 40% 54%; background: radial-gradient(circle at 35% 30%, #7d5534, #55351d 70%); opacity: 0; scale: .3; transition: scale 260ms var(--ease-out), opacity 120ms; }
+.mud-on i:nth-child(even) { rotate: 70deg; }
+.mud-on i.on { opacity: .94; scale: 1; }
+.mud-on.clean i { opacity: 0; scale: .5; transition: scale 400ms ease-in, opacity 400ms; }
+.bait { position: absolute; left: 0; top: 0; width: var(--food); height: var(--food); padding: calc(var(--food) * .13); object-fit: contain; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 3px var(--ochre), 0 4px 10px rgb(46 42 32 / .3); transform: translate(-50%, -50%); transition: scale 160ms ease-in, opacity 160ms; }
+.bait.eaten { scale: .2; opacity: 0; }
+.puddle { position: absolute; left: 0; top: 0; width: var(--puddle); height: calc(var(--puddle) * .17); border-radius: 46% 54% 38% 62% / 58% 44% 56% 42%; transform: translate(-50%, -35%); background: radial-gradient(ellipse 22% 16% at 30% 34%, rgb(255 240 215 / .75), transparent), radial-gradient(ellipse 12% 10% at 66% 28%, rgb(255 240 215 / .5), transparent), #6b4527; box-shadow: 0 0 0 2px #8a6040, 0 0 10px 4px rgb(80 46 22 / .45); transition: opacity 300ms; }
+.gone { opacity: 0; transition: opacity 300ms; }
+.dust, .drop { position: absolute; aspect-ratio: 1; border-radius: 50%; margin-top: -4px; animation: puff 550ms ease-out both; }
+.dust { background: radial-gradient(closest-side, rgb(255 240 212 / .85), rgb(240 212 168 / .55) 60%, transparent); }
+.drop { background: #55351d; animation: drop 620ms both; }
+@keyframes puff { from { transform: translate(-50%, -50%) scale(.35); opacity: .9; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.4); opacity: 0; } }
+@keyframes drop { from { transform: translate(-50%, 0); animation-timing-function: ease-out; } 50% { transform: translate(calc(-50% + var(--dx) * .6), var(--dy)); opacity: 1; animation-timing-function: ease-in; } to { transform: translate(calc(-50% + var(--dx)), 10px); opacity: 0; } }
+.run-tap { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: none; -webkit-touch-callout: none; }
+.run-tap:focus-visible { outline-offset: -4px; outline-color: var(--card); box-shadow: inset 0 0 0 8px var(--forest); }
+.run-hint { position: absolute; left: 50%; top: 14px; translate: -50% 0; width: max-content; max-width: calc(100% - 24px); padding: 8px 20px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); font-size: 1.2rem; font-weight: 700; text-align: center; pointer-events: none; }
+/* In the sky, above the head: a child still tapping the ground does not press them by mistake. */
+.run-end { position: absolute; left: 50%; top: 12px; translate: -50% 0; width: min(100% - 24px, 460px); padding: 12px; border-radius: var(--r-l); text-align: center; pointer-events: none; }
+.run-end.on { background: var(--card); box-shadow: var(--shadow-card); pointer-events: auto; animation: star-in 320ms var(--ease-out); }
+.run-end p { font-size: 1.35rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.run-end .name { display: inline-block; max-width: 100%; }
+.run-end div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.run-end div[hidden] { display: none; }
+.run-end .big { min-height: 72px; padding: 6px; font-size: 1.35rem; }
+.run-end .again { background: var(--ochre); color: var(--ink); }
+@media (max-height: 540px) { .run-end { padding: 8px; } .run-end p { font-size: 1.1rem; } .run-end div { margin-top: 6px; } .run-end .big { min-height: 52px; } }
+
 /* Size comparison: animal and child on the same ground line, the animal as a dark shape */
 .scale {
   display: flex;
@@ -553,13 +605,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scale-note { margin-top: 6px; color: var(--muted); font-weight: 600; }
 
 /* Sound */
-.snd, .paint-link, .scene-link { position: absolute; top: 16px; left: 16px; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--forest); color: var(--card); cursor: pointer; }
-.paint-link, .muted .scene-link { left: 72px; }
-.scene-link { left: 128px; }
-.muted .paint-link { left: 16px; }
+/* Wraps to a second row on a narrow card. The right is kept free for the daily egg and the NY badge. */
+.card-do { position: absolute; top: 16px; left: 16px; right: 72px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+@media (max-width: 340px) { .card-do { left: 12px; gap: 4px; } }
+.card-do > * { pointer-events: auto; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--forest); color: var(--card); cursor: pointer; }
 /* A low card: the picture starts under the buttons, or they cover the head of a long-necked animal. */
 @media (max-height: 760px) { .card:not(.locked) .front .art { margin-top: 40px; } }
-:is(.snd, .paint-link, .scene-link) svg { width: 26px; height: 26px; }
+.card-do svg { width: 26px; height: 26px; }
 .listen { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; background: var(--forest); color: var(--card); }
 .say-btn svg, .listen svg { width: 22px; height: 22px; }
 .guess, .colour-note { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
@@ -781,6 +833,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .deck { flex: none; width: min(560px, calc((100dvh - 300px) * .75)); aspect-ratio: 3 / 4; margin: auto auto 0; }
   .controls { margin-bottom: auto; }
 }
+/* A low computer window: at 3:4 the card would be too narrow for its four buttons and the name. */
+@media (min-width: 700px) and (min-height: 600px) and (max-height: 719px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } .card-do { gap: 4px; } }
 @media (min-width: 1100px) {
   .nav { justify-content: center; grid-template-columns: repeat(5, minmax(120px, max-content)); }
   .grid { width: 100%; max-width: 1100px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
