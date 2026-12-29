@@ -9,6 +9,14 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: granskning av Scenen lever (agent, worktree `_wt/dinodeck-1229ir`, gren `forska6-prov/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. Hela diffen `aa88dbe` till `db033cb` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Fyra fel rättade, bevis överst i BACKLOG P3.
+- **Nytt i sparat läge:** `unfitted` på ett djur i scenen, tills dess bild laddats en gång.
+- **Verifierat:** `npm test` 139/139, `npm run build`, i Chromium och WebKit byggarens `live.mjs` och egna `use.mjs` i `%TEMP%\aifabriken-lanes\forska6-prov-dinodeck\`: 130 slumpade tryck, matningar, vridningar och omladdningar, sparade scener från före ändringen och trasiga, bara tangentbord, kortets knappar på 320, 393, 844 och 1 280 px med ägg och NY-märke. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur vrålen låter.
+- **Fälla för skript:** körs alla prov i `use.mjs` samtidigt i WebKit stängdes sidan i `monkey` (även på bygget före rättningarna). Ensamt gick det igenom fyra av fyra gånger, liksom på bygget från före Scenen lever.
+- **Kvar som det var:** den som kommer till scenen med tangentbord och inte trycker på något mer tappar markeringen efter 5 s, som med finger.
+
 ## 2026-12-29: scenen lever (agent, worktree `_wt/dinodeck-1229i`, gren `forska6/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. **Byggt:** se CONTEXT raden Scen. Ren logik i `src/stroll.ts`, vyn i `src/sceneView.ts` (`wander`, `hail`, `tick`), knappen i `buildCard` och `renderDetail` (`sceneLink` i `src/main.ts`).

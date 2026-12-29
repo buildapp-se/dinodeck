@@ -36,6 +36,11 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (rättat 2026-12-29, agent, gren `forska6-prov/2026-12-29`, granskning av Scenen lever) Tester i `sceneView.test.ts` röda före, `use.mjs` i `%TEMP%\aifabriken-lanes\forska6-prov-dinodeck\` grönt efter i Chromium och WebKit, 393 och 1 280 px:
+  - **Två händer:** hölls ett djur medan ett annat trycktes slutade det första följa fingret (`two`: 11 av 40 px i Chromium på 393 px). Nu håller scenen reda på alla djur som hålls (`held`).
+  - **Djuren under kanten:** lämnade eller laddade barnet om sidan innan bilderna kommit stod djuren sedan med bara huvudet synligt, för gott (`slow`). Nu sparas att djuret inte är inpassat än (`unfitted` i `src/state.ts`).
+  - **En hög i mitten:** kort skickade efter varandra landade på samma punkt. Nu sprids de som djuren från listan (`spread`, `five`).
+  - **Minskad rörelse påslagen mitt i ett steg** lämnade djuren lutande (`motion`). Nu står de raka på sin plats.
 - ✅ (byggt 2026-12-29, agent, gren `forska6/2026-12-29`) **Scenen lever och nås från varje kort** (CONTEXT raden Scen, detaljer i HANDOFF). Bevis: `src/stroll.test.ts`, `sceneView.test.ts` (första trycket vrålar, maten når ett djur som strövar) och `live.mjs` i `%TEMP%\aifabriken-lanes\forska6-dinodeck\` mot det byggda: kort till scen på 320, 393, 844×390 och 1 280 px i båda bildstilarna, sparat läge oförändrat efter 30 s strövande, tryck, grepp mitt i ett steg, mat, fem tryck på samma kort, minskad rörelse, tangentbord, 20 besök utan kvarlämnad slinga eller lyssnare, vila efter 60 s, 20 djur, två flikar, speltid, axe 0 fel.
 - [ ] `[needs-triage]` Månknapp i scenen: det blir natt, djuren somnar och ett tryck väcker dem. Kräver en sovställning som inte ser död ut, och de stående bilderna räcker inte till det.
 - [ ] `[needs-triage]` En kläckt unge följer sin förälder i scenen. Binder ihop dagens ägg med resten, men märks sent: de flesta har få ungar de första dagarna.
