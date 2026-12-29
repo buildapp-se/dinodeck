@@ -9,6 +9,15 @@ reviewedAt: 2026-12-29
 
 # Handoff: Dinodeck
 
+## 2026-12-29: scenen lever (agent, worktree `_wt/dinodeck-1229i`, gren `forska6/2026-12-29`, klart)
+
+- reviewedAt 2026-12-29. **Byggt:** se CONTEXT raden Scen. Ren logik i `src/stroll.ts`, vyn i `src/sceneView.ts` (`wander`, `hail`, `tick`), knappen i `buildCard` och `renderDetail` (`sceneLink` i `src/main.ts`).
+- **Så funkar det:** ett djur som strövar har en `Pose` men sparas inte, dess sparade plats är hemmet. Upptagna djur är de som äter eller hålls, inte alla med en `Pose`. Tar barnet tag i djuret blir platsen där det syns den nya. Mat, strövande och släppt markering delar en slinga.
+- **Agentens val, Patrik kan ändra:** strövar högst 12 % av scenens bredd hemifrån (`ROAM`), högst hälften åt gången, markeringen släpps 5 s efter sista trycket men inte för den som använder tangentbord, alla vilar efter 60 s utan tryck. Djur från ett kort vrålar när de landar, djur från listan under scenen gör det inte. Gästerna är vanliga sparade djur, krympta så att två får plats på en telefon, och kommer en gång per besök (inte när en annan flik sparar). I en tom scen ställs djuret och gästerna på rad längst fram, minst närmast.
+- **Minskad rörelse:** inget strövar, hoppar eller vänder sig, gästerna står där direkt och markeringen ligger kvar som förut.
+- **Ändrat på vägen:** med ljudet av hoppar djuret ändå till i scenen. Kort och detaljvy beter sig som förut med ljudet av.
+- **Verifierat:** `npm test` 139/139, `npm run build`, `live.mjs` i Chromium och WebKit, delar av förra `flow.mjs` (tre kontroller där faller med flit: de räknar med en tom scen och en slinga som stannar direkt). Skärmbilder granskade på 320, 393, 844 och 1 280 px. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur vrålen låter.
+
 ## 2026-12-29: granskning av Mata (agent, worktree `_wt/dinodeck-1229fr`, gren `forska3-prov/2026-12-29`, klart)
 
 - reviewedAt 2026-12-29. Hela diffen `c38cb5c` till `a9c8d79` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Ett fel rättat, bevis överst i BACKLOG P3.
