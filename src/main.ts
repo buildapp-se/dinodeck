@@ -4,6 +4,7 @@ import { onPicture } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre } from './scale.ts';
 import { dinoSheet, printSheet, sceneSheet } from './print.ts';
+import { renderBath } from './bathView.ts';
 import { chime, hush, peep, play, wakeSound } from './sound.ts';
 import { DINOS } from './catalog.ts';
 import READ_SV from './read-sv.json';
@@ -57,7 +58,7 @@ document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageEle
 
 // Where "back" on a card leads: the list the child came from.
 let backTo = '#/favoriter';
-// The same for the paint and run views: the deck, or the card's own page.
+// The same for the paint, run and bath views: the deck, or the card's own page.
 let paintFrom = '#/';
 
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -197,6 +198,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
         <a class="paint-link" href="#/mala/${d.id}" aria-label="${t(l, 'paint')}">${icon('brush')}</a>
         <a class="scene-link" href="${sceneLink(d)}" aria-label="${t(l, 'display')}">${icon('scene')}</a>
         ${canRun(d) ? `<a class="run-link" href="#/spring/${d.id}" aria-label="${t(l, 'run')}">${icon('run')}</a>` : ''}
+        <a class="bath-link" href="#/bada/${d.id}" aria-label="${t(l, 'bath')}">${icon('shower')}</a>
       </div>
       <span class="cue cue-save" aria-hidden="true">♥</span>
       <span class="cue cue-skip" aria-hidden="true">→</span>
@@ -542,6 +544,7 @@ function renderDetail(d: Dino): void {
         <a class="chip paint-btn" href="#/mala/${d.id}">${icon('brush')} ${t(l, 'paint')}</a>
         <a class="chip paint-btn" href="${sceneLink(d)}">${icon('scene')} ${t(l, 'display')}</a>
         ${canRun(d) ? `<a class="chip paint-btn" href="#/spring/${d.id}">${icon('run')} ${t(l, 'run')}</a>` : ''}
+        <a class="chip paint-btn" href="#/bada/${d.id}">${icon('shower')} ${t(l, 'bath')}</a>
         <button type="button" id="print-dino" class="chip print-btn">${icon('print')} ${t(l, 'printColour')}</button>
       </div>
       ${scaleHtml(d)}
@@ -606,7 +609,7 @@ function renderNav(): void {
   const l = lang();
   const h = location.hash;
   const card = backTo === '#/tidslinje' ? 'time' : 'fav';
-  const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') || (/^#\/(mala|spring)\//.test(h) && paintFrom !== '#/') ? card : h.startsWith('#/favoriter') ? 'fav' : 'deck';
+  const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') || (/^#\/(mala|spring|bada)\//.test(h) && paintFrom !== '#/') ? card : h.startsWith('#/favoriter') ? 'fav' : 'deck';
   const toWin = DINOS.filter((d) => !d.starter).length;
   const cur = (k: string) => (k === here ? ' aria-current="page"' : '');
   nav.innerHTML = `
@@ -646,7 +649,8 @@ function render(visit = true): void {
   const toPaint = hash.startsWith('#/mala/') ? byId.get(hash.slice('#/mala/'.length)) : undefined;
   const running = hash.startsWith('#/spring/') ? byId.get(hash.slice('#/spring/'.length)) : undefined;
   const toRun = running && canRun(running) ? running : undefined;
-  const from = toPaint ?? toRun;
+  const toBath = hash.startsWith('#/bada/') ? byId.get(hash.slice('#/bada/'.length)) : undefined;
+  const from = toPaint ?? toRun ?? toBath;
   if (from) {
     const kept = history.state as { backTo?: unknown; paintFrom?: unknown } | null;
     const page = `#/dino/${from.id}`;
@@ -659,7 +663,7 @@ function render(visit = true): void {
     }
   }
   // The deck stands in for an address it does not belong to (parent mode after a reload, a card that does not exist): the address and the navigation say deck too.
-  if ((hash === '#/foralder' && !parentOpen) || (hash.startsWith('#/dino/') && !dino) || (hash.startsWith('#/mala/') && !toPaint) || (hash.startsWith('#/spring/') && !toRun)) history.replaceState(null, '', '#/');
+  if ((hash === '#/foralder' && !parentOpen) || (hash.startsWith('#/dino/') && !dino) || (hash.startsWith('#/mala/') && !toPaint) || (hash.startsWith('#/spring/') && !toRun) || (hash.startsWith('#/bada/') && !toBath)) history.replaceState(null, '', '#/');
   if (parentOpen) {
     // Any of the four can change which cards are open or what the page says: rebuild the deck order and the navigation.
     const saved = (change: () => void): void => {
@@ -704,6 +708,8 @@ function render(visit = true): void {
   else if (toPaint) renderChallenge(toPaint.id);
   else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); } });
   else if (toRun) renderChallenge(toRun.id);
+  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
+  else if (toBath) renderChallenge(toBath.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
   else if (hash.startsWith('#/scen')) {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
@@ -785,12 +791,12 @@ window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return;
   Object.assign(state, loadState(ids, state.lang));
   applySettings();
-  // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars. Nor a painting under the finger, nor an animal in the middle of a run.
-  if (view.querySelector('.challenge, .paint, .run')) renderNav();
+  // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars. Nor a painting under the finger, nor an animal in the middle of a run or a bath.
+  if (view.querySelector('.challenge, .paint, .run, .bath')) renderNav();
   else render(false);
 });
 // On the way to the scene the roar comes when the animal lands, and in a run the first bite comes by itself, and phones only start sound in a tap.
-document.addEventListener('click', (e) => { if (!state.muted && (e.target as Element).closest('a[href^="#/scen/"], a[href^="#/spring/"]')) wakeSound(); });
+document.addEventListener('click', (e) => { if (!state.muted && (e.target as Element).closest('a[href^="#/scen/"], a[href^="#/spring/"], a[href^="#/bada/"]')) wakeSound(); });
 // Links out of the app go through an adult question (app stores' rule for children's apps).
 document.addEventListener('click', (e) => {
   const link = (e.target as Element).closest<HTMLElement>('[data-gate]');

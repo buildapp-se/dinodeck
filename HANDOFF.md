@@ -9,6 +9,16 @@ reviewedAt: 2026-12-30
 
 # Handoff: Dinodeck
 
+## 2026-12-30: Bada (agent, worktree `_wt/dinodeck-1230f`, gren `forska15/2026-12-30`, klart)
+
+- reviewedAt 2026-12-30. **Byggt:** se CONTEXT raden Bada. Ren logik i `src/bath.ts` (rutnätet, vad ett drag gnuggar, faserna), vyn i `src/bathView.ts`, rutten och knapparna i `src/main.ts`, gnuggljudet `scrub` i `src/sound.ts`.
+- **Så funkar det:** leran räknas fram ur bildens form (`mudCoat`), inga nya bilder. Bara rutor med lera räknas. Leran och skummet målas i fast storlek (640 px) och sträcks över bilden, så en vriden skärm ändrar inget. Bubblor och droppar är vanliga CSS-animationer, så ingen slinga går medan barnet gnuggar.
+- **Hur länge det tar:** 3 till 8 sicksackdrag över bilden. Ett simulerat barn som gnuggar på slumpade ställen, även i luften, blir klart på 45 till 71 s. Styrs av `STROKES` i `src/bath.ts` och `reach` i vyn.
+- **Knappen "Gnugga"/"Skölj"** syns bara med tangentbord. I WebKit kan den synas efter ett tryck på en länk, tills barnet rör djuret.
+- **Fälla:** WebKit ritar en tom bild på en canvas direkt efter `load`. Vänta på `img.decode()` först, annars blir masken tom (målade djur gick inte att gnugga).
+- **Fälla:** `lookOf(img)` utan id sparar en gissad mun för bilden. Behövs bara formen, läs `naturalWidth` och `naturalHeight`.
+- **Verifierat:** `npm test` 162/162, `npm run build`, skripten i BACKLOG, skärmbilder granskade på 393 och 1 280 px av lerig, halvt skummad, sköljd och ren. Gnuggljudet renderat och mätt, inte spelat: toppnivå ungefär 0,06 mot plaskets 0,1. 60 bilder per sekund medan man gnuggar, öppningen tar 0,27 s med 4x strypt processor. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, ett barn, hur det låter.
+
 ## 2026-12-30: granskning av landskapet (agent, worktree `_wt/dinodeck-1230cr`, gren `forska12-prov/2026-12-30`, klart)
 
 - reviewedAt 2026-12-30. Hela diffen `c45830a` till `791da3f` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Det som låg ute var samma kod som `main`. Ett fel rättat, bevis överst i BACKLOG P3.
