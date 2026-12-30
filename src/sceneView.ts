@@ -4,6 +4,8 @@ import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, enter, type Scene, type SceneItem 
 import { FOODS, MOUTHS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, type Food, type Look } from './feed.ts';
 import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
+import { LANDS, spotAt, type Spot } from './landscape.ts';
+import { landscape } from './landscapeView.ts';
 import { wakeSound } from './sound.ts';
 import { dietName, periodName, t } from './text.ts';
 
@@ -28,8 +30,10 @@ export interface SceneContext {
   print(scene: Scene): void;
   /** One tap on a placed animal, a prize that lands, or a finished meal. */
   roar(id: string, el: HTMLElement): void;
-  /** One bite of food. */
-  munch(): void;
+  /** A bite of food, or the landscape answering a tap. */
+  chime(kind: 'munch' | 'splash' | 'rumble' | 'rain'): void;
+  /** Stops the rumble and the rain: the child has left. */
+  hush(): void;
 }
 
 const PERIODS: readonly Period[] = ['triassic', 'jurassic', 'cretaceous'];
@@ -105,6 +109,9 @@ const MAX_FOOD = 5;
 const BITES = 3;
 const BITE_MS = 450;
 const HAPPY_MS = 500;
+/** The animals look up at the landscape at most this often, so a child who hammers on it does not make them jitter. */
+const STIR_MS = 1500;
+const SPOTS = ['peak', 'sky', 'water'] as const;
 const LABEL = { meat: 'giveMeat', plants: 'givePlants', fish: 'giveFish' } as const;
 
 const looks = new Map<string, Look>();
@@ -186,6 +193,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       </div>
       <div class="stage">
         <div class="animals"></div>
+        ${SPOTS.map((s) => `<button type="button" class="spot" data-spot="${s}" aria-label="${t(l, s)}"></button>`).join('')}
         <div class="foods">
           ${FOODS.map((f) => `<button type="button" data-food="${f}" aria-label="${t(l, LABEL[f])}"><img src="img/food/${f}.webp" alt="" draggable="false"></button>`).join('')}
         </div>
@@ -207,6 +215,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // The animals and their food. The buttons on the stage lie outside it, or drawing would take the keyboard's focus from them.
   const animals = view.querySelector<HTMLElement>('.animals')!;
   const eatNote = view.querySelector<HTMLElement>('.eat-note')!;
+  const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const land = landscape(calm);
+  stage.append(land.front);
   const poses = new Map<SceneItem, Pose>();
   const strolls = new Map<SceneItem, Stroll>();
   let meals: Meal[] = [];
@@ -288,10 +299,34 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     );
   };
 
+  /** The keyboard's buttons lie over their part of the painting, as much of it as this screen shows. */
+  const fitSpots = (): void => {
+    const f = frame();
+    const { peak, sky, water } = LANDS[scene.bg];
+    const boxes = { peak, sky, water };
+    view.querySelectorAll<HTMLElement>('[data-spot]').forEach((b) => {
+      const [x0, y0, x1, y1] = boxes[b.dataset.spot as keyof typeof boxes];
+      const [from, to] = [keepInView(f, x0, y0), keepInView(f, x1, y1)];
+      b.style.translate = `${f.left + from.x * f.worldWidth}px ${f.top + from.y * f.worldHeight}px`;
+      b.style.width = `${(to.x - from.x) * f.worldWidth}px`;
+      b.style.height = `${(to.y - from.y) * f.worldHeight}px`;
+    });
+  };
+
+  const letGo = (): void => {
+    const item = selected;
+    const el = item && els.get(item);
+    selected = null;
+    if (el) place(el, item);
+    status();
+  };
+
   const draw = (): void => {
     const hadFocus = animals.contains(document.activeElement); // the animals are drawn anew: keep the keyboard on the chosen one
     stage.dataset.bg = scene.bg;
     animals.innerHTML = `<img class="bg" src="img/bg-${scene.bg}.webp" alt="">`;
+    animals.append(land.back);
+    fitSpots();
     els.clear();
     held.clear(); // the animal under the finger is a new element now
     for (const item of shownItems(scene.items, ctx.open)) {
@@ -305,7 +340,6 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     status();
   };
 
-  const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const foodWidth = (f: StageFrame): number => Math.max(40, 0.09 * f.worldWidth);
   /** The nearest place food can lie: on the ground, not in the sky, and whole inside what this screen shows. */
   const onGround = (x: number, y: number): { x: number; y: number } => {
@@ -443,7 +477,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       Object.assign(p, { x: to.x, y: to.y, flip: to.flip, tilt: 0, lift: 0 });
       if (m.bites < BITES && m.t >= 350 + m.bites * BITE_MS) {
         m.bites++;
-        ctx.munch();
+        ctx.chime('munch');
         if (m.bites === BITES) { m.el.hidden = true; m.t = 0; ctx.roar(item.id, el); }
       }
       if (m.bites < BITES) {
@@ -498,7 +532,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // Milliseconds since the last touch or key, and whether it was a key.
   let idle = 0;
   let keyed = false;
-  /** Runs while there is food in the scene, or until the animals have come to rest after the last touch. */
+  /** Runs while there is food in the scene or something happens in the landscape, or until the animals have come to rest after the last touch. */
   const tick = (now: number): void => {
     const dt = last ? Math.min(50, now - last) : 0;
     last = now;
@@ -513,19 +547,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       if (el) place(el, i, f);
     }
     const roam = stage.isConnected && !calm() && (wander(f, dt) || idle < REST_MS);
-    if (!stage.isConnected || (!meals.length && !roam)) { last = 0; running = false; return; }
+    const alive = stage.isConnected && land.step(scene.bg, f, dt, idle < REST_MS);
+    if (!stage.isConnected || (!meals.length && !roam && !alive)) { last = 0; running = false; return; }
     // Let go of, so it can stroll as well. The keyboard keeps its animal: the arrows and the tools work on the chosen one.
-    if (roam && selected && !keyed && idle > LET_GO_MS) {
-      const el = els.get(selected);
-      const item = selected;
-      selected = null;
-      if (el) place(el, item, f);
-      status();
-    }
+    if (roam && selected && !keyed && idle > LET_GO_MS) letGo();
     requestAnimationFrame(tick);
   };
-  const wake = (): void => {
-    if (running || (!meals.length && calm())) return;
+  const wake = (alive = false): void => {
+    if (running || (!meals.length && !alive && calm())) return;
     running = true;
     requestAnimationFrame(tick);
   };
@@ -585,20 +614,17 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   };
 
   let gazes: ReturnType<typeof setTimeout>[] = [];
-  /** The child says hello: the animal roars, and the others turn to it with a small hop. */
-  const hail = (item: SceneItem): void => {
-    const roarer = els.get(item);
-    if (!roarer) return; // taken away under the finger
-    ctx.roar(item.id, roarer);
+  /** Something happens at a place: the animals turn to it, nearest first, with a small hop. `roarer` is the one it comes from. */
+  const stir = (at: { x: number; y: number }, turn: boolean, roarer?: SceneItem): void => {
     gazes.forEach(clearTimeout);
     gazes = [];
     if (calm()) return;
-    const others = [...els.keys()].filter((i) => i !== item && !i.unfitted).map((i) => ({ i, x: poses.get(i)?.x ?? i.x, y: i.y }));
-    gazes = onlookers(others, item).map(({ who: { i }, delay }) => setTimeout(() => {
+    const others = [...els.keys()].filter((i) => i !== roarer && !i.unfitted).map((i) => ({ i, x: poses.get(i)?.x ?? i.x, y: i.y }));
+    gazes = onlookers(others, at).map(({ who: { i }, delay }) => setTimeout(() => {
       const el = els.get(i);
-      if (!stage.isConnected || !el?.isConnected || !els.has(item) || held.has(i) || meals.some((m) => m.eater === i)) return;
+      if (!stage.isConnected || !el?.isConnected || (roarer && !els.has(roarer)) || held.has(i) || meals.some((m) => m.eater === i)) return;
       const p = poseOf(i);
-      if (item.x !== p.x) p.flip = item.x > p.x;
+      if (turn && at.x !== p.x) p.flip = at.x > p.x;
       // One still on its way in from outside the picture only hops: it must not stop out there.
       if (Math.abs(p.x - i.x) <= ROAM + 1e-9) {
         Object.assign(p, { tilt: 0, lift: 0 });
@@ -607,6 +633,33 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       place(el, i);
       el.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-9%)', easing: 'ease-in' }, { transform: 'none' }], { duration: 320, composite: 'add' });
     }, delay));
+  };
+  /** The child says hello: the animal roars, and the others look. */
+  const hail = (item: SceneItem): void => {
+    const roarer = els.get(item);
+    if (!roarer) return; // taken away under the finger
+    ctx.roar(item.id, roarer);
+    stir(item, true, item);
+  };
+
+  let stirred = -STIR_MS;
+  /** The landscape answers. `at` is where, as fractions of the scene. */
+  const act = (spot: Spot, at: { x: number; y: number }): void => {
+    const { top, lava } = LANDS[scene.bg];
+    land.tap(scene.bg, spot, at);
+    wake(true);
+    if (spot === 'ground') return;
+    ctx.chime(spot === 'peak' ? 'rumble' : spot === 'sky' ? 'rain' : 'splash');
+    note(t(l, spot === 'sky' ? 'raining' : spot === 'water' ? 'splash' : lava ? 'erupts' : 'rocksFall'));
+    // The mesa shakes. A little bigger while it does, so that no edge shows.
+    if (spot === 'peak' && !lava && !calm()) {
+      const jolts = [0, 1, -0.9, 0.7, -0.6, 0.4, -0.2, 0];
+      animals.firstElementChild?.animate(jolts.map((j) => ({ transform: `scale(${1 + 0.012 * Math.min(1, Math.abs(j) * 2)}) translate(${0.4 * j}%, ${0.25 * j}%)` })), 700);
+    }
+    const now = performance.now();
+    if (now - stirred < STIR_MS) return;
+    stirred = now;
+    stir(spot === 'peak' ? top : at, spot !== 'sky');
   };
 
   const drag = (el: HTMLElement, item: SceneItem): void => {
@@ -669,14 +722,26 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     el.addEventListener('pointercancel', up);
   };
 
-  stage.addEventListener('pointerdown', () => {
-    selected = null;
-    draw();
+  stage.addEventListener('pointerdown', (e) => {
+    letGo(); // no draw(): an animal in the other hand, or in the air, stays as it is
+    const r = stage.getBoundingClientRect();
+    const f = frame();
+    const at = { x: (e.clientX - r.left - f.left) / f.worldWidth, y: (e.clientY - r.top - f.top) / f.worldHeight };
+    act(spotAt(scene.bg, at.x, at.y), at);
   });
+  stage.addEventListener('pointerup', wakeSound); // a phone lets sound start when the finger lifts, not when it lands
+  view.querySelectorAll<HTMLElement>('[data-spot]').forEach((b) => b.addEventListener('click', () => {
+    const spot = b.dataset.spot as (typeof SPOTS)[number];
+    const [x0, y0, x1, y1] = LANDS[scene.bg][spot];
+    const [from, to] = [keepInView(frame(), x0, y0), keepInView(frame(), x1, y1)];
+    act(spot, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 });
+  }));
 
   view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
     b.addEventListener('click', () => {
       scene.bg = b.dataset.bg as Period;
+      land.clear();
+      ctx.hush();
       ctx.save();
       draw();
     }),
@@ -816,6 +881,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (!stage.isConnected) {
       document.removeEventListener('keydown', onKey);
       gazes.forEach(clearTimeout);
+      ctx.hush();
       return watch.disconnect();
     }
     const r = stage.getBoundingClientRect();

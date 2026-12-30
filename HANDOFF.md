@@ -4,10 +4,20 @@ status: active
 currentGoal: "70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten"
 nextAction: "Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)"
 blockers: []
-reviewedAt: 2026-12-29
+reviewedAt: 2026-12-30
 ---
 
 # Handoff: Dinodeck
+
+## 2026-12-30: landskapet svarar på tryck (agent, worktree `_wt/dinodeck-1230c`, gren `forska12/2026-12-30`, klart)
+
+- reviewedAt 2026-12-30. **Byggt:** se CONTEXT raden Scen. Ren logik i `src/landscape.ts` (var allt ligger i målningarna, partiklarna), målandet i `src/landscapeView.ts` (två canvas, en bakom och en framför djuren), trycken i `act` och `stir` i `src/sceneView.ts`, mullret och regnet i `src/sound.ts` (`hush` tystar dem när barnet lämnar scenen).
+- **Agentens val, Patrik kan ändra:** utbrott och regn 5 s, regnbågen ungefär 5 s efter regnet, stenras i stället för utbrott i trias, inga blixtar, fisken hoppar av sig själv efter 2,5 s och sedan var tolfte sekund tills första trycket. Djuren tittar upp högst en gång per 1,5 s.
+- **Ändrat på vägen:** ett tryck på bakgrunden ritar inte längre om alla djur, det släpper bara det valda. Annars avbröts ett djur i den andra handen eller i luften.
+- **Minskad rörelse:** en stillbild tonas in och ut på 2 s, inget rör sig.
+- **Bred, låg skärm (1 280×800):** kratern i krita och toppen i trias ligger ovanför kanten. Lavan på sluttningen, dropparna och de rasande stenarna syns ändå.
+- **Verifierat:** `npm test` 155/155, `npm run build`, skripten i BACKLOG, förra byggarens `live.mjs` ger samma utfall på bygget före och efter, 60 bilder per sekund med 20 djur under utbrott och regn (30 med 4x strypt processor). Ljuden är renderade och mätta, inte spelade: toppnivå 0,13 (muller) och 0,05 (regn) mot plaskets 0,12. Skärmbilder granskade på 393 och 1 280 px i alla perioder. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur det låter (mullret är dovt och kan bli svagt i en telefonhögtalare).
+- **Fällor för skript:** klick under den första sekunden efter ett vybyte kan gå till övergången i stället för sidan. Klassen `.back` är kortets spegelvända baksida, använd den inte till något annat. Med minskad rörelse går slingan nu i 2 s efter ett tryck på landskapet.
 
 ## 2026-12-29: granskning av Spring (agent, worktree `_wt/dinodeck-1229kr`, gren `forska9-prov/2026-12-29`, klart)
 

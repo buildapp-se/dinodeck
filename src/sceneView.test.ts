@@ -76,7 +76,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element(), '.scene': element() };
   const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
   const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, (_, i) => ({ id: i ? 'triceratops' : 'stegosaurus', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
-  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() {} });
+  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, chime() {}, hush() {} });
   assert.equal(address, '#/scen');
   assert.deepEqual([scene.items.length, scene.items.at(-1)!.id, scene.items.some((i) => i.id === 'stegosaurus')], [MAX_SCENE_ITEMS, 'allosaurus', false], 'the oldest went out');
   assert.equal(parts['.eat-note']!.textContent, 'Stegosaurus gick iväg');
@@ -99,7 +99,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const mine = { id: 'velociraptor', x: 0.03, y: 0.5, size: 0.2, flip: false, mine: true as const };
   const again: Scene = { bg: 'jurassic', items: [mine, { id: 'triceratops', x: 0.5, y: 0.5, size: 0.6, flip: false }] };
   let saved = 0;
-  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: again, selectId: 'velociraptor', selectMine: true, painted: new Set(['velociraptor']), art: (id) => id, showMine() {}, save() { saved++; }, print() {}, roar() {}, munch() {} });
+  renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: again, selectId: 'velociraptor', selectMine: true, painted: new Set(['velociraptor']), art: (id) => id, showMine() {}, save() { saved++; }, print() {}, roar() {}, chime() {}, hush() {} });
   assert.deepEqual([again.items.map((i) => i.id), saved], [['triceratops', 'velociraptor'], 1]);
   assert.equal(mine.x, 0.5);
   parts['.stage']!.isConnected = false;
@@ -115,7 +115,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const meat = Object.assign(element(), { dataset: { food: 'meat' } });
   const fed = { ...view, querySelectorAll: (s: string) => (s === '[data-food]' ? [meat] : []) };
   let bites = 0;
-  renderScene(fed as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: { bg: 'jurassic', items: [rex] }, painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() { bites++; } });
+  renderScene(fed as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: { bg: 'jurassic', items: [rex] }, painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, chime() { bites++; }, hush() {} });
   const el = items.at(-1)!;
   meat.dispatchEvent(new Event('click'));
   run(() => bites === 3);
@@ -138,7 +138,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const tale: string[] = [];
   const saves: string[] = [];
   const alive: Scene = { bg: 'jurassic', items: [home] };
-  renderScene(own as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: alive, visit: true, painted: new Set(), art: (id) => id, showMine() {}, save() { saves.push(JSON.stringify(alive)); }, print() {}, roar(id) { tale.push(id); }, munch() { tale.push('bite'); } });
+  renderScene(own as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: alive, visit: true, painted: new Set(), art: (id) => id, showMine() {}, save() { saves.push(JSON.stringify(alive)); }, print() {}, roar(id) { tale.push(id); }, chime() { tale.push('bite'); }, hush() {} });
   const walker = items.at(-1)!;
   const seen = (): number => parseFloat((walker.style as { translate: string }).translate);
   assert.equal(seen(), 150);
@@ -163,7 +163,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
 
   // One hand holds an animal while another taps the next one: the first still follows its finger.
   parts['.stage']!.isConnected = true;
-  const show = (scene: Scene, selectId?: string): void => renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, visit: true, selectId, painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, munch() {} });
+  const show = (scene: Scene, selectId?: string): void => renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, visit: true, selectId, painted: new Set(), art: (id) => id, showMine() {}, save() {}, print() {}, roar() {}, chime() {}, hush() {} });
   const leave = (): void => { parts['.stage']!.isConnected = false; left(); film(() => false); parts['.stage']!.isConnected = true; };
   const at = (e: (typeof items)[number]): number => parseFloat((e.style as { translate: string }).translate);
   show({ bg: 'jurassic', items: [{ ...home, x: 0.5 }, { ...home, id: 'triceratops', x: 0.2 }] });
@@ -202,4 +202,31 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   for (const id of ['triceratops', 'velociraptor', 'ankylosaurus']) { show(heap, id); leave(); }
   const sent = heap.items.filter((i) => ['velociraptor', 'ankylosaurus'].includes(i.id)).map((i) => i.x);
   assert.equal(new Set([0.5, ...sent]).size, 3, String(sent));
+
+  // The mountain erupts: the others turn to it, the one that eats goes on eating, and nothing is saved.
+  set('matchMedia', () => ({ matches: false }));
+  ctx.mock.timers.enable({ apis: ['setTimeout'] });
+  // Its own stage: the scenes above still listen to the shared one.
+  const own3 = Object.fromEntries(Object.keys(parts).map((k) => [k, element()]));
+  const beef = Object.assign(element(), { dataset: { food: 'meat' } });
+  const three: Scene = { bg: 'jurassic', items: [{ ...home, x: 0.3 }, { ...home, id: 'triceratops', x: 0.5 }, { ...home, id: 'stegosaurus', x: 0.9, flip: true }] };
+  const told: string[] = [];
+  let writes = 0;
+  renderScene({ innerHTML: '', querySelector: (s: string) => own3[s], querySelectorAll: (s: string) => (s === '[data-food]' ? [beef] : []) } as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: three, painted: new Set(), art: (id) => id, showMine() {}, save() { writes++; }, print() {}, roar() {}, chime(kind) { told.push(kind); }, hush() { told.push('hush'); } });
+  const [eater, left3, right3] = items.slice(-3) as (typeof items);
+  const facesRight = (e: (typeof items)[number]): boolean => (e.style as { transform: string }).transform.includes('scaleX(-1)');
+  beef.dispatchEvent(new Event('click'));
+  film(() => told.includes('munch'));
+  const [saved3, eats3, writes3] = [JSON.stringify(three), (eater!.style as { translate: string }).translate, writes];
+  own3['.stage']!.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 0.63 * 300, clientY: 0.2 * 200 }));
+  ctx.mock.timers.tick(1000);
+  assert.deepEqual([facesRight(left3!), facesRight(right3!)], [true, false], 'both look at the crater');
+  assert.equal(told.at(-1), 'rumble');
+  assert.equal(own3['.eat-note']!.textContent, 'Vulkanen får ett utbrott!');
+  assert.deepEqual([JSON.stringify(three), (eater!.style as { translate: string }).translate, writes], [saved3, eats3, writes3]);
+  film(() => told.filter((k) => k === 'munch').length === 3);
+  assert.equal(told.filter((k) => k === 'munch').length, 3, 'the meal goes on');
+  own3['.stage']!.isConnected = false;
+  left();
+  assert.equal(told.at(-1), 'hush', 'no thunder follows the child out');
 });

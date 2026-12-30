@@ -452,6 +452,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scene:has(.empty-stage) .tray button:first-child { animation: invite-tray 1.2s ease-in-out 3; }
 @keyframes invite-tray { 50% { scale: 1.06; } }
 .animals { position: absolute; inset: 0; }
+/* The landscape's own life (src/landscapeView.ts): .weather lies between the painting and the animals, .weather.near before them. */
+.weather { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.weather.near { z-index: 1; }
+/* The mountain, the sky and the water for a keyboard or a screen reader. A finger taps the painting itself. */
+.spot { position: absolute; left: 0; top: 0; z-index: 1; padding: 0; border: 0; border-radius: var(--r-l); background: transparent; pointer-events: none; }
+.spot:focus-visible { outline: 4px solid var(--card); outline-offset: -4px; box-shadow: 0 0 0 4px var(--forest), inset 0 0 0 8px var(--forest); }
 /* Feeding: three plates on the left edge, over the animals and under the tools. The food's place goes in translate, its bites in scale. */
 .foods { position: absolute; left: 8px; top: 50%; translate: 0 -50%; z-index: 2; display: grid; gap: 8px; }
 .foods button { display: grid; place-items: center; width: 52px; height: 52px; padding: 7px; border: 0; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); cursor: grab; touch-action: none; transition: transform var(--t-tap) var(--ease-out); }

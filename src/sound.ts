@@ -57,10 +57,47 @@ export function play(url: string, onStart?: (elapsed: () => number | null) => vo
 // Five notes of a major scale: each star in the challenge rings one step higher.
 const STEPS = [523.25, 659.25, 783.99, 1046.5, 1318.5];
 
+/** The rumble and the rain that sound right now, each with its volume. */
+const weather = new Map<'rumble' | 'rain', [AudioBufferSourceNode, GainNode]>();
+/** Soft noise that swells and fades: a mountain, or rain. One of each at a time. */
+function blow(audio: AudioContext, kind: 'rumble' | 'rain'): void {
+  if (weather.has(kind)) return;
+  const [length, pitch, loud, rise] = kind === 'rumble' ? [1.5, 170, 0.62, 0.12] as const : [4, 2600, 0.05, 0.7] as const;
+  const noise = audio.createBuffer(1, Math.round(audio.sampleRate * length), audio.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const [src, dull, gain] = [audio.createBufferSource(), audio.createBiquadFilter(), audio.createGain()];
+  dull.type = 'lowpass';
+  dull.frequency.value = pitch;
+  const t0 = audio.currentTime;
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(loud, t0 + rise);
+  gain.gain.setValueAtTime(loud, t0 + length * 0.4);
+  gain.gain.linearRampToValueAtTime(0, t0 + length);
+  src.buffer = noise;
+  src.connect(dull).connect(gain).connect(audio.destination);
+  weather.set(kind, [src, gain]);
+  src.onended = () => { if (weather.get(kind)?.[0] === src) weather.delete(kind); };
+  src.start();
+}
+/** Fades the rumble and the rain out at once. */
+export function hush(): void {
+  for (const [src, gain] of weather.values()) {
+    const now = ctx!.currentTime;
+    const loud = gain.gain.value;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(loud, now);
+    gain.gain.setTargetAtTime(0, now, 0.03);
+    src.stop(now + 0.15);
+  }
+  weather.clear();
+}
+
 /** Short game sounds made on the spot, no files: a rising "pling" for a right answer, a soft low "boop" for a wrong one, a fanfare for a win. They play over a roar instead of cutting it off. */
-export function chime(kind: 'right' | 'wrong' | 'win' | 'crack' | 'munch' | 'splash', step = 0): void {
+export function chime(kind: 'right' | 'wrong' | 'win' | 'crack' | 'munch' | 'splash' | 'rumble' | 'rain', step = 0): void {
   const audio = audioCtx();
   if (!audio) return;
+  if (kind === 'rumble' || kind === 'rain') return blow(audio, kind);
   const note = (freq: number, at: number, length: number, type: OscillatorType, glideTo?: number): void => {
     const t0 = audio.currentTime + at;
     const osc = audio.createOscillator();
