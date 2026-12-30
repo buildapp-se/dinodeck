@@ -36,6 +36,7 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (rättat 2026-12-30, agent, gren `forska12-prov/2026-12-30`, granskning av landskapet) **Med minskad rörelse blinkade bilden** för den som tryckte om och om igen på berget eller himlen: varje tryck släckte utbrottet, stenraset eller regnbågen och tonade in den på nytt, sju gånger på tre sekunder. Nu ligger bilden kvar så länge barnet trycker och tonas sedan ut. `src/landscapeView.test.ts` rött före, `use.mjs flicker` i `%TEMP%\aifabriken-lanes\forska12-prov-dinodeck\` rött före och grönt efter i Chromium och WebKit.
 - ✅ (rättat 2026-12-29, agent, gren `forska9-prov/2026-12-29`, granskning av Spring) Test i `src/runView.test.ts` rött före, `use.mjs` i `%TEMP%\aifabriken-lanes\forska9-prov-dinodeck\` rött före och grönt efter i Chromium och WebKit, 393 och 1 280 px:
   - **Slutskärmen försvann direkt** för den som fortsatte trycka: "Igen" kom under fingret (eller fick markeringen på tangentbordet) och startade om efter ungefär 0,1 s, så barnet såg aldrig att djuret blev mätt. Nu gäller knapparna först en sekund efter att de kommit (`END_MS` i `src/runView.ts`).
   - **Ett långt musklick gav två hopp**, ett när knappen trycktes ned och ett när den släpptes, och med minskad rörelse två matbitar. Nu ett per tryck. Finger gav redan ett.

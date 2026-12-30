@@ -9,6 +9,13 @@ reviewedAt: 2026-12-30
 
 # Handoff: Dinodeck
 
+## 2026-12-30: granskning av landskapet (agent, worktree `_wt/dinodeck-1230cr`, gren `forska12-prov/2026-12-30`, klart)
+
+- reviewedAt 2026-12-30. Hela diffen `c45830a` till `791da3f` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Det som låg ute var samma kod som `main`. Ett fel rättat, bevis överst i BACKLOG P3.
+- **Ändrat:** med minskad rörelse har stillbilden en egen `Swell` (`still` i `src/landscapeView.ts`). Ett nytt tryck på samma sak förlänger bilden, ett tryck på något annat byter den.
+- **Verifierat:** `npm test` 156/156, `npm run build`, byggarens `flow.mjs` och egna `use.mjs` i `%TEMP%\aifabriken-lanes\forska12-prov-dinodeck\` (Chromium och WebKit: 160 slumpade tryck, matningar, periodbyten, vridningar och byten av minskad rörelse på 393 och 1 280 px, omladdning mitt i, sparat läge från före ändringen och trasigt, nedhållen Enter, valt djur med tangentbord), pekhändelser i Chromium (två händer, glidande finger), skärmbilder i alla perioder. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur det låter.
+- **Kvar som det var:** högerklick på landskapet räknas som ett tryck, som på djuren.
+
 ## 2026-12-30: landskapet svarar på tryck (agent, worktree `_wt/dinodeck-1230c`, gren `forska12/2026-12-30`, klart)
 
 - reviewedAt 2026-12-30. **Byggt:** se CONTEXT raden Scen. Ren logik i `src/landscape.ts` (var allt ligger i målningarna, partiklarna), målandet i `src/landscapeView.ts` (två canvas, en bakom och en framför djuren), trycken i `act` och `stir` i `src/sceneView.ts`, mullret och regnet i `src/sound.ts` (`hush` tystar dem när barnet lämnar scenen).

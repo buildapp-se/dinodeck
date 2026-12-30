@@ -18,7 +18,7 @@ const ERUPT_MS = 5000;
 const ROCKS_MS = 1800;
 const RAIN_MS = 5000;
 const BOW_MS = 5000;
-const STILL_MS = 2000;
+const STILL_MS = 1300;
 const FIRST_FISH_MS = 2500;
 const NEXT_FISH_MS = 12_000;
 const MAX_CLOUDS = 6;
@@ -76,8 +76,9 @@ export function landscape(calm: () => boolean): Landscape {
   /** How far the lava has run, 0 to 1. */
   let flow = 0;
   let clock = 0;
-  /** Less motion: one still picture that comes and goes. Ms left of it. */
-  let still = 0;
+  /** Less motion: one still picture that comes and goes, and what was tapped to get it. */
+  const still: Swell = { left: 0, level: 0 };
+  let shows: Spot | undefined;
   let dirty = false;
   /** The near canvas has something on it. Untouched otherwise: every canvas drawn on costs a slow phone a frame. */
   let wet = false;
@@ -89,8 +90,8 @@ export function landscape(calm: () => boolean): Landscape {
 
   const clear = (): void => {
     bits = [];
-    for (const s of [fire, rocks, rain, bow, dim]) Object.assign(s, { left: 0, level: 0 });
-    flow = still = 0;
+    for (const s of [fire, rocks, rain, bow, dim, still]) Object.assign(s, { left: 0, level: 0 });
+    flow = 0;
   };
 
   const advance = (bg: Period, dt: number): void => {
@@ -114,7 +115,12 @@ export function landscape(calm: () => boolean): Landscape {
     touched = true;
     const { top, lava } = LANDS[bg];
     const frozen = calm();
-    if (frozen) clear();
+    if (frozen) {
+      // Tapped again while it shows: the picture stays. Drawn anew it would blink with every tap.
+      if (!still.level || shows !== spot) clear();
+      else if (spot === 'peak') { still.left = STILL_MS; return; }
+      shows = spot;
+    }
     if (spot === 'peak') {
       if (lava) { fire.left = ERUPT_MS; add(bits, lavaBits(top, 10, Math.random)); }
       else { rocks.left = ROCKS_MS; add(bits, rockfall(top, 500, Math.random)); }
@@ -135,7 +141,7 @@ export function landscape(calm: () => boolean): Landscape {
     bits = bits.filter((b) => !['lava', 'drop', 'fish'].includes(b.kind));
     if (spot === 'sky') Object.assign(bow, { level: 1 });
     rain.level = 0;
-    still = STILL_MS;
+    still.left = STILL_MS;
   };
 
   /** The canvases follow the stage, sharp on a phone but never more than twice its size. */
@@ -342,10 +348,11 @@ export function landscape(calm: () => boolean): Landscape {
 
   const step: Landscape['step'] = (bg, f, dt, inviting) => {
     const frozen = calm();
-    if (frozen && !still) clear(); // motion switched off in the middle of it
-    if (frozen) still = Math.max(0, still - dt);
-    else {
-      if (still) clear();
+    if (frozen) {
+      swell(still, dt, 400, 700);
+      if (!still.left && !still.level) clear(); // gone, or motion switched off in the middle of it
+    } else {
+      if (still.left || still.level) clear();
       const { top, pool, lava } = LANDS[bg];
       if (inviting && !touched) {
         if (lava) add(bits, ashBits(top, Math.floor((4 * dt) / 1000 + Math.random()), Math.random, true));
@@ -359,7 +366,6 @@ export function landscape(calm: () => boolean): Landscape {
     }
     dim.left = fire.left;
     swell(dim, frozen ? 1e9 : dt, 1300, 1600);
-    if (frozen && !still) clear();
     const big = [fire, rocks, rain, bow, dim].some((s) => s.left > 0 || s.level > 0);
     const alive = bits.length > 0 || big;
     waited += dt;
@@ -370,7 +376,7 @@ export function landscape(calm: () => boolean): Landscape {
       const near = rain.level > 0 || bits.some((b) => b.kind === 'puff');
       fit(f, near || wet);
       wet = near;
-      draw(bg, f, frozen ? ease((STILL_MS - still) / 400) * ease(still / 700) : 1);
+      draw(bg, f, frozen ? ease(still.level) : 1);
       dirty = alive;
     }
     return alive;
