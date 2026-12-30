@@ -9,6 +9,12 @@ reviewedAt: 2026-12-30
 
 # Handoff: Dinodeck
 
+## 2026-12-30: granskning av Bada (agent, worktree `_wt/dinodeck-1230fr`, gren `forska15-prov/2026-12-30`, klart)
+
+- reviewedAt 2026-12-30. Hela diffen `b201c2b` till `8e86903` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Två fel rättade, bevis överst i BACKLOG P3.
+- **Verifierat:** `npm test` 163/163, `npm run build`, byggarens `flow.mjs` (Chromium och WebKit) och `all.mjs` (alla 70 djur i båda bildstilarna, Chromium), egna `use.mjs` i `%TEMP%/aifabriken-lanes/forska15-prov-dinodeck/` på 393 och 1 280 px i båda: två händer, hamrande på slutskärmen, 70 slumpade drag, högerklick, vridningar och byten av minskad rörelse, omladdning mitt i, sparat läge från före ändringen och trasigt, bakåt, från mus till tangentbord, engelska på 320 och 640×400. Skärmbilder av badets steg och kortets knappar granskade. **Ej provat:** riktig telefon eller surfplatta, riktig Safari, hur det låter.
+- **Fälla för skript:** hamra på slutskärmen högst 0,8 s. Körs flera webbläsare samtidigt drar klicken ut över spärren på en sekund, och då startar "Igen" om med rätta.
+
 ## 2026-12-30: Bada (agent, worktree `_wt/dinodeck-1230f`, gren `forska15/2026-12-30`, klart)
 
 - reviewedAt 2026-12-30. **Byggt:** se CONTEXT raden Bada. Ren logik i `src/bath.ts` (rutnätet, vad ett drag gnuggar, faserna), vyn i `src/bathView.ts`, rutten och knapparna i `src/main.ts`, gnuggljudet `scrub` i `src/sound.ts`.

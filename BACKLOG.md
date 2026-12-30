@@ -36,6 +36,9 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## P3
 
+- ✅ (rättat 2026-12-30, agent, gren `forska15-prov/2026-12-30`, granskning av Bada) Test i `src/bathView.test.ts` rött före, `use.mjs` i `%TEMP%/aifabriken-lanes/forska15-prov-dinodeck/` rött före och grönt efter i Chromium och WebKit:
+  - **Två händer:** bara det finger som kom sist gnuggade, och när det lyftes slutade allt fungera för handen som låg kvar tills den också lyfts (`hands`). Nu gnuggar varje finger, svampen följer det som kom sist.
+  - **En målning som blev klar först efter badet** gav ett fel i bakgrunden, inget som syntes (`late`).
 - ✅ (byggt 2026-12-30, agent, gren `forska15/2026-12-30`) **Bada:** barnet gnuggar sitt eget djur rent från lera och duschar av skummet (CONTEXT raden Bada, detaljer i HANDOFF). Bevis: `src/bath.test.ts` (5 tester), `src/bathView.test.ts`, och mot det byggda i `%TEMP%/aifabriken-lanes/forska15-dinodeck/`: `flow.mjs` i Chromium och WebKit (kort till slutskärm på 320, 393, 844×390 och 1 280 px, bara tangentbord, bara tryck, två fingrar, målat djur, vriden skärm, två flikar, speltid, saknad bild, utan canvas, minskad rörelse, ljud av, inget sparat, 20 besök utan kvarlämnad slinga, axe 0 fel) och `all.mjs` i Chromium (alla 70 djur i båda bildstilarna går att få rena, leran täcker 68 till 69 % och inget utanför djuret, kortets knappar på 23 skärmstorlekar med och utan ägg).
   - **Ändrat på vägen:** kortets knappar står tätare på små skärmar, och datorfönster upp till 749 px höjd har kvadratiskt kort (förut 719), annars bröts fem knappar till två rader.
 - [ ] `[needs-triage]` Ficklampa i mörkret: scenen blir natt och fingret är en lampa som letar upp barnets egna djur, som vrålar när ljuset träffar dem. Kräver ingen sovställning, till skillnad från månknappen nedan.

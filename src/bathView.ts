@@ -118,9 +118,8 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   let foam: CanvasRenderingContext2D | null = null;
   /** Between two phases: what is left goes by itself. */
   let busy = false;
-  // Several fingers: the last one steers, as when painting.
-  let finger = -1;
-  let was: Point | null = null;
+  /** Every finger that is down, and where it was: children wash with both hands. The tool follows the one that came last. */
+  const fingers = new Map<number, Point>();
   let sounded = -SOUND_MS;
   let bubbled = 0;
   let ended = 0;
@@ -130,7 +129,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   const reach = (): number => Math.max(24, 0.095 * Math.max(washed.clientWidth, washed.clientHeight));
 
   const show = (): void => {
-    if (!g || !mud || !foam) return;
+    if (!g || !mud || !foam || bath?.phase === 'clean') return; // clean: the papers are put away
     const { width: w, height: h } = canvas;
     g.clearRect(0, 0, w, h);
     g.globalCompositeOperation = 'source-over';
@@ -230,7 +229,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     foam!.globalCompositeOperation = 'destination-out';
     foam!.fillStyle = '#000';
     tool.classList.add('shower');
-    if (!was) { tool.classList.add('idle'); fit(); }
+    if (!fingers.size) { tool.classList.add('idle'); fit(); }
     hint.textContent = `${t(l, 'rinse')}!`;
     hint.classList.remove('gone');
     button.textContent = t(l, 'rinse');
@@ -261,10 +260,10 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   const move = (e: PointerEvent): void => {
     const box = stage.getBoundingClientRect();
     const at = { x: e.clientX - box.left, y: e.clientY - box.top };
-    setTool(at.x, at.y);
-    if (busy || !bath) { was = at; return; }
-    const from = was ?? at;
-    was = at;
+    const from = fingers.get(e.pointerId) ?? at;
+    fingers.set(e.pointerId, at);
+    if ([...fingers.keys()].at(-1) === e.pointerId) setTool(at.x, at.y);
+    if (busy || !bath) return;
     if (from !== at && from.x === at.x && from.y === at.y) return;
     const px = canvas.width / washed.clientWidth; // px on the paper for each px on the screen
     const cell = canvas.width / COLS;
@@ -291,9 +290,8 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     }
     rubbed(done);
   };
-  const lift = (): void => {
-    finger = -1;
-    was = null;
+  const lift = (e: PointerEvent): void => {
+    if (!fingers.delete(e.pointerId) || fingers.size) return;
     tool.classList.remove('pour');
     ctx.hush();
   };
@@ -302,15 +300,14 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     if (e.button || !bath || bath.phase === 'clean' || (e.target as Element).closest('button, a')) return;
     wakeSound();
     button.blur(); // WebKit may show it after a tap on a link
-    finger = e.pointerId;
-    was = null;
+    fingers.delete(e.pointerId);
     try { stage.setPointerCapture(e.pointerId); } catch { /* capture is nice-to-have */ }
     tool.classList.remove('idle');
     tool.classList.add('pour');
     move(e);
   });
-  stage.addEventListener('pointermove', (e) => { if (e.pointerId === finger) move(e); });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) stage.addEventListener(type, (e) => { if (e.pointerId === finger) lift(); });
+  stage.addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) move(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) stage.addEventListener(type, lift);
   // No touch gestures: Chromium takes the next tap for the end of a fling and drops it.
   stage.addEventListener('touchstart', (e) => { if (!(e.target as Element).closest('button, a')) e.preventDefault(); });
   // For the keyboard and the screen reader. A held Enter is stopped for the whole page in main.ts.
