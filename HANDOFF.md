@@ -9,6 +9,11 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-02: spelen lyfta, varv 1 (session, gren `claude/spel-2027-01-02`, klart)
+
+- reviewedAt 2027-01-02. Natt, Spring, Bada, Scen och Måla byggda efter bedömarens fynd, se CONTEXT raderna. Röstrepliker som saknas: `found-all`, `jump`, `rub`, `rinse` (tysta tills filerna finns).
+- **Verifierat i Chromium:** `npm test` 193/193, varje spel spelat på fyra storlekar, gamla målningar ser likadana ut. **Ej provat:** riktig telefon, Safari, ljudet. **Risk:** byts en linjeteckning kan sparade ifyllda delar hamna fel.
+
 ## 2027-01-02: träffyta och sann storleksbild (session, gren `claude/tryck-2027-01-02`, klart)
 
 - reviewedAt 2027-01-02. Patrik: tryck på benet gav inget ljud, tryck ovanför djuret gjorde det; siluetten var hälften så lång som måttbandet. Trycket läser nu bildens plats och form (`onAnimal` i `src/picture.ts`), och djur, måttband och saker är lika långa (`23e5637`).
