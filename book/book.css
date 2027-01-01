@@ -1,0 +1,56 @@
+@font-face { font-family: Andika; src: url('../tools/fonts/Andika-Regular.ttf'); font-weight: 400; }
+@font-face { font-family: Andika; src: url('../tools/fonts/Andika-Bold.ttf'); font-weight: 700; }
+@page { size: 215.9mm 279.4mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Andika; font-size: 15pt; line-height: 1.35; color: #000; }
+
+/* KDP, 24 to 150 pages without bleed: 9.6 mm towards the spine, 6.4 mm on the other sides. A hair more, for rounding. */
+.page { width: 215.9mm; height: 279.4mm; padding: 6.9mm; break-after: page; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.page:last-child { break-after: auto; }
+.right { padding-left: 10.1mm; }
+.left { padding-right: 10.1mm; }
+svg { display: block; overflow: visible; }
+
+.open { margin: 0 auto 4mm; }
+.open path { stroke: #000; paint-order: stroke; stroke-linejoin: round; }
+
+/* The drawing page. Wide animals lie on their side, feet towards the outer edge, so they print larger. */
+.draw { align-items: center; justify-content: center; }
+.turned { position: absolute; width: 265.6mm; height: 198.9mm; left: 10.1mm; top: 6.9mm; transform-origin: 0 0; transform: translateY(265.6mm) rotate(-90deg); /* starts inside the page, or Chromium splits it over two */ }
+.sheet { width: 198.9mm; height: 265.6mm; }
+.turned, .sheet { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.draw .open { margin: 0; }
+.draw img { margin: auto 0; }
+
+/* The reading page. */
+.facts { display: grid; grid-template-columns: 1fr 88mm; column-gap: 8mm; align-items: start; font-size: 17pt; }
+.facts h1 { font-size: 34pt; line-height: 1.1; grid-column: 1 / -1; }
+.say { grid-column: 1 / -1; margin-bottom: 4mm; }
+.facts p + p { margin-top: 2.5mm; }
+.facts .not { font-weight: 700; }
+.size { width: 88mm; }
+.size text { font-size: 4.6px; text-anchor: middle; }
+.own { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin-top: 5mm; border-top: 1mm solid #000; padding-top: 4mm; }
+.own p { font-size: 20pt; font-weight: 700; line-height: 1.25; }
+
+/* Front matter. */
+.first { justify-content: space-between; align-items: center; padding-top: 16mm; padding-bottom: 16mm; }
+.first .art { width: 168mm; }
+.write { width: 170mm; font-size: 24pt; font-weight: 700; display: grid; gap: 9mm; }
+.write p { display: flex; gap: 4mm; align-items: end; }
+.write i { border-bottom: .6mm solid #000; height: 13mm; flex: 1; }
+.write p + p i { flex: 0 0 40mm; }
+.adults { justify-content: flex-end; }
+.adults div { width: 140mm; display: grid; gap: 4mm; }
+.adults h2 { font-size: 20pt; }
+.adults small { font-size: 11pt; }
+.pens h1 { font-size: 34pt; line-height: 1.1; }
+.pens p { font-size: 17pt; margin-top: 3mm; }
+.pens svg { margin-top: auto; }
+.pens svg text { font-size: 7px; font-weight: 700; }
+
+/* Cover, home version only: the real one needs bleed, spine and back. */
+.cover { background: #ffc629; padding: 14mm 6mm 12mm; align-items: center; justify-content: space-between; }
+.cover .art { width: 203mm; }
+.cover p { font-size: 21pt; font-weight: 700; text-align: center; line-height: 1.3; }
+.cover .author { font-weight: 400; margin-top: 5mm; }
