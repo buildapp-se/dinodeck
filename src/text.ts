@@ -195,6 +195,7 @@ export const UI = {
   done: { sv: 'Klar', en: 'Done' },
   version: { sv: 'Version', en: 'Version' },
   // The five games.
+  tiny: { sv: 'En liten', en: 'A little' },
   paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
 } satisfies Record<string, Record<Lang, string>>;

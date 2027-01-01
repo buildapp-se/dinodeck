@@ -2,6 +2,8 @@
 // by the service worker does not answer those. A file that is fetched whole and decoded has no such problem.
 let ctx: AudioContext | undefined;
 let playing: AudioBufferSourceNode | undefined;
+/** The volume of what is playing: a sound that is cut off fades in a blink instead of clicking. */
+let volume: GainNode | undefined;
 const decoded = new Map<string, Promise<AudioBuffer>>();
 // Decoded sound is raw samples, about 20 times the mp3: keep only the most recent ones.
 const KEEP = 24;
@@ -18,13 +20,15 @@ function audioCtx(): AudioContext | undefined {
 export const wakeSound = (): void => void audioCtx();
 
 /** Plays one sound, cutting off the one before it. Has to be called from a tap: browsers allow no sound before one.
- *  `onStart` gets a clock once the sound starts: seconds into it, or null once it has ended or been cut off. */
-export function play(url: string, onStart?: (elapsed: () => number | null) => void): void {
+ *  `onStart` gets a clock once the sound starts: seconds into it, or null once it has ended or been cut off.
+ *  `onEnd` comes when it has been heard to the end, never when it was cut off. */
+export function play(url: string, onStart?: (elapsed: () => number | null) => void, onEnd?: () => void): void {
   const audio = audioCtx();
   if (!audio) return;
   // The last tap wins: stop now, and a slower sound that finishes loading later stays quiet.
   const tap = ++taps;
-  playing?.stop();
+  volume?.gain.setTargetAtTime(0, audio.currentTime, 0.03);
+  playing?.stop(audio.currentTime + 0.15);
   playing = undefined;
   let buffer = decoded.get(url);
   if (buffer) decoded.delete(url); // re-inserted below, so the Map stays in order of use
@@ -44,8 +48,9 @@ export function play(url: string, onStart?: (elapsed: () => number | null) => vo
       const source = audio.createBufferSource();
       playing = source;
       source.buffer = b;
-      source.connect(audio.destination);
-      source.onended = () => { if (playing === source) playing = undefined; };
+      volume = audio.createGain();
+      source.connect(volume).connect(audio.destination);
+      source.onended = () => { if (playing === source) { playing = undefined; onEnd?.(); } };
       source.start();
       const t0 = audio.currentTime;
       onStart?.(() => (playing === source ? audio.currentTime - t0 : null));
