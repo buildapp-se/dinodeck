@@ -57,7 +57,7 @@ Royalty = procentsats x pris utan moms, minus tryck ([formeln](https://kdp.amazo
 
 ## Räcker teckningarna?
 
-Mätt i `public/img/line/`: 70 djur där längsta sidan är 1 200 pixlar, och 3 bakgrunder på 1 536 x 1 024. Originalen i `img-src/line/` är 1 254 x 1 254, med djuret 1 007 till 1 246 pixlar brett (median 1 230). De ger alltså inget extra.
+Mätt i `public/img/line/`: 70 djur där längsta sidan är 1 200 pixlar, och 3 bakgrunder på 1 536 x 1 024. Originalen i `img-src/line/` är 1 254 x 1 254, med djuret 1 007 till 1 246 pixlar brett (median 1 230). **Rättat 2027-01-01:** originalen ska ändå användas. Appens webp-filer ger igentäppta ögon och tänder och trappiga linjer när de förstoras, originalen ger rena. Alla 70 är förstorade och granskade utan underkända (`book/`).
 
 | Placering | Bredd på papperet | Upplösning | Behov vid 300 dpi |
 |---|---|---|---|
