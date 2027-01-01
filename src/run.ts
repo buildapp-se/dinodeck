@@ -13,16 +13,15 @@ export function foodFor(d: Pick<Dino, 'id' | 'diet' | 'group'>): Food {
 }
 
 /** Pieces of food in a run. */
-export const GOAL = 10;
+export const GOAL = 7;
 /** One jump on land, from the tap to the landing. */
 export const JUMP_MS = 950;
-/** How high the high food hangs over the mouth, and how near a mouth must come. Heights are shares of a jump, so every animal reaches it with a jump and none without. */
+/** How high the high food hangs over the mouth, and how near in height a mouth must come. Heights are shares of a jump, so every animal reaches it with a jump and none without. */
 export const HIGH = 0.8;
 export const REACH = 0.35;
-const FOOD_MS = 160;
 const MUD_MS = 170;
 const MUD_H = 0.12;
-const GAP: readonly [number, number] = [2500, 3300];
+const GAP: readonly [number, number] = [2100, 2700];
 const AHEAD_MS = 8000;
 const BEHIND_MS = 4000;
 
@@ -43,13 +42,15 @@ export interface Run {
   items: Item[];
   bag: Kind[];
   flies: boolean;
+  /** Ms of running before and after the mouth in which food is caught: the view sets it to what touches the head in the picture. */
+  near: readonly [number, number];
   random: () => number;
 }
 
-/** Adds what comes next. Dealt from a bag: two low and two high for each puddle, so nobody waits long for food, not even one who never jumps. */
+/** Adds what comes next. Dealt from a bag: two low and three high for each puddle, so nobody waits long for food, not even one who never jumps. */
 function fill(run: Run): void {
   for (let last = run.items[run.items.length - 1]!.at; last < run.now + AHEAD_MS;) {
-    if (!run.bag.length) run.bag = shuffle(run.random, ['low', 'low', 'high', 'high', 'mud'] as Kind[]);
+    if (!run.bag.length) run.bag = shuffle(run.random, ['low', 'low', 'high', 'high', 'high', 'mud'] as Kind[]);
     last += GAP[0] + run.random() * (GAP[1] - GAP[0]);
     run.items.push({ kind: run.bag.pop()!, at: last });
   }
@@ -57,7 +58,7 @@ function fill(run: Run): void {
 
 /** The first piece is eaten just by running: that shows what the game is about. */
 export function newRun(flies: boolean, random: () => number): Run {
-  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, items: [{ kind: 'low', at: 2200 }], bag: [], flies, random };
+  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, items: [{ kind: 'low', at: 2200 }], bag: [], flies, near: [160, 160], random };
   fill(run);
   return run;
 }
@@ -85,7 +86,7 @@ export function step(run: Run, dt: number, pace = 1): Item[] {
   if (run.eaten >= GOAL) return [];
   const met = run.items.filter((i) => !i.done && (i.kind === 'mud'
     ? Math.abs(i.at - run.now) <= MUD_MS && run.h < MUD_H
-    : Math.abs(i.at - run.now) <= FOOD_MS && Math.abs(run.h - (i.kind === 'high' ? HIGH : 0)) <= REACH));
+    : i.at - run.now <= run.near[0] && run.now - i.at <= run.near[1] && Math.abs(run.h - (i.kind === 'high' ? HIGH : 0)) <= REACH));
   for (const i of met) take(run, i);
   return met;
 }

@@ -9,6 +9,11 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-01: Spring kortare med tydlig mun, piltangenter i kortleken (session, gren `claude/spring-2027-01-01`, klart)
+
+- reviewedAt 2027-01-01. Patriks tre synpunkter: Spring för lång, oklart var maten fångas, piltangenterna döda i kortleken. Se CONTEXT raderna Spring och Bläddring. Fångstfönstret är `near` i `runFrame` (`src/runView.ts`).
+- **Verifierat i Chromium:** `npm test` 169/169, fyra turer spelade på 360, 393 och 1 280 px (22 till 25 s, 44 s utan tryck), pilarna före och efter klick på kort och knappar. **Ej provat:** riktig telefon, Safari.
+
 ## 2027-01-01: mot Google Play, bedömd i varv (session, gren `claude/play-2027-01-01`, klart)
 
 - reviewedAt 2027-01-01. Betyg av oberoende bedömare, ny för varje varv med samma mall (sju kriterier, mallen låg i `%TEMP%/aifabriken-lanes/dinodeck-play/RUBRIC.md`): **7,2** före ändringarna, **8,1** efter. Därefter rättades fyra av dess fynd: djur utanför scenen (`fitAcross`), klippta knappar på 360 px, "kugghjulet" i föräldratexten, samma frågetyp två gånger i rad. Resten står i BACKLOG under "Bedömningen 2027-01-01".

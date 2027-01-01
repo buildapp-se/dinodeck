@@ -800,6 +800,13 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 // Enter held down clicks a button over and over: one press, one card, one switch, never past a "sure?". The scene's size buttons may repeat.
+// The arrows swipe the deck wherever the focus is. A card that has the focus itself answers in deck.ts.
+document.addEventListener('keydown', (e) => {
+  const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  if (!dir || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element).classList.contains('card') || document.querySelector('dialog[open]')) return;
+  const card = view.querySelector('#deck') && topCard();
+  if (card) flyOff(card, dir, handlers);
+});
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 
 // Every "listen" button on the page, wherever it was drawn.

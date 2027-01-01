@@ -66,12 +66,22 @@ function play(run: Run, player: boolean): { s: number; mud: number; missed: numb
   return { s: ms / 1000, mud, missed: [...seen.values()].filter((i) => i.kind !== 'mud' && !i.done && i.at < run.now - 500).length };
 }
 
+test('food is caught from the first touch of the head until it has passed it, not only on the mouth', () => {
+  for (const [off, caught] of [[280, true], [320, false], [-580, true], [-620, false]] as const) {
+    const run = newRun(false, seeded(1));
+    Object.assign(run, { near: [300, 600], now: 5000, items: [{ kind: 'low', at: 5000 + off }, { kind: 'mud', at: 20_000 }] });
+    assert.equal(step(run, 0).length, caught ? 1 : 0, `${off} ms`);
+    Object.assign(run.items[0]!, { kind: 'high', done: undefined });
+    assert.equal(step(run, 0).length, 0, 'high food still takes a jump');
+  }
+});
+
 test('1 000 courses: all of it can be reached, and the run ends without a single tap too', () => {
   for (let seed = 0; seed < 1000; seed++) for (const flies of [false, true]) {
     const good = play(newRun(flies, seeded(seed)), true);
     assert.equal(good.missed, 0, `seed ${seed}`);
     assert.equal(good.mud, 0, `seed ${seed}: clean when it jumps the puddles`);
-    assert.ok(good.s > 28 && good.s < 60, `seed ${seed}: ${good.s} s`);
+    assert.ok(good.s > 16 && good.s < 30, `seed ${seed}: ${good.s} s`);
     const still = play(newRun(flies, seeded(seed)), false);
     assert.ok(still.s < 90, `seed ${seed}: ${still.s} s without a tap`);
   }
@@ -88,7 +98,7 @@ test('the course: time to land and jump again between any two, food in every thr
   }
 });
 
-test('without motion: ten taps, ten pieces, and the next one always lies ahead', () => {
+test('without motion: one tap, one piece, and the next one always lies ahead', () => {
   for (let seed = 0; seed < 200; seed++) {
     const run = newRun(false, seeded(seed));
     for (let n = 1; n <= GOAL; n++) {
