@@ -107,7 +107,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .back { transform: rotateY(180deg); }
 .flipped .front { transform: rotateY(-180deg); }
 .flipped .back { transform: rotateY(0); }
-.front { align-items: center; text-align: center; padding: 20px 20px 24px; }
+.front { align-items: stretch; text-align: center; }
+/* The animal stands in its own time, painted edge to edge. Name and buttons sit on the card's lower plate. */
+.plate { padding: 12px 16px 16px; }
 .front h2 { font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.05; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
 .tag { margin-top: 6px; color: var(--muted); font-weight: 600; }
 .card.invite:not(.flipped) { animation: invite-card 1.3s 1s var(--ease-out) both; }
@@ -116,6 +118,16 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes invite-card { 0%,100% { translate: 0; } 25% { translate: 32px; } 50% { translate: 0; } 75% { translate: -32px; } }
 @keyframes wiggle { 25% { rotate: -2deg; } 75% { rotate: 2deg; } }
 @keyframes snd-pulse { 50% { scale: 1.12; } }
+
+/* The landscape behind an animal: its own period, or the sea. Only where an animal is shown on its own. */
+:is(.front, .tile, .detail, .prize) .art { background: center 62% / cover no-repeat; }
+:is(.front, .tile, .detail, .prize) [data-land='triassic'] { background-image: url('/img/bg-triassic.webp'); }
+:is(.front, .tile, .detail, .prize) [data-land='jurassic'] { background-image: url('/img/bg-jurassic.webp'); }
+:is(.front, .tile, .detail, .prize) [data-land='cretaceous'] { background-image: url('/img/bg-cretaceous.webp'); }
+:is(.front, .tile, .detail, .prize) [data-land='sea'] { background: repeating-linear-gradient(104deg, rgb(255 255 255 / .1) 0 5%, transparent 9% 19%), linear-gradient(#8fd3de, #3c93b4 45%, #1c5a80); }
+/* Feet on the ground, with a shadow under them. Flyers and swimmers hang free in the middle. */
+.front .art img:not(.baby) { padding: 6% 4% 9%; }
+.front [data-land]:not([data-land='sea'], [data-flies]) img:not(.baby), .detail [data-land]:not([data-land='sea'], [data-flies]) img:not(.baby) { object-position: 50% 100%; filter: drop-shadow(0 7px 5px rgb(46 26 12 / .38)); }
 
 /* One cell that is exactly as big as the box. With the default "auto" track, the row grows to the picture's own
    height, and a tall picture in a wide box (Triceratops on a tablet) spills over the name below it. */
@@ -130,7 +142,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .cue {
   position: absolute;
   top: 20px;
-  font-size: 3.5rem;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 3.2rem;
   line-height: 1;
   opacity: 0;
   pointer-events: none;
@@ -207,7 +225,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   display: flex;
   flex-direction: column;
   aspect-ratio: 4 / 5;
-  padding: 12px;
+  overflow: hidden;
   border-radius: var(--r-l);
   background: var(--card);
   color: var(--ink);
@@ -216,6 +234,17 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   text-decoration: none;
   box-shadow: var(--shadow-btn);
 }
+.tile .art img { padding: 8px; }
+.tile > span { padding: 8px 6px 10px; }
+.find { margin: 0 16px; }
+.find summary { display: inline-flex; align-items: center; gap: 8px; list-style: none; }
+.find summary::-webkit-details-marker { display: none; }
+.find summary svg { width: 20px; height: 20px; }
+.find[open] summary { margin-bottom: 10px; background: var(--forest); color: var(--card); }
+.find .search { width: 100%; margin: 0 0 10px; }
+.find .filters { padding: 0; }
+.win-count.wide { font-size: 1.1rem; }
+.win-count.wide .collect { flex: 1; max-width: 420px; height: 16px; }
 .collection { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; min-height: 100%; }
 .collection .win-count, .collection .hint { margin: 0 16px; }
 .search { margin: 0 16px; min-height: 48px; padding: 8px 16px; border: 2px solid var(--muted); border-radius: var(--r-pill); background: var(--card); color: var(--ink); font: inherit; font-size: 1.05rem; }
@@ -247,7 +276,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .detail-top .chip { display: inline-flex; align-items: center; gap: 8px; }
 .detail-top .chip svg { width: 20px; height: 20px; }
 .detail-top #fav { width: 56px; height: 56px; margin: 0; }
-.detail .art { flex: none; aspect-ratio: 900 / 545; margin: 8px 0 16px; }
+.detail .art { flex: none; aspect-ratio: 900 / 600; margin: 8px 0 16px; border-radius: var(--r-l); overflow: hidden; }
+.detail .art img:not(.baby) { padding: 4%; }
 .detail .art img { cursor: pointer; }
 /* Two levels: painting, right here in the app, is the one filled button. The rest are quieter. */
 .detail .chip, .detail .say-btn { background: var(--page-2); color: var(--ink); }
@@ -287,6 +317,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 
 /* Locked cards and the dark shapes in the guessing game: the same picture, blacked out. */
 .locked .art img { filter: brightness(0); opacity: 0.75; }
+/* A card still to win: the dark shape against a sunrise, so it is easy to make out and looks like something to want. */
+.locked:is(.card, .tile, .prize) [data-land] { background: radial-gradient(circle at 50% 62%, #fff3c4, #f3c463 45%, #d98b3a); }
+.locked:is(.card, .tile, .prize) [data-land] img { opacity: .88; filter: brightness(0); }
 .locked .art-missing { filter: grayscale(1) brightness(0.3); opacity: 0.5; }
 .chip.win { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; background: var(--ochre); color: var(--ink); }
 .chip.win svg { width: 20px; height: 20px; }
@@ -326,7 +359,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .count.add { align-items: center; flex-wrap: nowrap; gap: 10px; }
 .count.add span { display: flex; flex-wrap: wrap; justify-content: center; max-width: 116px; }
 .count.add b { font-size: 2.5rem; line-height: 1; color: var(--ink); }
-.prize, .shape { display: flex; flex: 0 1 min(34vh, 260px); min-height: 96px; }
+.prize, .shape { display: flex; flex: 0 1 min(34vh, 380px); min-height: 96px; }
+.prize .art { border-radius: var(--r-l); overflow: hidden; }
+.prize .art img:not(.baby) { padding: 12px; }
 /* The dig question: the line drawing under a canvas of stone. The finger scrapes, so the page stands still until the stone is gone, wherever the finger lands. */
 #view:has(.dig canvas) { overflow: hidden; touch-action: none; }
 .shape.dig { position: relative; width: min(100%, 51vh, 390px); margin: 0 auto; border-radius: var(--r-l); overflow: hidden; background: var(--card); }
@@ -645,14 +680,15 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scale-note { margin-top: 6px; color: var(--muted); font-weight: 600; }
 
 /* Sound */
-/* Wraps to a second row on a narrow card. The right is kept free for the daily egg and the NY badge. */
-.card-do { position: absolute; top: 16px; left: 16px; right: 72px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
-@media (max-width: 400px), (max-height: 799px) { .card-do { left: 12px; right: 66px; gap: 4px; } }
-@media (max-width: 340px), (orientation: portrait) and (max-height: 539px) { .card-do .bath-link { display: none; } } /* no room for five: it is in the detail view as well */
-.card-do > * { pointer-events: auto; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--forest); color: var(--card); cursor: pointer; }
-@media (max-width: 370px), (max-height: 560px) { .card-do > * { width: 46px; height: 46px; } }
-/* A low card: the picture starts under the buttons, or they cover the head of a long-necked animal. */
-@media (max-height: 760px) { .card:not(.locked) .front .art { margin-top: 40px; } }
+/* One colour per thing to do, so a child who cannot read finds it again. */
+.card-do { display: flex; justify-content: center; gap: clamp(6px, 2vw, 14px); margin-top: 12px; }
+.card-do > * { display: inline-grid; place-items: center; width: 54px; height: 54px; border: 0; border-radius: 50%; background: var(--forest); color: #fff; box-shadow: inset 0 -4px 0 rgb(0 0 0 / .18); cursor: pointer; }
+.card-do .paint-link { background: var(--heart); }
+.card-do .scene-link { background: #2d6ca8; }
+.card-do .run-link { background: #a8561a; }
+.card-do .bath-link { background: #1b7583; }
+@media (max-width: 370px), (max-height: 760px) { .card-do { margin-top: 8px; } .card-do > * { width: 48px; height: 48px; } .plate { padding: 8px 10px 12px; } .front .tag { margin-top: 2px; font-size: .9rem; } .front h2 { font-size: 1.6rem; } }
+@media (max-width: 319px) { .card-do .bath-link { display: none; } } /* no room for five: it is in the detail view as well */
 .card-do svg { width: 26px; height: 26px; }
 .listen { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; background: var(--forest); color: var(--card); }
 .say-btn svg, .listen svg { width: 22px; height: 22px; }
@@ -764,8 +800,11 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* Timeline */
 .timeline { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
 .timeline [data-bg='triassic'] { background: #d9a27a; }
+.timeline .band[data-bg='triassic'] { background: linear-gradient(rgb(255 250 240 / .2), rgb(255 250 240 / .2)), url('/img/bg-triassic-wide.webp') 0 50% / auto 100%; }
 .timeline [data-bg='jurassic'] { background: #a9c08a; }
+.timeline .band[data-bg='jurassic'] { background: linear-gradient(rgb(255 250 240 / .2), rgb(255 250 240 / .2)), url('/img/bg-jurassic-wide.webp') 0 50% / auto 100%; }
 .timeline [data-bg='cretaceous'] { background: #cfcf92; }
+.timeline .band[data-bg='cretaceous'] { background: linear-gradient(rgb(255 250 240 / .2), rgb(255 250 240 / .2)), url('/img/bg-cretaceous-wide.webp') 0 50% / auto 100%; }
 .mini { margin: 0 16px; color: var(--ink); }
 .mini-bands { position: relative; display: flex; height: 36px; border-radius: var(--r-s); background: var(--page-2); touch-action: none; cursor: grab; }
 .mini-bands * { pointer-events: none; }
@@ -791,7 +830,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .track { position: absolute; top: 0; bottom: 0; left: 0; }
 .band { position: absolute; top: 0; bottom: 0; padding: 6px 12px; box-shadow: inset 2px 0 rgb(0 0 0 / 0.25); }
 .band b { position: sticky; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: min(1.1rem, 18px); color: var(--ink); }
-.tick { position: absolute; bottom: 6px; padding-left: 6px; border-left: 2px solid var(--ink); color: var(--ink); font-size: min(.875rem, 15px); font-weight: 700; white-space: nowrap; }
+.tick { position: absolute; bottom: 6px; padding-left: 6px; border-left: 2px solid var(--ink); background: rgb(255 250 240 / .7); padding-right: 6px; color: var(--ink); font-size: min(.875rem, 15px); font-weight: 700; white-space: nowrap; }
 /* Row pitch matches ROW in timelineView.ts. 70px = band label above the rows plus the year ticks below them.
    ponytail: that 70px is fixed, so the band label and the ticks stop growing at 18 and 15 px with 200 % text. */
 .tl-item {
@@ -872,12 +911,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 /* Tablets and computers: a card shaped like a card, not like whatever space is left. */
 @media (min-width: 700px) and (min-height: 600px) {
-  .deck { flex: none; width: min(560px, calc((100dvh - 300px) * .75)); aspect-ratio: 3 / 4; margin: auto auto 0; }
+  .deck { flex: none; width: min(680px, calc((100dvh - 290px) * .75)); aspect-ratio: 3 / 4; margin: auto auto 0; }
   .controls { margin-bottom: auto; }
 }
+@media (min-width: 700px) and (min-height: 900px) { .challenge:not(:has(.parent)) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } .challenge .count img { width: 84px; height: 84px; } }
 /* A low computer window: at 3:4 the card would be too narrow for its buttons and the name. */
-@media (min-width: 700px) and (min-height: 600px) and (max-height: 749px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } .card-do { left: 12px; right: 66px; gap: 4px; } }
-@media (min-width: 700px) and (min-height: 600px) and (max-height: 635px) { .card-do .bath-link { display: none; } }
+@media (min-width: 700px) and (min-height: 600px) and (max-height: 749px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } }
 @media (min-width: 1100px) {
   .nav { justify-content: center; grid-template-columns: repeat(5, minmax(120px, max-content)); }
   .grid { width: 100%; max-width: 1100px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }

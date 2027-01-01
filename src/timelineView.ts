@@ -84,8 +84,9 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
     box.style.left = `${(strip.scrollLeft / width) * 100}%`;
     box.style.width = `${Math.min(100, (strip.clientWidth / width) * 100)}%`;
   };
-  // First visit opens on the oldest animal, not on the empty start of the Triassic.
-  strip.scrollLeft = keptScroll >= 0 ? keptScroll : PAD + (items.length ? Math.min(...items.map((i) => i.x)) : 0) - ITEM_W;
+  // First visit opens on the oldest animal the child has, in colour and in company, not on the nearly empty start of the Triassic.
+  const first = Math.min(...items.filter((i) => ctx.isOpen(byId.get(i.id)!)).map((i) => i.x));
+  strip.scrollLeft = keptScroll >= 0 ? keptScroll : PAD + first - strip.clientWidth / 2;
   strip.addEventListener('scroll', () => { keptScroll = strip.scrollLeft; showWhere(); }, { passive: true });
   showWhere();
 

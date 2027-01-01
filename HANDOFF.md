@@ -9,6 +9,10 @@ reviewedAt: 2026-12-30
 
 # Handoff: Dinodeck
 
+## 2027-01-01: mot Google Play, bedömd i varv tills 8/10 (session, worktree `_wt/dinodeck-play`, gren `claude/play-2027-01-01`, pågår)
+
+- Omfattning: research (konkurrenter, Google Play, målarbok, marknadsföring) i `docs/research/*-2027-01.md`, och förbättring av appen varv för varv mot en oberoende bedömare. Rör `src/main.ts`, `src/style.css`, `src/timelineView.ts`, `src/text.ts`.
+
 ## 2026-12-30: granskning av Bada (agent, worktree `_wt/dinodeck-1230fr`, gren `forska15-prov/2026-12-30`, klart)
 
 - reviewedAt 2026-12-30. Hela diffen `b201c2b` till `8e86903` läst: inget nytt beroende, ingen extern adress, inget ändrat i CI, `index.html` eller tjänstarbetaren. Två fel rättade, bevis överst i BACKLOG P3.

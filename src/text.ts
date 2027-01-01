@@ -5,6 +5,7 @@ export const UI = {
   favorites: { sv: 'Favoriter', en: 'Favourites' },
   collection: { sv: 'Samling', en: 'Collection' },
   collected: { sv: 'Öppna kort', en: 'Open cards' },
+  find: { sv: 'Leta', en: 'Find' },
   search: { sv: 'Sök djur', en: 'Search animals' },
   animals: { sv: 'djur', en: 'animals' },
   noMatch: { sv: 'Inga djur passar. Ta bort ett val eller ändra sökningen.', en: 'No animals match. Take away a choice or change the search.' },

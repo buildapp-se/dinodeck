@@ -72,7 +72,7 @@ function artHtml(d: Dino, withBaby = false): string {
   const baby = withBaby && state.hatched.includes(d.id) ? `<img class="baby" src="${babySrc(d.id, state.cute)}" alt="${t(lang(), 'baby')}">` : '';
   // The placeholder sits behind the image and stays if the image is missing (offline before it came, say).
   // A picture icon, not a padlock: the card may well be open.
-  return `<div class="art"><span class="art-missing" aria-hidden="true">${icon('scene')}</span><img src="${artSrc(d.id, state.cute)}" alt="" decoding="async">${baby}</div>`;
+  return `<div class="art" data-land="${d.group === 'marine' ? 'sea' : d.period}"${d.group === 'pterosaur' ? ' data-flies' : ''}><span class="art-missing" aria-hidden="true">${icon('scene')}</span><img src="${artSrc(d.id, state.cute)}" alt="" decoding="async">${baby}</div>`;
 }
 
 /** The way from a card to the scene: the child's own painting of the animal goes there when there is one. */
@@ -179,8 +179,10 @@ function buildCard(d: Dino, depth: number): HTMLElement {
     card.innerHTML = `
       <div class="face front">
         ${artHtml(d)}
-        <h2 lang="la">${d.name}</h2>
-        <a class="chip win" href="#/utmaning/${d.id}">${icon('lock')} ${t(l, 'winMe')}</a>
+        <div class="plate">
+          <h2 lang="la">${d.name}</h2>
+          <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
+        </div>
         <span class="cue cue-skip" aria-hidden="true">→</span>
       </div>`;
     return card;
@@ -191,6 +193,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
     <div class="face front">
       ${artHtml(d, true)}
       ${isNew ? `<b class="badge new">${t(l, 'newCard')}</b>` : ''}
+      <div class="plate">
       <h2 lang="la">${d.name}</h2>
       <p class="tag">${when(l, d)}</p>
       <div class="card-do">
@@ -199,6 +202,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
         <a class="scene-link" href="${sceneLink(d)}" aria-label="${t(l, 'display')}">${icon('scene')}</a>
         ${canRun(d) ? `<a class="run-link" href="#/spring/${d.id}" aria-label="${t(l, 'run')}">${icon('run')}</a>` : ''}
         <a class="bath-link" href="#/bada/${d.id}" aria-label="${t(l, 'bath')}">${icon('shower')}</a>
+      </div>
       </div>
       <span class="cue cue-save" aria-hidden="true">♥</span>
       <span class="cue cue-skip" aria-hidden="true">→</span>
@@ -459,7 +463,9 @@ function renderFavorites(): void {
     `<button type="button" class="chip" data-f="${key}" data-v="${value}" aria-pressed="${filter[key] === value}">${label}</button>`;
   view.innerHTML = `
     <section class="collection">
-      <p class="win-count" aria-label="${t(l, 'collected')}: ${open} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * open) / DINOS.length)}%"></i></span>${open} / ${DINOS.length}</p>
+      <p class="win-count wide" aria-label="${t(l, 'collected')}: ${open} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * open) / DINOS.length)}%"></i></span>${open} / ${DINOS.length}</p>
+      <details class="find"${filter.q || filter.fav || filter.period || filter.diet || filter.group ? ' open' : ''}>
+      <summary class="chip">${icon('search')} ${t(l, 'find')}</summary>
       <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'search')}" autocomplete="off" enterkeyhint="search">
       <div class="filters">
         <div><button type="button" class="chip" data-f="fav" aria-pressed="${filter.fav}">${icon('heart')} ${t(l, 'favorites')}</button>${GROUPS.map((g) => chip('group', g, groupName(l, g))).join('')}</div>
@@ -467,6 +473,7 @@ function renderFavorites(): void {
         <div>${DIETS.map((d) => chip('diet', d, dietName(l, d))).join('')}</div>
       </div>
       <p class="hint" role="status"></p>
+      </details>
       <div id="found"></div>
     </section>`;
   const q = view.querySelector<HTMLInputElement>('#q')!;
