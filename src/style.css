@@ -778,7 +778,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* Look closer: the animal's most special part under a magnifying glass. */
 .closer { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: center; column-gap: 24px; max-width: 460px; }
 .closer h3 { grid-column: 1 / -1; margin-bottom: 12px; }
-.detail .closer p { margin: 0; font-size: 1.15rem; line-height: 1.4; hyphens: auto; }
+.detail .closer p { margin: 0; font-size: 1.15rem; line-height: 1.4; hyphens: auto; hyphenate-limit-chars: 12; }
 .loupe { --glass: #e6ecd3; position: relative; z-index: 0; aspect-ratio: 1; border: 9px solid #7a4a22; border-radius: 50%; background: var(--glass); box-shadow: inset 0 0 0 3px #f6eedc, 0 6px 14px -4px rgb(46 42 32 / .45); }
 .loupe[data-land='triassic'] { --glass: #f3dfc4; }
 .loupe[data-land='cretaceous'] { --glass: #e9ebc9; }
