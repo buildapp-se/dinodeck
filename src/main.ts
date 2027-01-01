@@ -854,7 +854,7 @@ function render(visit = true): void {
   else if (dino) renderChallenge(dino.id);
   else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
   else if (toPaint) renderChallenge(toPaint.id);
-  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); } });
+  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, say, others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
   else if (toRun) renderChallenge(toRun.id);
   else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
   else if (toBath) renderChallenge(toBath.id);
