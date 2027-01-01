@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ENOUGH, finishCells, newBath, nextPhase, rub, shareDone } from './bath.ts';
+import { ENOUGH, enough, finishCells, newBath, nextPhase, rub, shareDone } from './bath.ts';
 
 const full = () => newBath(Array<number>(14 * 8).fill(1), 14);
 const row = (b: ReturnType<typeof full>, y: number) => b.left.slice(y * 14, y * 14 + 14);
@@ -55,4 +55,10 @@ test('the button alone finishes a phase, a quarter at a time', () => {
   assert.equal(presses, 3);
   finishCells(b, 1);
   assert.equal(shareDone(b), 1);
+});
+
+test('a child who is stuck needs less and less, but never nothing at all', () => {
+  const steps = [0, 1, 2, 3, 4, 20].map(enough);
+  assert.equal(steps[0], ENOUGH);
+  steps.slice(1).forEach((s, i) => assert.ok(s <= steps[i]! && s > 0.1));
 });

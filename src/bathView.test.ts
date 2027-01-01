@@ -26,7 +26,7 @@ function page(ctx: TestContext, paper: (canvas: object) => unknown) {
   set('ResizeObserver', class { constructor(f: () => void) { at.resized = f; } observe() {} disconnect() { at.watching = false; } });
   set('requestAnimationFrame', () => { throw new Error('no loop here'); });
 
-  renderBath({ innerHTML: '', querySelector: part } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() { at.roars++; }, chime() {}, hush() { at.hushed++; } });
+  renderBath({ innerHTML: '', querySelector: part } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() { at.roars++; }, chime() {}, hush() { at.hushed++; }, say() {} });
   const load = async (): Promise<void> => { part('.bath .art img').dispatchEvent(new Event('load')); await new Promise((r) => setImmediate(r)); };
   return { at, part, load };
 }

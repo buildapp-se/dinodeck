@@ -763,6 +763,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .bubble { background: radial-gradient(circle at 32% 28%, #fff 0 12%, rgb(255 255 255 / .25) 30%, rgb(190 225 240 / .35) 70%, rgb(90 150 185 / .7) 98%); animation: float 1.5s ease-out both; }
 .suds { background: radial-gradient(circle at 40% 35%, #fff 45%, #dcecf6 80%, #9fc3d9); animation: run-off 700ms ease-in both; }
 .drip { background: #5fa9c9; box-shadow: inset 1px 1px 0 1px rgb(255 255 255 / .7); }
+.twinkle { background: #fff6b8; border-radius: 0 !important; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); filter: drop-shadow(0 0 4px #ffc933); animation: twinkle 1100ms ease-in-out both; }
+@keyframes twinkle { 0%, 100% { transform: translate(-50%, -50%) scale(0); } 50% { transform: translate(-50%, -50%) scale(1) rotate(45deg); } }
+.bath-tool .point { display: none; right: auto; left: 46%; top: 42%; width: 64px; height: 64px; animation: none; }
+.bath-tool.idle .point { display: block; }
 .drip.fly { animation: drop 800ms both; }
 @keyframes float { from { transform: translate(-50%, -50%) scale(.3); } 80% { opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); opacity: 0; } }
 @keyframes run-off { from { transform: translate(-50%, 0); } 85% { opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(.7); opacity: 0; } }

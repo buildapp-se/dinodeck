@@ -13,6 +13,10 @@ export interface Point { x: number; y: number }
 export const COLS = 14;
 /** Rubbed this far, the rest goes by itself: no child hunts for the last spot. */
 export const ENOUGH = 0.75;
+/** So long without a new clean spot, and what is left sparkles. */
+export const STUCK_MS = 5000;
+/** How much has to be done once the child has been stuck `times` times: each time a little less, so nobody gives up on the last spots. */
+export const enough = (times: number): number => Math.max(0.15, ENOUGH - 0.2 * times);
 /** A cell with less than this much mud in it is not worth looking for. */
 const SOME = 0.2;
 /** Strokes straight over a cell before it is done. */
@@ -55,7 +59,8 @@ export function rub(b: Bath, from: Point, to: Point, r: number): { touched: bool
 
 export const centre = (b: Bath, i: number): Point => ({ x: (i % b.cols) + 0.5, y: Math.floor(i / b.cols) + 0.5 });
 
-const undone = (b: Bath): number[] => b.left.flatMap((left, i) => (left ? [i] : []));
+/** The cells that are left. */
+export const undone = (b: Bath): number[] => b.left.flatMap((left, i) => (left ? [i] : []));
 
 /** Finishes `share` of all the cells that count: a press on the button, or the rest when enough is done. */
 export function finishCells(b: Bath, share: number): number[] {

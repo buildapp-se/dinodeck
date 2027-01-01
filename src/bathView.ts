@@ -1,4 +1,4 @@
-import { COLS, ENOUGH, centre, finishCells, newBath, nextPhase, rub, shareDone, type Bath, type Point } from './bath.ts';
+import { COLS, STUCK_MS, centre, enough, finishCells, newBath, nextPhase, rub, shareDone, undone, type Bath, type Point } from './bath.ts';
 import { burstHtml } from './challengeView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { icon } from './icons.ts';
@@ -18,6 +18,8 @@ export interface BathContext {
   roar(id: string, el: HTMLElement): void;
   chime(kind: 'scrub' | 'splash' | 'rain'): void;
   hush(): void;
+  /** Reads the instruction aloud, for the child who cannot read it. */
+  say(key: 'rub' | 'rinse'): void;
 }
 
 /** The mud and the foam are drawn at this size (longest side) and stretched over the picture, so a turned screen changes nothing. */
@@ -93,7 +95,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
         <div class="washed"><div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><canvas aria-hidden="true"></canvas></div></div>
         <i class="pool near"></i>
         <div class="bits" aria-hidden="true"></div>
-        <div class="bath-tool idle" aria-hidden="true">${SPONGE}${SHOWER}<i class="water"></i></div>
+        <div class="bath-tool idle" aria-hidden="true">${SPONGE}${SHOWER}<i class="water"></i><span class="point">${icon('hand')}</span></div>
         <p class="run-hint" role="status">${t(l, 'rub')}!</p>
         <button type="button" class="big bath-do">${t(l, 'rub')}</button>
         <div class="run-end">
@@ -123,6 +125,10 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   let sounded = -SOUND_MS;
   let bubbled = 0;
   let ended = 0;
+  /** When the last spot got clean, and how many times the child has been stuck in this phase. */
+  let progress = performance.now();
+  let stuck = 0;
+  let eased = 0;
 
   const after = (ms: number, what: () => void): void => void setTimeout(() => { if (stage.isConnected) what(); }, ms);
   /** How wide the sponge rubs, from the middle, in px: never less than a fingertip. */
@@ -222,6 +228,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
 
   const goOn = (): void => {
     nextPhase(bath!);
+    [progress, stuck] = [performance.now(), 0];
     busy = false;
     if (bath!.phase === 'clean') { foam!.canvas.width = 0; canvas.hidden = true; busy = true; return finish(); }
     mud!.clearRect(0, 0, canvas.width, canvas.height);
@@ -233,12 +240,14 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     hint.textContent = `${t(l, 'rinse')}!`;
     hint.classList.remove('gone');
     button.textContent = t(l, 'rinse');
+    ctx.say('rinse');
   };
 
   /** Draws what was rubbed, and goes on to the next phase when enough is done. */
   const rubbed = (cells: readonly number[]): void => {
     cover(cells);
-    if (shareDone(bath!) >= ENOUGH) {
+    if (cells.length) progress = performance.now();
+    if (shareDone(bath!) >= enough(stuck)) {
       busy = true;
       const rest = finishCells(bath!, 1).sort(() => Math.random() - 0.5);
       const all = rest.length;
@@ -255,6 +264,25 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     }
     show();
   };
+
+  /** What is left sparkles, and a tool nobody holds goes there and shows how. */
+  const point = (): void => {
+    const size = washed.clientWidth / COLS;
+    const left = undone(bath!).sort(() => Math.random() - 0.5).map((i) => { const c = centre(bath!, i); return { x: washed.offsetLeft + c.x * size, y: washed.offsetTop + c.y * size }; });
+    left.slice(0, 9).forEach((at, i) => after(i * 90, () => bit('twinkle', at.x, at.y, Math.max(26, size * 1.1), 0, 0)));
+    if (fingers.size || !left[0]) return;
+    tool.classList.add('idle');
+    setTool(left[0].x, left[0].y);
+  };
+  const look = (): void => after(1300, () => {
+    if (!bath || bath.phase === 'clean') return;
+    const wait = performance.now() - progress;
+    if (!busy && wait > STUCK_MS) {
+      if (shareDone(bath) && performance.now() - eased > STUCK_MS) { eased = performance.now(); stuck++; rubbed([]); }
+      if (!busy) point();
+    }
+    look();
+  });
 
   /** The finger, in the stage and on the picture. */
   const move = (e: PointerEvent): void => {
@@ -342,6 +370,8 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     bath = newBath(cells, COLS);
     if (!bath.counts.includes(true)) return finish(); // nothing to rub: never leave the child with a sponge that does nothing
     show();
+    progress = performance.now();
+    look();
   };
   // WebKit draws nothing on a canvas from a picture that has loaded but is not decoded yet.
   img.addEventListener('load', () => void img.decode().then(begin, begin));
@@ -359,4 +389,5 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   });
   watch.observe(stage);
   button.focus({ preventScroll: true });
+  ctx.say('rub');
 }
