@@ -82,7 +82,10 @@ export const STARTERS: Dino[] = [
         sv: 'Det är kortare tid mellan T. rex och oss än mellan T. rex och Stegosaurus.',
         en: 'It lived closer in time to us than to Stegosaurus.',
       },
-      { sv: 'Den hade bara två fingrar på varje hand.', en: 'It had only two fingers on each hand.' },
+      {
+        sv: 'Den svalde bitar av ben. Det vet forskare, för bitarna finns kvar i dess förstenade bajs.',
+        en: 'It swallowed pieces of bone. Scientists know this because the pieces are still there in its fossil poo.',
+      },
     ],
     sound: {
       sv: 'Forskare tror inte att den röt som på film. Kanske gjorde den djupa, mullrande ljud med stängd mun, ungefär som en krokodil eller en struts.',
@@ -125,7 +128,10 @@ export const STARTERS: Dino[] = [
         sv: 'Forskare har hittat bitmärken från Tyrannosaurus på Triceratops-ben.',
         en: 'Scientists have found Tyrannosaurus bite marks on Triceratops bones.',
       },
-      { sv: 'Den hade en näbb, ungefär som en papegoja.', en: 'It had a beak, a bit like a parrot.' },
+      {
+        sv: 'Den som först undersökte hornen trodde att de kom från en jättestor bisonoxe.',
+        en: 'The first scientist to study its horns thought they came from a giant bison.',
+      },
     ],
     sound: {
       sv: 'Ingen vet säkert. Forskare som har undersökt innerörat tror att Triceratops var bra på att höra djupa ljud. Kanske lät den djupt själv också.',
@@ -165,8 +171,8 @@ export const STARTERS: Dino[] = [
     facts: [
       { sv: 'Hjärnan var ungefär lika stor som en lime.', en: 'Its brain was about the size of a lime.' },
       {
-        sv: 'Den var redan ett fossil när Tyrannosaurus rex levde.',
-        en: 'It was already a fossil when Tyrannosaurus rex was alive.',
+        sv: 'Först trodde man att plattorna låg platt på ryggen, som på ett tak. Därför heter den taködla.',
+        en: 'At first people thought the plates lay flat on its back, like on a roof. That is why its name means roof lizard.',
       },
       { sv: 'De största plattorna var över en halv meter höga.', en: 'The biggest plates were over half a metre tall.' },
     ],
@@ -198,8 +204,8 @@ export const STARTERS: Dino[] = [
       en: 'A giant plant-eater with a long neck that reached up to the treetops.',
     },
     long: {
-      sv: 'Brachiosaurus hade längre framben än bakben, så ryggen lutade nedåt som på en giraff. Det är därför den heter armödla. Med halsen rakt upp kunde den äta blad som inga andra djur nådde. Den behövde äta enorma mängder växter varje dag.',
-      en: 'Brachiosaurus had longer front legs than back legs, so its back sloped down like a giraffe\'s. That is why its name means arm lizard. With its neck held up it could eat leaves no other animal could reach. It needed to eat huge amounts of plants every day.',
+      sv: 'Brachiosaurus hade längre framben än bakben, så ryggen lutade nedåt som på en giraff. Det är därför den heter armödla. Med halsen rakt upp kunde den äta blad så högt uppe att få andra djur nådde dem. Den behövde äta enorma mängder växter varje dag.',
+      en: "Brachiosaurus had longer front legs than back legs, so its back sloped down like a giraffe's. That is why its name means arm lizard. With its neck held up it could eat leaves so high up that few other animals could reach them. It needed to eat huge amounts of plants every day.",
     },
     facts: [
       { sv: 'Den vägde ungefär lika mycket som sex elefanter.', en: 'It weighed about as much as six elephants.' },
@@ -243,7 +249,10 @@ export const STARTERS: Dino[] = [
         en: 'One famous fossil shows a Velociraptor in the middle of a fight with a Protoceratops.',
       },
       { sv: 'Den levde i en öken med sanddyner.', en: 'It lived in a desert full of sand dunes.' },
-      { sv: 'Fåglar är faktiskt dinosaurier, de enda som finns kvar i dag.', en: 'Birds actually are dinosaurs, the only ones still around today.' },
+      {
+        sv: 'En Velociraptor hade en benbit från en flygödla i magen när den dog.',
+        en: 'One Velociraptor had a bone from a flying reptile in its stomach when it died.',
+      },
     ],
     sound: {
       sv: 'Ingen vet hur den lät. Men forskare har undersökt örat och tror att Velociraptor kunde höra ganska ljusa ljud.',
@@ -283,8 +292,8 @@ export const STARTERS: Dino[] = [
     facts: [
       { sv: 'Svansen hade omkring 80 ben.', en: 'Its tail had around 80 bones.' },
       {
-        sv: 'En del forskare tror att svansen kunde smälla som en piska.',
-        en: 'Some scientists think its tail could crack like a whip.',
+        sv: 'Forskare har räknat ut att spetsen på en sådan svans kunde svepa fram i ungefär 100 kilometer i timmen. Så fort kör bilar på stora vägar.',
+        en: 'Scientists have worked out that the tip of a tail like this could sweep along at about 100 kilometres an hour. That is as fast as cars drive on big roads.',
       },
       { sv: 'Den bytte ut sina tänder ungefär en gång i månaden.', en: 'It replaced its teeth about once a month.' },
     ],
@@ -327,7 +336,10 @@ export const STARTERS: Dino[] = [
     facts: [
       { sv: 'Den var en av de största pansardinosaurierna.', en: 'It was one of the biggest ankylosaurs, the dinosaurs with armour like a tank.' },
       { sv: 'Svansklubban kunde väga lika mycket som ett barn.', en: 'Its tail club could weigh as much as a child.' },
-      { sv: 'Den levde samtidigt som Tyrannosaurus rex.', en: 'It lived at the same time as Tyrannosaurus rex.' },
+      {
+        sv: 'Den behövde äta ungefär 60 kilo växter om dagen. Det är ungefär lika mycket som en elefant äter.',
+        en: 'It needed to eat about 60 kilos of plants a day. That is about as much as an elephant eats.',
+      },
     ],
     sound: {
       sv: 'Ingen vet säkert. Hos en släkting har forskare hittat struphuvudet, den del av halsen som hjälper till att göra ljud. De tror att släktingen kanske kunde ändra sina läten ungefär som en fågel.',
@@ -366,7 +378,10 @@ export const STARTERS: Dino[] = [
       en: 'Pteranodon belongs to the pterosaurs, a separate group related to dinosaurs. Its wings were made of skin stretched out by one very long finger. Its beak had no teeth, and its head carried a long crest. Males were bigger and had a longer crest than females.',
     },
     facts: [
-      { sv: 'Varje vinge hölls uppe av ett enda långt finger.', en: 'Each wing was held up by one long finger.' },
+      {
+        sv: 'Man har hittat ett halsben från en Pteranodon med en hajtand fastkilad intill. En haj hade bitit den.',
+        en: 'A neck bone from a Pteranodon has been found with a shark tooth wedged against it. A shark had bitten it.',
+      },
       { sv: 'Man har hittat fiskben i magen på en Pteranodon.', en: 'Fish bones have been found in the stomach of a Pteranodon.' },
       {
         sv: 'Fossilen hittas mitt i USA, där det en gång låg ett hav.',
