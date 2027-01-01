@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { COLOURS, ERASER, FILL, MAX_CHARS, MAX_POINTS, PAINT_KEY, WIDTHS, addPoint, limit, paintStore, parseArt, simplify, type Stroke } from './paint.ts';
+import { COLOURS, ERASER, FILL, MAX_CHARS, MAX_POINTS, PAINT_KEY, PATTERNS, WIDTHS, addPoint, limit, paintStore, parseArt, simplify, type Stroke } from './paint.ts';
 import { isBackup, parseState } from './state.ts';
 
 const ids = ['triceratops', 'spinosaurus', 'stegosaurus'];
@@ -28,11 +28,18 @@ test('strokes come back as they were saved, under a key of their own', (ctx) => 
   assert.deepEqual(paintStore(ids).of('spinosaurus'), []);
 });
 
+test('a pattern over the whole animal is saved and read back', (ctx) => {
+  storage(ctx);
+  const all = PATTERNS.map((_, i): Stroke => ({ c: 1, w: FILL + 1 + i, p: [] }));
+  paintStore(ids).set('triceratops', all);
+  assert.deepEqual(paintStore(ids).of('triceratops'), all);
+});
+
 test('junk is dropped, numbers are clamped, an animal of a newer version is kept untouched', (ctx) => {
   for (const junk of [null, 7, 'x', [], {}, { art: null }, { art: 'x' }]) assert.deepEqual(parseArt(junk, ids), {});
   const newer = [{ c: 99, w: 'glitter', p: 'curves' }];
   assert.deepEqual(parseArt({ v: 1, art: {
-    triceratops: [red, null, 5, { ...red, c: ERASER + 1 }, { ...red, c: 0.5 }, { ...red, w: FILL + 1 }, { ...red, w: -1 }, { c: 1, w: 1 }, { c: 1, w: 1, p: [5] },
+    triceratops: [red, null, 5, { ...red, c: ERASER + 1 }, { ...red, c: 0.5 }, { ...red, w: FILL + PATTERNS.length + 1 }, { ...red, w: -1 }, { c: 1, w: 1 }, { c: 1, w: 1, p: [5] },
       { c: 1, w: 1, p: [-5, 2000, 'a', 3, 1.4, 7, 9] }, { c: 1, w: FILL, p: [1, 2] }],
     spinosaurus: 'x', stegosaurus: [{}], 'new-dino': newer, '<b>': [red], __proto__x: [red],
   } }, ids), { triceratops: [red, { c: 1, w: 1, p: [0, 1000, 1, 7] }, { c: 1, w: FILL, p: [] }], 'new-dino': newer });

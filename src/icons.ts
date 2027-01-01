@@ -21,6 +21,10 @@ const paths = {
   run: '<circle cx="15.5" cy="4.5" r="2"/><path d="M13 9l-3 5 4 2.5-1 5M10 14l-1.5 4H4M7 12l1.5-3.5L13 9l3 3h3.5M2 7h3M2 11h2"/>',
   shower: '<path d="M4 21V7a4 4 0 0 1 8 0v1"/><path d="M7 12a5 4 0 0 1 10 0z"/><path d="M8 16v1M12 16v1M16 16v1M8 20.5v.5M12 20.5v.5M16 20.5v.5"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+  moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+  dots: '<circle cx="7" cy="7" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  stripes: '<path d="M6 4c3 4-3 12 0 16M12 4c3 4-3 12 0 16M18 4c3 4-3 12 0 16" stroke-width="3"/>',
+  scales: '<path d="M3 6a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M6 12a3 3 0 0 0 6 0 3 3 0 0 0 6 0M3 18a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 } as const;
 

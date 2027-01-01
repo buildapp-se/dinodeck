@@ -549,31 +549,31 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .palette svg { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--card); color: var(--ink); stroke-width: 4; visibility: hidden; }
 .palette [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); }
 .palette [aria-pressed='true'] svg { visibility: visible; }
-.paint-tools { display: flex; gap: 6px; }
+.paint-tools { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 54px)); justify-content: center; gap: 6px; }
+.paint-tools .paint-tool { width: 100%; }
 .paint-tool { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: var(--r-m); background: var(--page-2); color: var(--ink); cursor: pointer; }
 .paint-tool svg { width: 26px; height: 26px; }
 .paint-tool i { width: 26px; height: 26px; border-radius: 50%; background: currentColor; }
 .paint-tool[data-width='0'] i { width: 10px; height: 10px; }
 .paint-tool[aria-pressed='true'] { background: var(--forest); color: var(--card); }
-.paint-done { min-height: 46px; padding: 4px 10px; font-size: 1.35rem; }
+.paint-done { grid-column: 1 / -1; min-height: 46px; padding: 4px 10px; font-size: 1.35rem; }
 /* Room to spare: bigger pans, and the way on gets a row of its own. */
 @media (orientation: portrait) and (min-height: 700px) {
   .paint { gap: 12px; }
   .palette { gap: 10px; }
   .palette button, .paint-tool { width: 54px; height: 54px; }
-  .paint-tools { grid-column: 1 / -1; justify-content: center; gap: 12px; }
-  .paint-done { grid-column: 1 / -1; min-height: 64px; }
+  .paint-done { min-height: 64px; }
 }
 @media (orientation: portrait) and (min-width: 700px) { .palette { grid-template-columns: repeat(10, 1fr); } }
 @media (orientation: landscape) {
   .paint { grid-template: auto auto auto minmax(56px, 1fr) / minmax(0, 1fr) 316px; gap: 12px 20px; width: min(100% - 32px, 1200px); padding: 8px 0 12px; }
   .paint > * { grid-column: 2; }
   .paint .paint-sheet { grid-area: 1 / 1 / -1 / 2; }
-  .paint-tools { justify-content: space-between; }
   .paint-done { align-self: start; min-height: 56px; }
 }
 @media (orientation: landscape) and (min-height: 541px) {
   .paint { row-gap: 20px; }
+  .paint-tools { grid-template-columns: repeat(4, 54px); gap: 10px; }
   .palette { gap: 14px 8px; }
   .palette button, .paint-tool { width: 54px; height: 54px; }
   .paint-done { min-height: 72px; }
@@ -630,6 +630,29 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end .big { min-height: 72px; padding: 6px; font-size: 1.35rem; }
 .run-end .again { background: var(--ochre); color: var(--ink); }
 @media (max-height: 540px) { .run-end { padding: 8px; } .run-end p { font-size: 1.1rem; } .run-end div { margin-top: 6px; } .run-end .big { min-height: 52px; } }
+
+/* The torch (torchView.ts): the landscape in the dark, and a round light where the finger is. */
+.night { cursor: none; }
+.night .bg { filter: brightness(.75) saturate(.8); transition: filter 900ms; }
+.hiders { position: absolute; inset: 0; }
+.hiders button { position: absolute; translate: -50% -50%; padding: 0; border: 0; background: none; cursor: inherit; touch-action: none; }
+.hiders img { display: block; width: 100%; -webkit-user-drag: none; }
+.hiders .flip { scale: -1 1; }
+.hiders .found { z-index: 2; filter: drop-shadow(0 0 10px rgb(255 226 140 / .9)); }
+.hiders:has(.found) { z-index: auto; }
+.dark { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle max(90px, 15vmin) at var(--x, 50%) var(--y, 50%), rgb(255 232 160 / .16) 55%, rgb(9 16 44 / .7) 88%, rgb(9 16 44 / .94)); transition: opacity 900ms; }
+.night .glimmer { z-index: 2; animation: glimmer 1.6s ease-in-out infinite; }
+@keyframes glimmer { 0%, 100% { opacity: 0; } 50% { opacity: .5; } }
+.dawn .dark { opacity: 0; }
+.dawn .bg { filter: none; }
+.dawn { cursor: auto; }
+.torch .run-hint[hidden] { display: none; }
+.torch .run-hint, .torch .run-end, .torch .eat-note { z-index: 3; }
+.night-count { display: flex; gap: 8px; }
+.night-count i { width: 24px; height: 24px; border-radius: 50%; background: #26335f; }
+.night-count .on { background: #ffd75e; box-shadow: 0 0 10px #ffc933; animation: star-in 360ms var(--ease-out); }
+.scene .seg .night-btn { display: grid; place-items: center; width: 52px; height: 44px; border-radius: var(--r-pill); background: #26335f; color: #ffd75e; }
+.night-btn svg { width: 24px; height: 24px; fill: currentColor; }
 
 /* Bath: a tiled washing place with a shallow pool. The size of the animal (.washed) and of the sponge (--r) come from bathView.ts. */
 .bath { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; width: min(100% - 24px, 1200px); margin: 0 auto; padding: 4px 0 10px; user-select: none; -webkit-user-select: none; }

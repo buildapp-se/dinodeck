@@ -18,6 +18,7 @@ import { renderRun } from './runView.ts';
 import { renderScene } from './sceneView.ts';
 import { PAINT_KEY, paintStore } from './paint.ts';
 import { renderPaint, showPainted } from './paintView.ts';
+import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
@@ -616,7 +617,7 @@ function renderNav(): void {
   const l = lang();
   const h = location.hash;
   const card = backTo === '#/tidslinje' ? 'time' : 'fav';
-  const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') || (/^#\/(mala|spring|bada)\//.test(h) && paintFrom !== '#/') ? card : h.startsWith('#/favoriter') ? 'fav' : 'deck';
+  const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') || h === '#/natt' ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') || (/^#\/(mala|spring|bada)\//.test(h) && paintFrom !== '#/') ? card : h.startsWith('#/favoriter') ? 'fav' : 'deck';
   const toWin = DINOS.filter((d) => !d.starter).length;
   const cur = (k: string) => (k === here ? ' aria-current="page"' : '');
   nav.innerHTML = `
@@ -718,6 +719,7 @@ function render(visit = true): void {
   else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
   else if (toBath) renderChallenge(toBath.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
+  else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), roar, chime: (kind, step) => { if (!state.muted) chime(kind, step); } });
   else if (hash.startsWith('#/scen')) {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
     const [, , selectId, mine] = hash.split('/');
@@ -803,7 +805,7 @@ window.addEventListener('storage', (e) => {
   else render(false);
 });
 // On the way to the scene the roar comes when the animal lands, and in a run the first bite comes by itself, and phones only start sound in a tap.
-document.addEventListener('click', (e) => { if (!state.muted && (e.target as Element).closest('a[href^="#/scen/"], a[href^="#/spring/"], a[href^="#/bada/"]')) wakeSound(); });
+document.addEventListener('click', (e) => { if (!state.muted && (e.target as Element).closest('a[href^="#/scen/"], a[href^="#/spring/"], a[href^="#/bada/"], a[href="#/natt"]')) wakeSound(); });
 // Links out of the app go through an adult question (app stores' rule for children's apps).
 document.addEventListener('click', (e) => {
   const link = (e.target as Element).closest<HTMLElement>('[data-gate]');

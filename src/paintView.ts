@@ -1,5 +1,5 @@
 import type { Dino, Lang } from './dinos.ts';
-import { COLOURS, ERASER, FILL, WIDTHS, addPoint, simplify, type PaintStore, type Stroke } from './paint.ts';
+import { COLOURS, ERASER, FILL, PATTERNS, WIDTHS, addPoint, simplify, type PaintStore, type Stroke } from './paint.ts';
 import { icon } from './icons.ts';
 import { wakeSound } from './sound.ts';
 import { t } from './text.ts';
@@ -14,10 +14,34 @@ async function loadLine(id: string): Promise<HTMLImageElement> {
   return img;
 }
 
+/** The same spots, stripes and scales every time: it is drawn anew on each change. Sizes follow the width, so it looks alike on every screen. */
+function drawPattern(g: CanvasRenderingContext2D, kind: (typeof PATTERNS)[number]): void {
+  const { width: w, height: h } = g.canvas;
+  const s = w / (kind === 'scales' ? 22 : 13);
+  g.lineWidth = s * (kind === 'scales' ? 0.16 : 0.42);
+  g.lineCap = 'round';
+  for (let row = 0; row * s < h + s; row++) {
+    for (let col = -1; col * s < w + s; col++) {
+      const wob = Math.sin(row * 12.9 + col * 78.2); // uneven, like on an animal
+      const x = (col + (row % 2) / 2) * s;
+      const y = row * s;
+      g.beginPath();
+      if (kind === 'dots') { g.ellipse(x + wob * s * 0.15, y, s * (0.27 + 0.07 * wob), s * 0.25, wob, 0, 7); g.fill(); }
+      else if (kind === 'scales') { g.arc(x, y * 0.75, s / 2, 0, Math.PI); g.stroke(); }
+      else if (row === 0) {
+        g.moveTo(x, 0);
+        for (let d = 0; d <= h; d += s / 2) g.lineTo(x + Math.sin(d / s + col) * s * 0.28, d);
+        g.stroke();
+      }
+    }
+  }
+}
+
 function drawStroke(g: CanvasRenderingContext2D, s: Stroke): void {
   const { width: w, height: h } = g.canvas;
   g.fillStyle = g.strokeStyle = COLOURS[s.c]?.hex ?? '#fff';
   if (s.w === FILL) return g.fillRect(0, 0, w, h);
+  if (s.w > FILL) return drawPattern(g, PATTERNS[s.w - FILL - 1]!);
   g.lineWidth = WIDTHS[s.w]! * w;
   g.lineCap = g.lineJoin = 'round';
   const at = (i: number): [number, number] => [(s.p[i]! / 1000) * w, (s.p[i + 1]! / 1000) * h];
@@ -102,6 +126,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
         <button type="button" class="paint-tool" data-width="1" aria-label="${t(l, 'thickBrush')}"><i></i></button>
         <button type="button" class="paint-tool" data-colour="${ERASER}" aria-label="${t(l, 'eraser')}">${icon('eraser')}</button>
         <button type="button" class="paint-tool" data-do="fill" aria-label="${t(l, 'paintAll')}">${icon('fill')}</button>
+        ${PATTERNS.map((p, i) => `<button type="button" class="paint-tool" data-pattern="${FILL + 1 + i}" aria-label="${t(l, p)}">${icon(p)}</button>`).join('')}
       </div>
       <a class="big paint-done" href="#/scen/${d.id}/min">${t(l, 'done')}</a>
     </section>`;
@@ -202,6 +227,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
     if (b.dataset.colour) colour = Number(b.dataset.colour);
     if (b.dataset.width) width = Number(b.dataset.width);
     if (b.dataset.do === 'fill') save([...store.of(d.id), { c: colour, w: FILL, p: [] }]);
+    if (b.dataset.pattern) save([...store.of(d.id), { c: colour, w: Number(b.dataset.pattern), p: [] }]);
     if (b.dataset.do === 'undo') save(store.of(d.id).slice(0, -1));
     if (b.matches('.paint-done')) wakeSound(); // the roar comes in the next view, and phones allow sound only from a tap
     mark();

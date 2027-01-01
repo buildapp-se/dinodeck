@@ -189,6 +189,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     <section class="scene">
       <div class="seg" role="group">
         ${PERIODS.map((p) => `<button type="button" data-bg="${p}"><img src="img/bg-${p}-thumb.webp" alt="" width="120" height="80">${periodName(l, p)}</button>`).join('')}
+        <a class="night-btn" href="#/natt" aria-label="${t(l, 'torch')}">${icon('moon')}</a>
         <button type="button" class="print-btn" data-print aria-label="${t(l, 'printColour')}">${icon('print')}</button>
       </div>
       <div class="stage">

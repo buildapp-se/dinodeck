@@ -5,9 +5,9 @@ import { isId } from './state.ts';
 export interface Stroke {
   /** Index in COLOURS, or ERASER. */
   c: number;
-  /** Index in WIDTHS, or FILL. */
+  /** Index in WIDTHS, FILL, or FILL + 1 + an index in PATTERNS. */
   w: number;
-  /** x,y,x,y as whole numbers 0 to 1000, fractions of the drawing's width and height. Empty for FILL. */
+  /** x,y,x,y as whole numbers 0 to 1000, fractions of the drawing's width and height. Empty for FILL and the patterns. */
   p: number[];
 }
 export type Art = Record<string, Stroke[]>;
@@ -31,6 +31,9 @@ export const ERASER = COLOURS.length;
 export const WIDTHS = [0.03, 0.09] as const;
 /** The brush index that paints the whole animal at once. */
 export const FILL = WIDTHS.length;
+/** Brush indexes after FILL: a pattern over the whole animal in the chosen colour. Saved by index: add at the end. */
+export const PATTERNS = ['dots', 'stripes', 'scales'] as const;
+const LAST = FILL + PATTERNS.length;
 
 const STEP = 8;
 /** Adds a point, unless it is too close to the last one to be seen. */
@@ -87,8 +90,8 @@ const unit = (v: number): number => Math.min(1000, Math.max(0, Math.round(v)));
 function parseStrokes(raw: unknown[]): Stroke[] {
   return limit(raw.flatMap((v): Stroke[] => {
     const s = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
-    if (!index(s.c, ERASER) || !index(s.w, FILL)) return [];
-    if (s.w === FILL) return [{ c: s.c, w: s.w, p: [] }];
+    if (!index(s.c, ERASER) || !index(s.w, LAST)) return [];
+    if (s.w >= FILL) return [{ c: s.c, w: s.w, p: [] }];
     const from: unknown[] = Array.isArray(s.p) ? s.p : [];
     const p: number[] = [];
     for (let i = 0; i + 1 < from.length; i += 2) {
