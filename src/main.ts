@@ -1,6 +1,6 @@
 import './style.css';
 import { attachDrag, flyOff, type DragHandlers } from './deck.ts';
-import { onPicture } from './picture.ts';
+import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
 import { BEETLE, HEAVY, LONG, PERSON, drawRow, rowName, rowOf, type Row } from './compare.ts';
@@ -325,8 +325,7 @@ const handlers: DragHandlers = {
       return;
     }
     if (!state.muted && img instanceof HTMLImageElement && img.closest('.front .art') && card.dataset.id) {
-      const box = img.getBoundingClientRect();
-      if (onPicture(box.width, box.height, img.naturalWidth, img.naturalHeight, at!.x - box.left, at!.y - box.top)) {
+      if (onAnimal(img, at!.x, at!.y)) {
         roar(card.dataset.id, img);
         return;
       }
@@ -688,8 +687,8 @@ function renderDetail(d: Dino): void {
       <div class="pager">${go('prev', before, 'prevAnimal')}${go('next', after, 'nextAnimal')}</div>
     </article>`;
   fitScale(view, d);
-  const picture = view.querySelector<HTMLElement>('.detail .art img');
-  picture?.addEventListener('click', () => { if (!state.muted) roar(d.id, picture); });
+  const picture = view.querySelector<HTMLImageElement>('.detail .art img');
+  picture?.addEventListener('click', (e) => { if (!state.muted && onAnimal(picture, e.clientX, e.clientY)) roar(d.id, picture); });
   const baby = view.querySelector<HTMLElement>('.detail .art img.baby');
   baby?.addEventListener('click', () => hop(d.id, baby));
   view.querySelector('#print-dino')!.addEventListener('click', () => void printSheet(dinoSheet(d)));
