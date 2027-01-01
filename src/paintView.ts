@@ -115,7 +115,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
       <div class="paint-top">
         <a class="chip" href="${ctx.back}">${icon('next')} ${t(l, 'back')}</a>
         <button type="button" class="paint-tool" data-do="undo" aria-label="${t(l, 'undo')}">${icon('undo')}</button>
-        <button type="button" class="chip" data-do="over">${t(l, 'startOver')}</button>
+        <button type="button" class="chip" data-do="over">${icon('trash')} <span>${t(l, 'removePainting')}</span></button>
       </div>
       <div class="paint-sheet"><canvas role="img" aria-label="${d.name}"></canvas></div>
       <div class="palette" role="group" aria-label="${t(l, 'colours')}">
@@ -135,6 +135,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
   const sheet = root.querySelector<HTMLElement>('.paint-sheet')!;
   const canvas = sheet.querySelector('canvas')!;
   const over = root.querySelector<HTMLButtonElement>('[data-do="over"]')!;
+  const overText = over.querySelector('span')!;
   const g = canvas.getContext('2d')!;
   const paint = canvasOf(1, 1);
   let line: HTMLImageElement | null = null;
@@ -202,7 +203,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
   const disarm = (): void => {
     clearTimeout(armed);
     armed = 0;
-    over.textContent = t(l, 'startOver');
+    overText.textContent = t(l, 'removePainting');
     over.classList.remove('confirm');
   };
   root.addEventListener('click', (e) => {
@@ -214,7 +215,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
       // Two taps, like the other buttons that throw something away.
       if (!armed) {
         armedAt = performance.now();
-        over.textContent = t(l, 'tapAgain');
+        overText.textContent = t(l, 'tapAgain');
         over.classList.add('confirm');
         armed = window.setTimeout(disarm, 4000);
       } else if (performance.now() - armedAt >= 600) { // a double tap is one tap

@@ -59,7 +59,7 @@ document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageEle
 
 // Where "back" on a card leads: the list the child came from.
 let backTo = '#/favoriter';
-// The same for the paint, run and bath views: the deck, or the card's own page.
+// The same for the paint, run and bath views: the deck, the card's own page, or the collection.
 let paintFrom = '#/';
 
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -500,11 +500,13 @@ const leftAt = { id: '', top: 0 };
 function renderFavorites(): void {
   const l = lang();
   const open = DINOS.filter(isOpen).length;
+  const mine = DINOS.filter((d) => isOpen(d) && paintings.of(d.id).length);
   const chip = (key: 'period' | 'diet' | 'group', value: string, label: string): string =>
     `<button type="button" class="chip" data-f="${key}" data-v="${value}" aria-pressed="${filter[key] === value}">${label}</button>`;
   view.innerHTML = `
     <section class="collection">
       <p class="win-count wide" aria-label="${t(l, 'collected')}: ${open} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * open) / DINOS.length)}%"></i></span>${open} / ${DINOS.length}</p>
+      ${mine.length ? `<section class="mine-row"><h2>${t(l, 'myPainted')}</h2><p>${t(l, 'myPaintedHow')}</p><ul>${mine.map((d) => `<li><a class="tile" href="#/mala/${d.id}">${artHtml(d)}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul></section>` : ''}
       <details class="find"${filter.q || filter.fav || filter.period || filter.diet || filter.group ? ' open' : ''}>
       <summary class="chip">${icon('search')} ${t(l, 'find')}</summary>
       <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'search')}" autocomplete="off" enterkeyhint="search">
@@ -517,6 +519,7 @@ function renderFavorites(): void {
       </details>
       <div id="found"></div>
     </section>`;
+  view.querySelectorAll<HTMLImageElement>('.mine-row img').forEach((img, i) => showPainted(img, mine[i]!.id, paintings.of(mine[i]!.id), artSrc(mine[i]!.id, state.cute)));
   const q = view.querySelector<HTMLInputElement>('#q')!;
   q.value = filter.q;
   const found = view.querySelector<HTMLElement>('#found')!;
@@ -702,12 +705,12 @@ function render(visit = true): void {
   const from = toPaint ?? toRun ?? toBath;
   if (from) {
     const kept = history.state as { backTo?: unknown; paintFrom?: unknown } | null;
-    const page = `#/dino/${from.id}`;
+    const back = (to: unknown): string => (to === `#/dino/${from.id}` || to === '#/favoriter' ? to : '#/');
     if (typeof kept?.paintFrom === 'string') {
-      paintFrom = kept.paintFrom === page ? page : '#/';
+      paintFrom = back(kept.paintFrom);
       if (typeof kept.backTo === 'string') backTo = kept.backTo;
     } else {
-      paintFrom = before === page ? page : '#/';
+      paintFrom = back(before);
       history.replaceState({ backTo, paintFrom }, '');
     }
   }

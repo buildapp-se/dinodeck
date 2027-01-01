@@ -9,6 +9,11 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-01: Mina målade djur (session, gren `claude/malade-2027-01-01`, klart)
+
+- reviewedAt 2027-01-01. Patrik: oklart hur en målning sparas och tas bort. Se CONTEXT raden Måla. En borttagen målning ligger kvar som tom lista i `dinodeck-paint`, det är meningen.
+- **Verifierat i Chromium:** `npm test` 169/169, målat två djur, hittat dem i Samling, tagit bort ett, tillbaka till Samling, på 360, 393 och 1 280 px. **Ej provat:** riktig telefon, Safari.
+
 ## 2027-01-01: Spring kortare med tydlig mun, piltangenter i kortleken (session, gren `claude/spring-2027-01-01`, klart)
 
 - reviewedAt 2027-01-01. Patriks tre synpunkter: Spring för lång, oklart var maten fångas, piltangenterna döda i kortleken. Se CONTEXT raderna Spring och Bläddring. Fångstfönstret är `near` i `runFrame` (`src/runView.ts`).
