@@ -39,7 +39,7 @@ function game(t: TestContext) {
   const kept: unknown[] = [];
   const ctx = {
     lang: 'sv', dinos: DINOS, matchPool: starters, target, wonCount: 0, artHtml: () => '', art: (id) => id, baby: (id) => id,
-    oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d) => won.push(d.id), roar() {}, chime() {}, say() {}, sayName() {},
+    oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d) => won.push(d.id), roar() {}, chime() {}, say() {}, sayName() {}, hasClip: () => false,
   } satisfies ChallengeContext;
   /** Presses the right answer, or a wrong one. */
   const answer = (right: boolean): void => {

@@ -25,15 +25,18 @@ export type Show =
   | { dig: string }
   | { baby: string }
   | { food: 'meat' | 'plants' }
-  | { sum: string }
+  /** A sum; `herd` draws it as animals that come, or walk off. */
+  | { sum: string; herd?: Herd }
   | { animal: string }
   | { pair: [string, string] }
   | { rows: Row[] };
 
+export interface Herd { a: number; b: number; minus: boolean }
+
 /** The picture that explains the answer. */
 export type Proof =
   | { counted: number[] }
-  | { frame: { a: number; b: number; minus: boolean } }
+  | { frame: Herd }
   | { grid: [number, number] }
   | { trio: { id: string; food?: Diet; note?: L; baby?: true }[] }
   | { rows: Row[] }
@@ -46,8 +49,8 @@ export interface Question {
   key: string;
   prompt: L;
   show?: Show;
-  /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. */
-  say?: 'count' | 'who' | 'longest' | 'baby' | 'meat' | 'plants';
+  /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. Played when it is recorded. */
+  say?: 'count' | 'who' | 'longest' | 'baby' | 'meat' | 'plants' | 'odd' | 'left' | 'together';
   options: Option[];
   answer: number;
   /** One true sentence or two about the answer, with the picture that shows it. */
@@ -71,8 +74,8 @@ export function shuffle<T>(rand: Rand, xs: readonly T[]): T[] {
 const both = (f: (lang: Lang) => string): L => ({ sv: f('sv'), en: f('en') });
 const same = (s: string): L => ({ sv: s, en: s });
 const text = (s: string, clue?: L): Option => ({ text: same(s), clue });
-/** "12 m", and "45 cm" for the small ones. */
-export const long = (l: Lang, m: number): string => (m < 1 ? `${Math.round(m * 100)} cm` : `${num(l, m)} m`);
+/** "12 m", and "45 cm" for the small ones, kept on one line by a hard space. */
+export const long = (l: Lang, m: number): string => (m < 1 ? `${Math.round(m * 100)}\u00a0cm` : `${num(l, m)}\u00a0m`);
 const metres = (m: number): L => both((l) => long(l, m));
 const one = <T>(rand: Rand, xs: readonly T[]): T | undefined => xs[int(rand, 0, xs.length - 1)];
 
@@ -129,25 +132,25 @@ function add({ rand, later }: Deal): Question {
   }, text(String(a + b)), near(rand, a + b, 1, 6).map((w) => text(String(w), ONE_BY_ONE)));
 }
 
-/** Plus and minus: within 10, and 11 to 20 late in a round for a child who has won a few cards. */
+/** Plus and minus, always with something left: within 10, and 11 to 20 late in a round for a child who has won a few cards. */
 function math({ rand, step, later }: Deal): Question {
   const minus = rand() < 0.5;
   const high = later && step > 2;
   const a = minus ? (high ? int(rand, 11, 20) : int(rand, 2, 10)) : high ? int(rand, 2, 10) : int(rand, 1, 9);
-  const b = minus ? int(rand, 1, Math.min(a, 9)) : high ? int(rand, 11 - a, 10) : int(rand, 1, 10 - a);
+  const b = minus ? int(rand, 1, Math.min(a - 1, 9)) : high ? int(rand, 11 - a, 10) : int(rand, 1, 10 - a);
   const value = minus ? a - b : a + b;
   const sum = `${a} ${minus ? '−' : '+'} ${b}`;
   const clue: L = minus
-    ? { sv: `Börja med ${a} prickar och ta bort ${b}.`, en: `Start with ${a} dots and take away ${b}.` }
-    : { sv: `Räkna prickarna: ${a} och ${b} till.`, en: `Count the dots: ${a} and ${b} more.` };
-  return build(rand, { kind: 'math', key: sum, prompt: same(`${sum} = ?`), show: { sum: `${sum} = ?` }, proof: { frame: { a, b, minus } }, why: same(`${sum} = ${value}`) },
-    text(String(value)), near(rand, value, 0).map((w) => text(String(w), clue)));
+    ? { sv: `${b} gick sin väg. Räkna dem som är kvar.`, en: `${b} walked away. Count the ones left.` }
+    : { sv: `Räkna djuren: ${a} och ${b} till.`, en: `Count the animals: ${a} and ${b} more.` };
+  return build(rand, { kind: 'math', key: sum, prompt: same(`${sum} = ?`), say: minus ? 'left' : 'together', show: { sum: `${sum} = ?`, herd: { a, b, minus } }, proof: { frame: { a, b, minus } }, why: same(`${sum} = ${value}`) },
+    text(String(value)), near(rand, value, 1).map((w) => text(String(w), clue)));
 }
 
-/** Multiplication. The wrong answers are neighbours in the table, so guessing by size does not help. */
+/** Multiplication, 3 × 4 and up. The wrong answers are neighbours in the table, so guessing by size does not help. */
 function times({ rand, step }: Deal): Question {
-  const a = int(rand, 2, step < 2 ? 5 : 10);
-  const b = int(rand, 3, 10);
+  const a = step < 2 ? int(rand, 3, 5) : int(rand, 4, 9);
+  const b = step < 2 ? int(rand, 4, 9) : int(rand, 6, 9);
   const clue: L = a > 5
     ? { sv: `5 × ${b} = ${5 * b}. Lägg till ${a - 5} × ${b}.`, en: `5 × ${b} = ${5 * b}. Add ${a - 5} × ${b}.` }
     : { sv: `Räkna ${Array<number>(a).fill(b).join(' + ')}.`, en: `Work out ${Array<number>(a).fill(b).join(' + ')}.` };
@@ -184,9 +187,9 @@ function measure({ rand, open, step }: Deal): Question | null {
       [{ id: a.id, n: 1 }, { id: b.id, n: 1 }], [{ id: a.id, n: 1 }, { id: b.id, n }],
       { sv: `Hur många gånger får ${b.lengthM} plats i ${a.lengthM}?`, en: `How many times does ${b.lengthM} fit into ${a.lengthM}?` }, n, false, [n + 1, n - 1, n + 2]);
   }
-  const d = pool[0];
+  const d = pool.find((x) => x.lengthM > 2);
   if (!d) return null;
-  const n = int(rand, 2, step < 2 ? 3 : 5);
+  const n = int(rand, 3, step < 2 ? 4 : 5);
   const m = d.lengthM;
   return ask(`row ${n} ${d.id}`,
     { sv: `${d.name} var ungefär ${m} meter lång. Hur lång blir en rad med ${n}?`, en: `${d.name} was about ${m} metres long. How long is a row of ${n}?` },
@@ -283,7 +286,7 @@ function odd({ rand, seen }: Deal): Question | null {
   const look: L = flew ? { sv: 'Leta efter den som hade vingar.', en: 'Look for the one with wings.' } : { sv: 'Leta efter den som levde i vattnet.', en: 'Look for the one that lived in water.' };
   const note: L = { sv: 'dinosaurie', en: 'dinosaur' };
   return build(rand, {
-    kind: 'odd', key: `odd ${right.id}`, prompt: { sv: 'Vilken är inte en dinosaurie?', en: 'Which one is not a dinosaur?' },
+    kind: 'odd', key: `odd ${right.id}`, prompt: { sv: 'Vilken är inte en dinosaurie?', en: 'Which one is not a dinosaur?' }, say: 'odd',
     why: { sv: `${right.name} var en ${is.sv}. Dinosaurier gick med benen rakt under kroppen.`, en: `${right.name} was a ${is.en}. Dinosaurs walked with their legs straight under the body.` },
     proof: { trio: [{ id: right.id, note: is }, ...wrong.map((d) => ({ id: d.id, note }))] },
   }, { dino: right.id }, wrong.map((d) => ({ dino: d.id, badge: note, clue: { sv: `${d.name} är en dinosaurie. ${look.sv}`, en: `${d.name} is a dinosaur. ${look.en}` } })));
@@ -451,7 +454,7 @@ export function drawQuestion(level: Level, rand: Rand, open: readonly Dino[], wi
   const deal: Deal = { rand, open, seen: open.filter((d) => withImage.includes(d.id)), step, later };
   const make: Record<Kind, () => Question | null> = {
     count: () => count(deal), add: () => add(deal), math: () => math(deal), times: () => times(deal), measure: () => measure(deal),
-    silhouette: () => who('silhouette', deal, level === 'big' || (level === 'mid' && step > 3)), dig: () => who('dig', deal, false),
+    silhouette: () => who('silhouette', deal, level === 'big'), dig: () => who('dig', deal, false),
     baby: () => baby(deal), eats: () => eats(deal), size: () => size(deal, level === 'big'), odd: () => odd(deal),
     diet: () => diet(deal), period: () => period(deal), meaning: () => meaning(deal), know: () => know(deal), first: () => first(deal), meet: () => meet(deal),
   };

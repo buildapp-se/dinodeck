@@ -1,4 +1,4 @@
-import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, type Level, type Option, type Proof, type Question, type Row } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, type Herd, type Level, type Option, type Proof, type Question, type Row } from './challenge.ts';
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dietName, nameHtml, num, periodName, softName, t } from './text.ts';
 import { BOUNDS, START_MYA, midMya } from './timeline.ts';
@@ -31,6 +31,8 @@ export interface ChallengeContext {
   chime(kind: 'right' | 'wrong' | 'win', step?: number): void;
   /** Reads a question aloud (public/audio/prompt-<key>-<lang>.mp3); quiet when sound is off. */
   say(key: string): void;
+  /** The line is recorded in the chosen language (see vite.config.ts). */
+  hasClip(key: string): boolean;
   /** Says an animal's name; quiet when sound is off. */
   sayName(id: string): void;
 }
@@ -207,26 +209,29 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   };
   const pic = (id: string, cls = ''): string => `<img class="${cls}" src="${ctx.art(id)}" alt="">`;
 
+  /** The number a figure gets when it is counted, one after the other. */
+  const badge = (n: number, wait = 0): string => `<b style="--wait:${wait}">${n}</b>`;
+
   /** Figures to count, in groups with a plus between, as large as the room allows (style.css); `numbered` puts 1, 2, 3 under them. */
   const countHtml = (groups: readonly number[], numbered: boolean): string => {
     const most = Math.max(...groups);
     const up = most < 3 && groups.length === 1 ? 1 : Math.min(most, 2); // columns on an upright screen
     const wide = groups.length === 1 ? most : Math.min(most, 2);
     let nr = 0;
-    const figure = (): string => `<i style="--nr:${nr}">${pic('tyrannosaurus-rex')}${numbered ? `<b>${nr + 1}</b>` : ''}</i>`;
+    const figure = (): string => `<i style="--nr:${nr}">${pic('tyrannosaurus-rex')}${numbered ? badge(nr + 1, nr) : ''}</i>`;
     const group = (n: number): string => `<span>${Array.from({ length: n }, () => { const html = figure(); nr++; return html; }).join('')}</span>`;
-    return `<div class="figures${numbered ? ' numbered' : ''}" style="--groups:${groups.length};--up:${up};--up-rows:${groups.reduce((sum, n) => sum + Math.ceil(n / up), 0)};--wide:${wide};--wide-rows:${Math.ceil(most / wide)}">${groups.map(group).join('<b>+</b>')}</div>`;
+    return `<div class="figures${numbered ? ' numbered' : ''}${groups[0] === 3 && groups.length === 1 ? ' three' : ''}" style="--groups:${groups.length};--up:${up};--up-rows:${groups.reduce((sum, n) => sum + Math.ceil(n / up), 0)};--wide:${wide};--wide-rows:${Math.ceil(most / wide)}">${groups.map(group).join('<b>+</b>')}</div>`;
   };
 
   const showHtml = (q: Question): string => {
     const s = q.show;
     if (!s) return '';
-    if ('n' in s) return `<div class="ask-show count" aria-hidden="true">${countHtml([s.n], false)}</div>`;
-    if ('add' in s) return `<div class="ask-show count" aria-hidden="true">${countHtml(s.add, false)}</div>`;
+    if ('n' in s) return `<div class="ask-show count" data-count aria-hidden="true">${countHtml([s.n], false)}</div>`;
+    if ('add' in s) return `<div class="ask-show count" data-count aria-hidden="true">${countHtml(s.add, false)}</div>`;
     if ('dig' in s) return `<div class="ask-show shape dig"><img src="img/line/${s.dig}.webp" alt=""><canvas aria-hidden="true"></canvas><span class="point dig-hand" aria-hidden="true">${icon('hand')}</span></div>`;
     if ('baby' in s) return `<div class="ask-show shape asked"><img src="${ctx.baby(s.baby)}" alt=""></div>`;
     if ('food' in s) return `<div class="ask-show shape asked food-asked"><img src="img/food/${s.food}.webp" alt=""></div>`;
-    if ('sum' in s) return `<div class="ask-show sum" aria-hidden="true"><b>${s.sum}</b><div class="sum-clue"></div></div>`;
+    if ('sum' in s) return `<div class="ask-show sum" aria-hidden="true"><b>${s.sum}</b>${s.herd ? herdHtml(s.herd) : '<div class="sum-clue"></div>'}</div>`;
     if ('animal' in s) return `<div class="ask-show shape asked">${pic(s.animal)}</div>`;
     if ('pair' in s) return `<div class="ask-show shape asked pair">${s.pair.map((id) => `<figure>${pic(id)}<figcaption lang="la">${softName(nameOf(id))}</figcaption></figure>`).join('')}</div>`;
     if ('rows' in s) return `<div class="ask-show">${rowsHtml(s.rows, false)}</div>`;
@@ -241,12 +246,23 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     return `<div class="rail" data-len="${m}" data-n="${n}" data-aspect="${loaded.get(id) ?? 1.5}"><div class="herd">${`<img src="img/${id}.webp" alt="">`.repeat(n)}</div><div class="bar">${`<i>${n > 1 && n < 6 ? `<b>${each}</b>` : ''}</i>`.repeat(n)}</div><p><span lang="la">${nameOf(id)}</span> <b>${n === 1 ? each : answered ? `${n} × ${each} = ${num(l, n * m)} m` : ''}</b></p></div>`;
   }).join('')}</div>`;
 
+  /** A sum as animals: the second number is another animal, or the last ones turn round and walk off, leaving a faint trace. */
+  const herdHtml = ({ a, b, minus }: Herd): string => {
+    const all = minus ? a : a + b;
+    const up = all < 5 ? 2 : all < 7 ? 3 : all < 13 ? 4 : 5; // columns on an upright screen: as large as they can be and still fit
+    return `<div class="flock" data-count><div style="--up:${up};--up-rows:${Math.ceil(all / up)};--wide:${Math.min(10, all)};--wide-rows:${Math.ceil(all / 10)}">${Array.from({ length: all }, (_, i) => {
+      const gone = minus && i >= a - b;
+      const img = pic(!minus && i >= a ? 'triceratops' : 'tyrannosaurus-rex');
+      return gone ? `<i class="walked" style="--nr:${i - a + b}">${img}${img}</i>` : `<i>${img}</i>`;
+    }).join('')}</div></div>`;
+  };
+
   /** Ten to a frame, as in the first school years: the second number in its own colour, or crossed out when it is taken away. */
   const frameHtml = ({ a, b, minus }: { a: number; b: number; minus: boolean }): string => {
     const all = minus ? a : a + b;
     return `<div class="frames" aria-hidden="true">${Array.from({ length: Math.ceil(all / 10) }, (_, f) => `<div class="ten">${Array.from({ length: 10 }, (_, i) => {
       const at = f * 10 + i;
-      return `<i class="${at >= all ? '' : minus ? (at >= a - b ? 'gone' : 'a') : at < a ? 'a' : 'b'}"></i>`;
+      return `<i class="${at >= all ? '' : minus ? (at >= a - b ? 'walked' : 'a') : at < a ? 'a' : 'b'}"></i>`;
     }).join('')}</div>`).join('')}</div>`;
   };
 
@@ -290,8 +306,12 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
 
   /** What the picked animal shows after a miss, without words: its own shape, drawing or baby, what it ate, or a short label. */
   const pictureClue = (q: Question, o: Option, btn: HTMLElement): void => {
-    if (q.show && 'sum' in q.show) view.querySelector('.sum-clue')!.innerHTML = proofHtml(q.proof, q.kind);
-    if (q.kind === 'count' || q.kind === 'add') view.querySelector('.count')!.classList.add('one-by-one');
+    if (q.kind === 'times') view.querySelector('.sum-clue')!.innerHTML = proofHtml(q.proof, q.kind);
+    // The animals are counted for the child, one after the other.
+    view.querySelectorAll<HTMLElement>('[data-count] i:not(.walked)').forEach((fig, i) => {
+      fig.querySelector('b')?.remove();
+      fig.insertAdjacentHTML('beforeend', badge(i + 1, i));
+    });
     if (!('dino' in o)) return;
     if (q.kind === 'silhouette') btn.classList.add('as-shape');
     if (q.kind === 'dig') btn.querySelector('img')!.src = `img/line/${o.dino}.webp`;
@@ -299,6 +319,20 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     if (q.show && 'food' in q.show) btn.insertAdjacentHTML('beforeend', `<img class="pic-clue" src="img/food/${q.show.food === 'meat' ? 'plants' : 'meat'}.webp" alt="">`);
     if (o.badge) btn.insertAdjacentHTML('beforeend', `<span class="pic-clue">${o.badge[l]}</span>`);
   };
+
+  // Lines that carry the clue and the explanation without reading. Each is played once it is recorded.
+  const clueClip = (q: Question): string => {
+    if (q.show && 'food' in q.show) return `clue-${q.show.food}`;
+    return { count: 'clue-count', add: 'clue-count', math: q.say === 'left' ? 'clue-left' : 'clue-count', silhouette: 'clue-shape', dig: 'clue-shape', baby: 'clue-baby', size: 'clue-longest', odd: 'clue-odd' }[q.kind as string] ?? 'try-again';
+  };
+  const whyClip = (q: Question): string => {
+    if ('counted' in q.proof) return `count-${q.proof.counted.reduce((a, b) => a + b)}`;
+    if (q.show && 'food' in q.show) return `why-${q.show.food}`;
+    const picked = q.options[q.answer]!;
+    if (q.kind === 'odd' && 'dino' in picked) return byId.get(picked.dino)?.group === 'pterosaur' ? 'why-flying' : 'why-sea';
+    return `why-${q.kind}`;
+  };
+  const sayIf = (key: string, instead?: string): void => { if (ctx.hasClip(key)) ctx.say(key); else if (instead) ctx.say(instead); };
 
   /** Questions answered only after a miss: they come back when the other stars are in. */
   const waiting: Question[] = [];
@@ -317,13 +351,14 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const focus = last !== undefined;
     last = q;
     let misses = 0;
-    const words = q.options.some((o) => 'text' in o && !/^\d+( m)?$/.test(o.text[l]));
+    const say = q.say && ctx.hasClip(q.say) ? q.say : undefined;
+    const words = q.options.some((o) => 'text' in o && !/^\d+(\sm)?$/.test(o.text[l]));
     view.innerHTML = `
       <section class="challenge quiz" data-level="${level}" data-kind="${q.kind}">
         ${top()}
         ${showHtml(q)}
         <h2 tabindex="-1"${level === 'small' || (q.show && 'sum' in q.show) ? ' class="visually-hidden"' : ''}>${withNames(q.prompt[l])}</h2>
-        <div class="ask">${q.say ? sayBtn(q.say, l) : ''}<p class="hint" id="msg" aria-live="polite">&nbsp;</p></div>
+        <div class="ask">${say ? sayBtn(say, l) : ''}<p class="hint" id="msg" aria-live="polite">&nbsp;</p></div>
         <div class="answers">
           <div class="options${words ? ' words' : q.show ? '' : ' rows'}">${q.options.map(optionHtml).join('')}</div>
           ${q.kind === 'dig' ? `<button type="button" class="chip" data-dig>${t(l, 'dig')}</button>` : ''}
@@ -332,7 +367,14 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     if (focus) view.querySelector<HTMLElement>('h2')!.focus({ preventScroll: true }); // the button that had it is gone
     fitRows(view);
     // Read aloud for the two younger levels, a moment after the question appears.
-    const say = q.say;
+    let counted = 0;
+    view.querySelector('[data-count]')?.addEventListener('click', (e) => {
+      const fig = (e.target as Element).closest('i');
+      if (!fig || fig.classList.contains('walked') || fig.querySelector('b')) return;
+      fig.insertAdjacentHTML('beforeend', badge(++counted));
+      buzz(8);
+      sayIf(`number-${counted}`);
+    });
     const digBtn = view.querySelector<HTMLButtonElement>('[data-dig]');
     if (digBtn) {
       // The answers and the spoken question wait until the animal is dug out. Their place is kept, so nothing moves when they come.
@@ -357,7 +399,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
           btn.classList.add('wrong');
           buzz([10, 40, 10]);
           ctx.chime('wrong');
-          if (level !== 'big') ctx.say('try-again');
+          if (level !== 'big') sayIf(clueClip(q), 'try-again');
           view.querySelector('#msg')!.innerHTML = withNames(picked.clue?.[l] ?? t(l, 'tryAgain'));
           pictureClue(q, picked, btn);
           // After two misses only the right answer is left: let it pulse.
@@ -408,6 +450,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const go = view.querySelector<HTMLButtonElement>('.go-on')!;
     go.addEventListener('click', next);
     go.focus({ preventScroll: true });
+    if (level !== 'big') setTimeout(() => { if (!done && !gone()) sayIf(whyClip(q)); }, 'dino' in q.options[q.answer]! ? 900 : 0); // after the name
     if (hold < Infinity) setTimeout(next, hold);
   };
 

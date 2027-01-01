@@ -1124,8 +1124,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .quiz .options.rows .big.pic { height: auto; }
 .quiz .big.pic:disabled { opacity: 1; }
 .quiz .big.pic.wrong { background: var(--page-2); box-shadow: inset 0 0 0 2px rgb(46 42 32 / .25); }
-.quiz .big.pic.right { box-shadow: inset 0 0 0 5px var(--ok); }
-.quiz .big.pic > svg { position: absolute; z-index: 2; top: 8px; left: 8px; width: 34px; height: 34px; padding: 5px; border-radius: 50%; background: var(--ok); color: var(--card); }
+.quiz .big.pic.right { background: #fff; box-shadow: inset 0 0 0 7px var(--ok); }
+.quiz .big.right { animation: right-jump 500ms var(--ease-out); }
+@keyframes right-jump { 35% { translate: 0 -12px; } 65% { translate: 0 0; } 82% { translate: 0 -4px; } }
+.quiz .big.pic > svg { position: absolute; z-index: 2; top: 10px; left: 10px; width: 38px; height: 38px; padding: 6px; border-radius: 50%; background: var(--ok); color: var(--card); stroke-width: 4; }
 .as-shape .art img { filter: brightness(0); opacity: .75; }
 .pic-clue { position: absolute; z-index: 1; right: 6px; top: 6px; border-radius: var(--r-s); background: var(--card); box-shadow: var(--shadow-btn); animation: clue-in 320ms var(--ease-out); }
 /* The animal moves over for what it shows: down on an upright phone, aside where the buttons are wide. */
@@ -1142,18 +1144,32 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .ask-show.count { display: flex; align-items: center; justify-content: center; margin: 0; container-type: size; }
 .figures { --cols: var(--wide); --rows: var(--wide-rows); --under: 8px; --w: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; }
 @media (orientation: portrait) { .figures { --cols: var(--up); --rows: var(--up-rows); --groups: 1 !important; flex-direction: column; gap: 4px; } .figures:has(> b) { --plus: 48px; } }
+@media (orientation: portrait) and (min-height: 760px) { .figures.three { --cols: 1; --rows: 3; } }
 .figures.numbered { --under: 52px; }
 @supports (width: 1cqw) { .figures { --w: min((100cqw - 52px) / var(--groups) / var(--cols) - 8px, ((100cqh - var(--plus, 0px)) / var(--rows) - var(--under)) * 1.6, 300px); } }
 .figures > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: calc(var(--cols) * (var(--w) + 8px)); }
 .figures > b { font-size: 3rem; line-height: 1; }
 .figures i { display: grid; justify-items: center; width: var(--w); font-style: normal; }
 .figures img { width: 100%; aspect-ratio: 1.63; object-fit: contain; }
-.one-by-one .figures i { animation: hop 420ms calc(var(--nr) * 480ms) ease-out both; }
-@keyframes hop { 40% { translate: 0 -12px; scale: 1.12; } }
-.figures i b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ochre); font-size: 1.6rem; line-height: 1; animation: clue-in 320ms calc(var(--nr) * 420ms) var(--ease-out) backwards; }
+[data-count] i { position: relative; cursor: pointer; }
+[data-count] i b { position: absolute; left: 50%; bottom: 0; translate: -50% 20%; }
+:is(.figures, .flock) i b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ochre); font-size: 1.6rem; line-height: 1; animation: clue-in 320ms calc(var(--wait) * 420ms) var(--ease-out) backwards; }
+.flock i b { width: 30px; height: 30px; font-size: 1.15rem; font-style: normal; animation-duration: 200ms; }
 /* Sums. */
 .sum { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .sum > b { font-size: clamp(3rem, 15vw, 7rem); line-height: 1; white-space: nowrap; }
+.sum:has(.flock) { gap: 8px; }
+.sum:has(.flock) > b { font-size: clamp(2.6rem, 11vw, 4.6rem); }
+.flock { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; }
+.flock > div { --cols: var(--wide); --rows: var(--wide-rows); --w: 52px; display: grid; grid-template-columns: repeat(var(--cols), var(--w)); gap: 6px; }
+@media (orientation: portrait) { .flock > div { --cols: var(--up); --rows: var(--up-rows); } }
+@supports (width: 1cqw) { .flock > div { --w: min(100cqw / var(--cols) - 6px, (100cqh / var(--rows) - 8px) * 1.5, 170px); } }
+.flock i { position: relative; aspect-ratio: 1.5; }
+.flock img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.flock .walked { cursor: default; }
+.flock .walked img { opacity: .3; filter: grayscale(1); }
+.flock .walked img + img { opacity: 1; filter: none; transform: scaleX(-1); animation: walk-off 1.9s calc(700ms + var(--nr) * 90ms) ease-in both; }
+@keyframes walk-off { 20% { translate: 4% -7%; } 40% { translate: 30% 0; } 60% { translate: 90% -7%; opacity: 1; } to { translate: 300% 0; opacity: 0; } }
 .sum-clue { flex: 0 1 46%; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; animation: clue-in 320ms var(--ease-out); }
 .sum-clue:empty { display: none; }
 .frames { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 18px; }
@@ -1161,7 +1177,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .ten i { width: var(--dot, clamp(18px, 3.4vh, 32px)); aspect-ratio: 1; border-radius: 50%; background: var(--card); }
 .ten .a { background: var(--forest); }
 .ten .b { background: var(--ochre); }
-.ten .gone { background: linear-gradient(45deg, transparent 44%, var(--heart) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--card) 44%, var(--heart) 44% 56%, var(--card) 56%); }
+.ten .walked { background: linear-gradient(45deg, transparent 44%, var(--heart) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--card) 44%, var(--heart) 44% 56%, var(--card) 56%); }
 .proof .frames { --dot: clamp(28px, 6vh, 58px); }
 .dot-grid { display: grid; grid-template-columns: repeat(var(--cols), auto); }
 .dot-grid i { --s: 16px; width: var(--s); height: var(--s); border-radius: 50%; border: 2px solid var(--card); background: var(--forest); }

@@ -43,7 +43,7 @@ function trueOptions(q: Question): number[] {
   const [a, b] = named as [Dino, Dino];
   const show = q.show ?? { sum: '' };
   const pick = (is: (o: Option) => boolean): number[] => q.options.flatMap((o, i) => (is(o) ? [i] : []));
-  const number = (n: number): number[] => pick((o) => 'text' in o && Number(o.text.sv.replace(' m', '')) === n);
+  const number = (n: number): number[] => pick((o) => 'text' in o && Number(o.text.sv.replace('\u00a0m', '')) === n);
   const animal = (is: (d: Dino) => boolean): number[] => pick((o) => 'dino' in o && is(get(o.dino)));
   const most = (of: (d: Dino) => number): number[] => { const top = Math.max(...q.options.map((o) => of(get(key(o))))); return animal((d) => of(d) === top); };
   switch (q.kind) {
@@ -144,10 +144,14 @@ test('a round goes from easy to hard: numbers start small, and larger ones wait 
       const top = Math.max(a, b, total(q));
       if (top > 10) high++;
       assert.ok(top <= (later && step > 2 ? 20 : 10), `${where}: ${top}`);
+      assert.ok(total(q) > 0 && q.options.every((o) => Number(key(o)) > 0), `${where}: nothing left`);
     }
     assert.equal(high > 0, later);
   }
-  for (const { q, step, where } of play('big', COLLECTIONS[1]!, 800)) if (q.kind === 'times' && step < 2) assert.ok(Number(q.prompt.sv.split(' ')[0]) <= 5, where);
+  for (const { q, step, where } of play('big', COLLECTIONS[1]!, 800)) if (q.kind === 'times') {
+    const [a, b] = q.prompt.sv.match(/\d+/g)!.map(Number) as [number, number];
+    assert.ok(a * b >= 12 && a < 10 && b < 10 && (step > 1 || a <= 5), where);
+  }
 });
 
 test('time and size questions keep a clear margin, and "they may have met" needs the same country', () => {
