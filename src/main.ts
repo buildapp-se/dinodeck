@@ -654,6 +654,7 @@ function renderChallenge(id: string, level?: Level): void {
     roar(d) { if (!state.muted) play(roarSrc(d.id, state.cute)); },
     chime(kind, step) { if (!state.muted) chime(kind, step); },
     say,
+    sayName(id) { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); },
   });
 }
 

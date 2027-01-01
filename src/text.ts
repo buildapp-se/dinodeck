@@ -184,6 +184,16 @@ export const UI = {
   done: { sv: 'Klar', en: 'Done' },
   version: { sv: 'Version', en: 'Version' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
+  // The challenge.
+  scientist: { sv: 'Forskare', en: 'Scientist' },
+  goOn: { sv: 'Vidare', en: 'Go on' },
+  comesBack: { sv: 'Frågan kommer tillbaka.', en: 'This one will come back.' },
+  weKnow: { sv: 'Det vet vi', en: 'We know' },
+  weGuess: { sv: 'Det gissar vi', en: 'We guess' },
+  knowWhere: { sv: 'Var den har hittats', en: 'Where it was found' },
+  knowWhen: { sv: 'Ungefär när den levde', en: 'Roughly when it lived' },
+  knowColour: { sv: 'Färgen', en: 'The colour' },
+  knowSound: { sv: 'Hur den lät', en: 'What it sounded like' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export const t = (lang: Lang, key: keyof typeof UI): string => UI[key][lang];

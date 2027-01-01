@@ -355,11 +355,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .progress .on svg { fill: var(--ochre); stroke: var(--ochre-ink); }
 .progress .on:last-child { animation: star-in 360ms var(--ease-out); }
 @keyframes star-in { from { scale: 0; } 60% { scale: 1.25; } to { scale: 1; } }
-.count { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
-.count img { width: 52px; height: 52px; object-fit: contain; }
-.count.add { align-items: center; flex-wrap: nowrap; gap: 10px; }
-.count.add span { display: flex; flex-wrap: wrap; justify-content: center; max-width: 116px; }
-.count.add b { font-size: 2.5rem; line-height: 1; color: var(--ink); }
 .prize, .shape { display: flex; flex: 0 1 min(34vh, 380px); min-height: 96px; }
 .prize .art { border-radius: var(--r-l); overflow: hidden; }
 .prize .art img:not(.baby) { padding: 12px; }
@@ -431,16 +426,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* While the stone is there the question cannot be answered yet: only the hint, in a row as high as the button that comes. */
 .dig ~ .ask { min-height: 52px; }
 .ask:has(+ .answers .waiting) .say-btn { display: none; }
-/* The lowest phones, and those with the browser's bars showing: tighter, so every answer is above the menu. */
-@media (max-height: 620px) {
-  .challenge:has(.answers) { padding: 12px 16px; }
-  .challenge:has(.answers) h2 { font-size: 1.5rem; }
-  .challenge .progress { margin: 4px 0; }
-  .challenge .progress svg { width: 28px; height: 28px; }
-  .answers .options { margin-top: 10px; gap: 8px; }
-  .answers .big.pic { height: 104px; }
-  .answers .options.words .big { min-height: 48px; padding: 6px 10px; }
-}
 .win-actions .primary { grid-column: 1 / -1; min-height: 72px; background: var(--ochre); color: var(--ink); }
 .win-actions .secondary { background: var(--page-2); color: var(--ink); }
 .win-actions[hidden] { display: none; }
@@ -953,7 +938,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .deck { flex: none; width: min(680px, calc((100dvh - 290px) * .75)); aspect-ratio: 3 / 4; margin: auto auto 0; }
   .controls { margin-bottom: auto; }
 }
-@media (min-width: 700px) and (min-height: 900px) { .challenge:not(:has(.parent)) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } .challenge .count img { width: 84px; height: 84px; } }
+@media (min-width: 700px) and (min-height: 900px) { .challenge:not(:has(.parent)) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } }
 /* A low computer window: at 3:4 the card would be too narrow for its buttons and the name. */
 @media (min-width: 700px) and (min-height: 600px) and (max-height: 749px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } }
 @media (min-width: 1100px) {
@@ -1078,8 +1063,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .picks button { display: flex; flex-direction: column; padding: 0 0 10px; border: 0; border-radius: var(--r-l); overflow: hidden; background: var(--ochre); color: var(--ink); font: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
 .picks .art { flex: none; height: auto; aspect-ratio: 4 / 5; margin-bottom: 8px; background: url('/img/bg-cretaceous.webp') 60% 62% / cover; }
 .picks img { padding: 8px; }
-/* Nothing is shown above "which was longest": the three animals get the room, one wide row each. */
-@media (orientation: portrait) { .options.rows { display: grid; grid-template-columns: 1fr; gap: 10px; } .options.rows .pic { width: 100%; height: clamp(64px, 26vh - 94px, 190px); min-height: 0; aspect-ratio: auto; } }
 .shape.asked { justify-content: center; }
 .shape.asked img { height: 100%; max-width: 100%; object-fit: contain; }
 .food-asked { flex-basis: min(22vh, 200px); }
@@ -1112,6 +1095,181 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .hatch .hint:empty { visibility: hidden; } /* keeps its line, so the egg stays put */
 .deck:has(.card[data-depth='0'].flipped) .egg-btn { display: none; } /* it would cover the name on the back */
 /* Forced colours (Windows contrast themes) drop backgrounds and shadows: give controls an edge and keep each state visible. */
+/* The challenge game: one card of the same height for the question, its explanation and the win, so nothing jumps between them. */
+.quiz { width: min(100% - 24px, 1000px); height: min(100% - 20px, 880px); padding: 12px 16px 16px; gap: 10px; }
+.quiz > * { margin-top: 0; margin-bottom: 0; }
+.quiz h2 { margin-top: 0; font-size: clamp(1.35rem, 2.2vw + .9rem, 2.2rem); line-height: 1.15; }
+.quiz h2:focus { outline: none; } /* focus is moved here for the screen reader and the next Tab, it is no button */
+.quiz > .prize { flex: 1 1 0; min-height: 0; }
+.quiz-top { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.quiz-top .progress { margin: 0; gap: clamp(4px, 1.5vw, 10px); }
+.quiz-top .goal { flex: none; width: 56px; height: 52px; min-height: 0; }
+.goal.prize .art { border-radius: var(--r-s); }
+.goal.prize .art img:not(.baby) { padding: 4px; }
+.progress .back svg { stroke: var(--ochre-ink); stroke-dasharray: 3 3.5; fill: rgb(227 164 60 / .25); }
+.ask-show { flex: 1 1 0; min-height: 0; width: 100%; }
+.ask-show.food-asked { flex: 1 1 0; }
+.quiz .shape.dig { flex: 1 1 0; width: min(100%, 620px); height: auto; margin: 0 auto; background: var(--page-2); }
+.quiz .ask { min-height: 54px; margin: 0; }
+.quiz .ask .hint { min-height: 0; font-size: 1.1rem; line-height: 1.25; color: var(--ink); text-wrap: balance; }
+.quiz .options { margin: 0; }
+.quiz .big.pic { position: relative; display: flex; flex-direction: column; min-height: 0; height: clamp(104px, 23vh, 220px); padding: 8px; color: var(--ink); }
+.quiz .big.pic .art { flex: 1; min-height: 0; height: auto; }
+.pic-name { font-size: clamp(.8rem, 1.1vw + .5rem, 1.15rem); line-height: 1.15; }
+/* No picture above the question: the animals get that room. */
+.quiz:not(:has(.ask-show, .proof)) .answers { flex: 1 1 0; min-height: 0; }
+/* One row as high as the room, so the animals share it. */
+.quiz:not(:has(.ask-show, .proof)) .answers { grid-template-rows: minmax(0, 1fr); }
+.quiz .options.rows { height: 100%; grid-auto-rows: minmax(0, 1fr); }
+.quiz .options.rows .big.pic { height: auto; }
+.quiz .big.pic:disabled { opacity: 1; }
+.quiz .big.pic.wrong { background: var(--page-2); box-shadow: inset 0 0 0 2px rgb(46 42 32 / .25); }
+.quiz .big.pic.right { box-shadow: inset 0 0 0 5px var(--ok); }
+.quiz .big.pic > svg { position: absolute; z-index: 2; top: 8px; left: 8px; width: 34px; height: 34px; padding: 5px; border-radius: 50%; background: var(--ok); color: var(--card); }
+.as-shape .art img { filter: brightness(0); opacity: .75; }
+.pic-clue { position: absolute; z-index: 1; right: 6px; top: 6px; border-radius: var(--r-s); background: var(--card); box-shadow: var(--shadow-btn); animation: clue-in 320ms var(--ease-out); }
+/* The animal moves over for what it shows: down on an upright phone, aside where the buttons are wide. */
+img.pic-clue { width: 42%; height: 62%; object-fit: contain; padding: 4px; }
+.big.pic:has(img.pic-clue) .art { width: 56%; margin-right: auto; }
+@media (orientation: portrait) {
+  img.pic-clue { width: calc(100% - 12px); height: 42%; }
+  .big.pic:has(img.pic-clue) { padding-top: clamp(50px, 10.5vh, 100px) !important; }
+  .big.pic:has(img.pic-clue) .art { width: 100%; }
+}
+span.pic-clue { padding: 3px 9px; font-size: 1rem; }
+@keyframes clue-in { from { scale: .3; opacity: 0; } }
+/* Counting: the figures are as large as the room allows, in the same number of columns on every screen of a kind. */
+.ask-show.count { display: flex; align-items: center; justify-content: center; margin: 0; container-type: size; }
+.figures { --cols: var(--wide); --rows: var(--wide-rows); --under: 8px; --w: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+@media (orientation: portrait) { .figures { --cols: var(--up); --rows: var(--up-rows); --groups: 1 !important; flex-direction: column; gap: 4px; } .figures:has(> b) { --plus: 48px; } }
+.figures.numbered { --under: 52px; }
+@supports (width: 1cqw) { .figures { --w: min((100cqw - 52px) / var(--groups) / var(--cols) - 8px, ((100cqh - var(--plus, 0px)) / var(--rows) - var(--under)) * 1.6, 300px); } }
+.figures > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: calc(var(--cols) * (var(--w) + 8px)); }
+.figures > b { font-size: 3rem; line-height: 1; }
+.figures i { display: grid; justify-items: center; width: var(--w); font-style: normal; }
+.figures img { width: 100%; aspect-ratio: 1.63; object-fit: contain; }
+.one-by-one .figures i { animation: hop 420ms calc(var(--nr) * 480ms) ease-out both; }
+@keyframes hop { 40% { translate: 0 -12px; scale: 1.12; } }
+.figures i b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ochre); font-size: 1.6rem; line-height: 1; animation: clue-in 320ms calc(var(--nr) * 420ms) var(--ease-out) backwards; }
+/* Sums. */
+.sum { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.sum > b { font-size: clamp(3rem, 15vw, 7rem); line-height: 1; white-space: nowrap; }
+.sum-clue { flex: 0 1 46%; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; animation: clue-in 320ms var(--ease-out); }
+.sum-clue:empty { display: none; }
+.frames { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 18px; }
+.ten { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; padding: 5px; border-radius: 12px; background: var(--page-2); }
+.ten i { width: var(--dot, clamp(18px, 3.4vh, 32px)); aspect-ratio: 1; border-radius: 50%; background: var(--card); }
+.ten .a { background: var(--forest); }
+.ten .b { background: var(--ochre); }
+.ten .gone { background: linear-gradient(45deg, transparent 44%, var(--heart) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--card) 44%, var(--heart) 44% 56%, var(--card) 56%); }
+.proof .frames { --dot: clamp(28px, 6vh, 58px); }
+.dot-grid { display: grid; grid-template-columns: repeat(var(--cols), auto); }
+.dot-grid i { --s: 16px; width: var(--s); height: var(--s); border-radius: 50%; border: 2px solid var(--card); background: var(--forest); }
+@supports (width: 1cqw) { .dot-grid i { --s: min(100cqw / var(--cols), 100cqh / var(--rows), 46px); } }
+.dot-grid .b { background: var(--ochre); }
+/* The explanation. */
+.proof { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
+.why { min-height: 2.5em; display: grid; align-content: center; font-size: clamp(1.15rem, 1.4vw + .8rem, 1.6rem); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.quiz:is([data-kind='math'], [data-kind='times']) .why > span:first-child { font-size: 1.5em; }
+.why small { font-size: 1rem; font-weight: 400; color: var(--muted); }
+.go-on { align-self: center; min-width: min(100%, 300px); min-height: 64px; font-size: 1.4rem; }
+.go-on.by-itself { background: linear-gradient(var(--ok), var(--ok)) 0 0 / 0 100% no-repeat var(--forest); animation: hold var(--hold) linear both; }
+@keyframes hold { to { background-size: 100% 100%; } }
+.trio { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; height: 100%; }
+.trio .prize { position: relative; flex-direction: column; margin: 0; min-height: 0; }
+.trio-3 { align-items: center; }
+.trio-3 .prize { height: min(100%, 300px); }
+.trio-3 .prize:first-child .art { box-shadow: 0 0 0 5px var(--ok); }
+.trio-3 .prize .art img:not(.baby) { padding: 5px; }
+.trio figcaption { padding-top: 6px; font-weight: 700; }
+.trio .ate { position: absolute; z-index: 1; right: 6px; bottom: 6px; width: 42%; height: 38%; object-fit: contain; border-radius: var(--r-s); background: var(--card); padding: 4px; box-shadow: var(--shadow-btn); }
+.trio-1 .ate { width: min(36%, 170px); height: auto; aspect-ratio: 1; }
+/* Animals to scale: the bar is the length. */
+.rows-fig { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding-left: max(0px, (100% - max(var(--wide, 100%), 200px)) / 2); text-align: left; }
+.rows-fig.beside { flex-direction: row; align-items: flex-end; gap: 24px; padding-left: 0; text-align: center; }
+.beside .rail :is(.herd, .bar, p) { margin: 0 auto; }
+.rail .herd { display: flex; width: var(--w, 0); height: var(--h, 0); }
+.rail .herd img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: fill; }
+.rail .bar { display: flex; gap: 2px; width: var(--w, 0); transform-origin: 0 50%; }
+.proof .rail .bar { animation: measure 700ms var(--ease-out) backwards; }
+@keyframes measure { from { scale: 0 1; } }
+.rail .bar i { flex: 1; min-width: 0; border-top: 8px solid var(--ochre); border-radius: 4px; font-style: normal; text-align: center; white-space: nowrap; }
+.rail p { width: max-content; font-size: clamp(.95rem, 1.6vh + .3rem, 1.2rem); line-height: 1.3; white-space: nowrap; }
+/* Animals in time: one row each over the three periods. */
+.times-fig { position: relative; width: 100%; height: 100%; max-height: 480px; padding-top: 30px; display: flex; flex-direction: column; border-radius: var(--r-l); overflow: hidden; }
+.era { position: absolute; top: 0; bottom: 0; padding-top: 4px; font-size: .95rem; }
+.era[data-bg='triassic'] { background: #e6bd9c; }
+.era[data-bg='jurassic'] { background: #c3d5a8; }
+.era[data-bg='cretaceous'] { background: #e0deb0; }
+.era.after { background: #cfc6b8; }
+.life { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; padding-bottom: 4px; }
+.life { --half: 9%; }
+@media (orientation: portrait) { .life { --half: 20%; } }
+.life img { position: relative; flex: 1 1 0; min-height: 0; width: calc(2 * var(--half)); margin-left: max(0%, var(--at) - var(--half)); object-fit: contain; }
+.life i { position: relative; flex: none; height: 12px; min-width: 12px; border-radius: 6px; background: var(--forest); box-shadow: 0 0 0 2px var(--card); }
+.life p { position: relative; margin-left: max(0%, var(--at) - var(--half)); padding: 3px 8px 0; font-size: clamp(.85rem, 1.2vh + .3rem, 1.05rem); line-height: 1.2; white-space: nowrap; text-align: left; }
+.life.late img { margin: 0 max(0%, 100% - var(--half) - var(--at)) 0 auto; }
+.life.late p { margin: 0 max(0%, 100% - var(--half) - var(--at)) 0 auto; text-align: right; }
+.life.mid img { margin: 0 auto; }
+.life.mid p { margin: 0 auto; text-align: center; }
+.life p span { font-weight: 700; }
+/* Wide and low: the name stands beside the animal, which gets the height. */
+@media (orientation: landscape) {
+  .life p { position: absolute; bottom: 18px; left: calc(max(0%, var(--at) - var(--half)) + 2 * var(--half)); margin: 0; }
+  .life.late p { left: auto; right: calc(max(0%, 100% - var(--half) - var(--at)) + 2 * var(--half)); margin: 0; }
+  .life.mid p { left: calc(50% + var(--half)); margin: 0; text-align: left; }
+}
+.together { position: absolute; top: 30px; bottom: 0; min-width: 12px; background: rgb(227 164 60 / .55); }
+/* What we know, and what we guess. */
+.know-fig { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; height: 100%; max-height: 460px; }
+.know-fig > div { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 10px; border-radius: var(--r-l); background: #dcebd9; }
+.know-fig > .guess-side { background: #f6e3bd; }
+.know-fig img { flex: 1 1 0; min-height: 0; max-width: 100%; object-fit: contain; }
+.know-fig .hear { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.know-fig .hear svg { width: 84px; height: 84px; }
+.know-fig h3 { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: clamp(1.1rem, 1vw + .8rem, 1.5rem); }
+.know-fig h3 svg { width: 26px; height: 26px; stroke-width: 3.5; color: var(--ok); }
+.know-fig h3 b { font-size: 1.4em; line-height: 1; color: var(--ochre-ink); }
+.know-fig ul { list-style: none; min-height: 3.9em; font-size: clamp(.95rem, .6vw + .75rem, 1.2rem); line-height: 1.3; }
+@media (orientation: portrait) {
+  .know-fig { grid-template: repeat(2, minmax(0, 1fr)) / 1fr; }
+  .know-fig > div { position: relative; justify-content: center; align-items: flex-start; padding-left: 50%; text-align: left; }
+  .know-fig :is(img, .hear) { position: absolute; left: 8px; top: 8px; width: calc(50% - 20px); height: calc(100% - 16px); }
+  .know-fig h3 { margin-top: 0; }
+  .know-fig ul { min-height: 0; }
+}
+.ask-show.pair { gap: 12px; }
+.pair figure { flex: 1 1 0; min-width: 0; margin: 0; display: flex; flex-direction: column; }
+.pair figure img { flex: 1 1 0; min-height: 0; height: auto; }
+.pair figcaption { font-weight: 700; }
+.levels .title { display: block; font-size: clamp(1.05rem, 4vw, 1.5rem); }
+@media (orientation: portrait) {
+  .quiz .options:not(.rows) .big.pic { padding: 6px 5px; }
+  .trio-3 { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); }
+  .trio-3 .prize { height: 100%; }
+  .trio-3 .ate { width: 24%; height: 70%; }
+  .trio-3 figcaption { position: absolute; left: 8px; bottom: 8px; padding: 3px 10px; border-radius: var(--r-s); background: var(--card); }
+  .quiz .options.rows { grid-template-columns: 1fr; gap: 10px; }
+  .quiz .options.rows .pic { width: 100%; }
+  .quiz .options.words .big { min-height: 52px; font-size: 1.2rem; }
+}
+@media (min-width: 700px) and (min-height: 600px) {
+  .quiz { padding: 18px 28px 24px; gap: 14px; }
+  .quiz-top .progress svg { width: 44px; height: 44px; }
+  .quiz .ask .hint { font-size: 1.3rem; }
+  .quiz .options:not(.rows) .big:not(.pic) { min-height: 88px; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .quiz { gap: 6px; padding: 8px 12px 12px; height: calc(100% - 8px); }
+  .quiz-top .progress svg { width: 30px; height: 30px; }
+  .quiz-top .goal { width: 46px; height: 40px; }
+  .quiz .options:not(.words) .big:not(.pic) { min-height: 72px; }
+  .quiz .options.words { gap: 6px; }
+  .quiz .options.words .big { min-height: 46px; padding: 5px 10px; font-size: 1.1rem; }
+  .quiz .ask .hint { font-size: 1rem; }
+  .go-on { min-height: 56px; }
+}
+@media (orientation: landscape) and (max-height: 540px) { .quiz { gap: 4px; height: calc(100% - 8px); padding: 6px 14px 8px; } .quiz .big.pic { height: 84px; } .quiz .ask { min-height: 44px; } .quiz .options .big:not(.pic) { min-height: 52px; } .go-on { min-height: 48px; } .quiz-top .goal { width: 40px; height: 34px; } }
 @media (forced-colors: active) {
   button:not(.link), .big, .chip, .row, .tile { border: 2px solid ButtonText; }
   .switch { border: 2px solid ButtonText; }
