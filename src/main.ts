@@ -290,8 +290,8 @@ function showFace(card: HTMLElement, back: boolean): void {
   card.querySelector<HTMLElement>('.back')!.inert = !back;
 }
 
-/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). */
-const say = (key: string): void => { if (!state.muted) play(`audio/prompt-${key}-${lang()}.mp3`); };
+/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
+const say = (key: string): void => { if (!state.muted && __PROMPTS__.includes(`${key}-${lang()}`)) play(`audio/prompt-${key}-${lang()}.mp3`); };
 
 /** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. */
 function roar(id: string, picture: HTMLElement): void {

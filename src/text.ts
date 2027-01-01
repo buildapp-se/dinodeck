@@ -44,7 +44,6 @@ export const UI = {
   removePainting: { sv: 'Ta bort', en: 'Delete' },
   myPainted: { sv: 'Mina målade djur', en: 'My painted animals' },
   myPaintedHow: { sv: 'Målningarna sparas av sig själva. Tryck på en för att måla mer eller ta bort den.', en: 'Paintings save themselves. Tap one to paint more or delete it.' },
-  tapAgain: { sv: 'Tryck igen', en: 'Tap again' },
   paintMissing: { sv: 'Bilden gick inte att hämta. Gå tillbaka och försök igen.', en: 'The picture could not be loaded. Go back and try again.' },
   printMany: { sv: 'Skriv ut målarbilder', en: 'Print colouring pages' },
   pickAll: { sv: 'Alla', en: 'All' },
@@ -195,6 +194,8 @@ export const UI = {
   },
   done: { sv: 'Klar', en: 'Done' },
   version: { sv: 'Version', en: 'Version' },
+  // The five games.
+  paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
 } satisfies Record<string, Record<Lang, string>>;
 
