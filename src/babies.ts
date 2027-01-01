@@ -40,8 +40,8 @@ export const BABIES: Record<string, L> = {
     en: 'The smallest Pteranodon ever found was a young one with wings just under two metres across. It could already fly far. Its relative Hamipterus laid soft, bendy eggs, and researchers think baby pterosaurs could fly almost right away.',
   },
   maiasaura: {
-    sv: 'Namnet betyder "god moderödla". Man har hittat bon med ungar, och forskare tror att föräldrarna tog med mat till dem.',
-    en: 'The name means "good mother lizard". Nests with babies have been found, and researchers think the parents brought them food.',
+    sv: 'En nykläckt Maiasaura var ungefär 40 centimeter lång. Ett år senare var den nästan en och en halv meter.',
+    en: 'A newly hatched Maiasaura was about 40 centimetres long. A year later it was almost one and a half metres.',
   },
   protoceratops: {
     sv: 'Protoceratops lade ägg med mjukt skal. Man har hittat ett bo med 15 ungar.',
@@ -52,7 +52,7 @@ export const BABIES: Record<string, L> = {
     en: 'A young Parasaurolophus called Joe had only a small bump on its head. The long crest grew later.',
   },
   oviraptor: {
-    sv: 'Namnet betyder "äggtjuv", men den låg på ägg av sin egen sort. Forskare tror att den ruvade. I Kina har man hittat en unge av en släkting, hoprullad i ägget som en fågelunge. Den kallas Baby Yingliang.',
-    en: 'The name means "egg thief", but it was lying on eggs of its own kind. Researchers think it was keeping them warm. In China a baby of one of its relatives was found curled up in its egg like a bird chick. It is called Baby Yingliang.',
+    sv: 'I Kina har man hittat en unge av en släkting, hoprullad i sitt ägg som en fågelunge. Den kallas Baby Yingliang.',
+    en: 'In China a baby of one of its relatives was found, curled up in its egg like a bird chick. It is called Baby Yingliang.',
   },
 };
