@@ -793,16 +793,16 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .pics { display: grid; }
 .pics p { margin-top: 8px; }
 .pics .small { margin-top: 4px; }
-/* Size: animal and child on one ground line, and under it the tape and the things it is as long as. One scale for all (main.ts, fitScale). */
+/* Size: animal and child on one ground line, and under it the tape and the things, all three equally wide. One scale for all (main.ts, fitScale). */
 .scale { margin-top: 12px; }
 .scale-in { width: fit-content; margin: 0 auto; }
 .scale-pair { display: flex; align-items: flex-end; gap: 10px; height: 150px; }
-.scale-dino { flex: none; height: 0; filter: brightness(0); opacity: 0.75; }
+.scale-dino { flex: none; width: 0; height: 0; }
 .scale-child { flex: none; width: 0; height: 0; fill: var(--forest); } /* both 0 until fitScale sizes them: a 900 px picture first, then a jump, was the layout shift */
 .tape { position: relative; display: grid; place-items: center; width: 0; height: 24px; margin-top: 3px; border: 2px solid var(--ochre-ink); border-radius: 3px; background: repeating-linear-gradient(90deg, rgb(46 42 32 / .5) 0 1px, transparent 1px 10px) 0 0 / 100% 5px no-repeat, var(--ochre); white-space: nowrap; line-height: 1; }
 .tape b { padding: 1px 6px; border-radius: 3px; background: var(--ochre); font-size: .95rem; }
 .tape.short b { position: absolute; left: 100%; background: none; }
-.scale-row { display: flex; align-items: flex-end; min-height: 14px; margin-top: 6px; }
+.scale-row { display: flex; align-items: flex-end; width: 0; margin-top: 6px; overflow: hidden; } /* as wide as the tape: the last thing is cut off there */
 .scale-row svg { flex: none; width: 0; }
 
 /* Time: the whole of it from the Triassic to today, as on the timeline. */

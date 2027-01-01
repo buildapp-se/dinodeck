@@ -1,9 +1,10 @@
 import './style.css';
 import { attachDrag, flyOff, type DragHandlers } from './deck.ts';
-import { onPicture } from './picture.ts';
+import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
-import { BEETLE, HEAVY, LONG, PERSON, drawRow, rowName, rowOf, type Row } from './compare.ts';
+import { BEETLE, HEAVY, PERSON, drawRow, lengthRow, rowName, rowOf } from './compare.ts';
+import { sideOf, sideSrc } from './side.ts';
 import { PLACES, onMap } from './places.ts';
 import { related } from './kin.ts';
 import { menu } from './feed.ts';
@@ -84,13 +85,12 @@ function artHtml(d: Dino, withBaby = false): string {
 /** The way from a card to the scene: the child's own painting of the animal goes there when there is one. */
 const sceneLink = (d: Dino): string => `#/scen/${d.id}${paintings.of(d.id).length ? '/min' : ''}`;
 
-/** How long (or wide) an animal was, as a row of things. At most six: more cannot be told apart at a glance. */
-const longRow = (d: Dino): Row => rowOf(LONG, d.lengthM, 6);
-
-/** Animal as a dark shape beside a child, and under them a tape as long as the animal with things a child knows. All one scale, set by fitScale once it is in the page. */
+/** The animal from the side as a dark shape beside a child, and under it a tape and a row of things a child knows, both exactly as long as the animal. All one scale, set by fitScale once it is in the page. */
 function scaleHtml(d: Dino): string {
   const l = lang();
-  const row = longRow(d);
+  const { from } = sideOf(d);
+  const borrowed = from ? ` ${t(l, 'shapeFrom')} ${typeof from === 'string' ? `${t(l, 'relative')} ${from}` : from[l]}.` : '';
+  const row = lengthRow(d.lengthM);
   // What the text compares with length or weight, the pictures show more exactly.
   const like = /läng|lång|bredare|tung|lätt/i.test(d.sizeLike.sv) ? '' : `${d.sizeLike[l]}. `;
   return `
@@ -98,41 +98,38 @@ function scaleHtml(d: Dino): string {
       <h3>${t(l, 'howBig')}</h3>
       <div class="scale" aria-hidden="true">
         <div class="scale-in">
-          <div class="scale-pair"><img class="scale-dino" src="img/${d.id}.webp" alt=""><svg class="scale-child" viewBox="0 0 30 100">${PERSON}</svg></div>
+          <div class="scale-pair"><img class="scale-dino" src="${sideSrc(d.id)}" alt=""><svg class="scale-child" viewBox="0 0 30 100">${PERSON}</svg></div>
           <div class="tape"><b>${metres(l, d.lengthM)}</b></div>
           <div class="scale-row">${drawRow(row)}</div>
         </div>
       </div>
       <p>${like}${sizeNote(d)}, ${t(l, 'like')} ${rowName(l, row)}${row.count > 1 ? ` ${t(l, 'inRow')}` : ''}.</p>
-      <p class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}. ${t(l, d.wingspan ? 'tapeWings' : 'tape')}</p>
+      <p class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}.${borrowed}</p>
     </section>`;
 }
-
-/** The picture's height stands for the animal's height; the child, the tape and the things under it are at the same scale. */
+/** The animal, the tape and the row under it get one and the same width, the animal's length; the child is at the same scale. */
 function fitScale(root: ParentNode, d: Dino): void {
   const box = root.querySelector<HTMLElement>('.scale');
   if (!box) return;
-  const shape = box.querySelector<HTMLImageElement>('.scale-dino')!;
-  const child = box.querySelector<SVGElement>('.scale-child')!;
-  const tape = box.querySelector<HTMLElement>('.tape')!;
-  const { thing, count } = longRow(d);
+  const part = <E extends HTMLElement | SVGElement>(name: string): E => box.querySelector<E>(name)!;
+  const highM = d.lengthM * sideOf(d).h;
+  const { count } = lengthRow(d.lengthM);
   const fit = (): void => {
-    if (!shape.naturalHeight || !box.clientWidth) return;
-    const widthM = (d.heightM * shape.naturalWidth) / shape.naturalHeight;
-    const u = pxPerMetre(box.clientWidth, scaleH(d.lengthM), widthM, d.heightM, 10, Math.max(d.lengthM, count * thing.size));
-    box.querySelector<HTMLElement>('.scale-pair')!.style.height = `${u * Math.max(CHILD_M, d.heightM)}px`; // no empty room over a long, low one
-    shape.style.height = `${u * d.heightM}px`;
-    child.style.height = `${u * CHILD_M}px`;
-    child.style.width = `${u * CHILD_M * CHILD_ASPECT}px`;
-    tape.style.width = `${u * d.lengthM}px`;
-    tape.classList.toggle('short', u * d.lengthM < 64); // no room for the number on it
-    for (const one of box.querySelectorAll<SVGElement>('.scale-row svg')) one.style.width = `${u * thing.size}px`;
+    if (!box.clientWidth) return;
+    const u = pxPerMetre(box.clientWidth, scaleH(d.lengthM), d.lengthM, highM, 10);
+    const long = u * d.lengthM;
+    part('.scale-pair').style.height = `${u * Math.max(CHILD_M, highM)}px`; // no empty room over a long, low one
+    for (const name of ['.scale-dino', '.tape', '.scale-row']) part(name).style.width = `${long}px`;
+    part('.scale-dino').style.height = `${u * highM}px`;
+    part('.scale-child').style.height = `${u * CHILD_M}px`;
+    part('.scale-child').style.width = `${u * CHILD_M * CHILD_ASPECT}px`;
+    part('.tape').classList.toggle('short', long < 64); // no room for the number on it
+    for (const one of box.querySelectorAll<SVGElement>('.scale-row svg')) one.style.width = `${long / count}px`;
   };
   // A card is built before it is in the page, so the box has no size yet: fit when it gets one.
   // Disconnected once the card is gone (a removed box reports one last size change).
   const watch = new ResizeObserver(() => (box.isConnected ? fit() : watch.disconnect()));
   watch.observe(box);
-  shape.addEventListener('load', fit);
 }
 
 /** The facts as pictures, each with its words: size, time, place, weight and food. */
@@ -328,8 +325,7 @@ const handlers: DragHandlers = {
       return;
     }
     if (!state.muted && img instanceof HTMLImageElement && img.closest('.front .art') && card.dataset.id) {
-      const box = img.getBoundingClientRect();
-      if (onPicture(box.width, box.height, img.naturalWidth, img.naturalHeight, at!.x - box.left, at!.y - box.top)) {
+      if (onAnimal(img, at!.x, at!.y)) {
         roar(card.dataset.id, img);
         return;
       }
@@ -691,8 +687,8 @@ function renderDetail(d: Dino): void {
       <div class="pager">${go('prev', before, 'prevAnimal')}${go('next', after, 'nextAnimal')}</div>
     </article>`;
   fitScale(view, d);
-  const picture = view.querySelector<HTMLElement>('.detail .art img');
-  picture?.addEventListener('click', () => { if (!state.muted) roar(d.id, picture); });
+  const picture = view.querySelector<HTMLImageElement>('.detail .art img');
+  picture?.addEventListener('click', (e) => { if (!state.muted && onAnimal(picture, e.clientX, e.clientY)) roar(d.id, picture); });
   const baby = view.querySelector<HTMLElement>('.detail .art img.baby');
   baby?.addEventListener('click', () => hop(d.id, baby));
   view.querySelector('#print-dino')!.addEventListener('click', () => void printSheet(dinoSheet(d)));

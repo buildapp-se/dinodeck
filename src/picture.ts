@@ -1,13 +1,49 @@
-/**
- * True when a point lands on a picture drawn with `object-fit: contain`: the picture is scaled to fit
- * its box and centred, so the box has empty bands beside or above it. x and y count from the box's top left.
- */
-export function onPicture(boxW: number, boxH: number, naturalW: number, naturalH: number, x: number, y: number): boolean {
-  if (naturalW <= 0 || naturalH <= 0) return false; // not loaded: there is no picture to hit
+/** Where a picture drawn with `object-fit: contain` lies in its box, in px from the box's top left. `px` and `py` are its object-position, 0 to 1. */
+export function drawnIn(boxW: number, boxH: number, naturalW: number, naturalH: number, px: number, py: number): { x: number; y: number; w: number; h: number } | null {
+  if (naturalW <= 0 || naturalH <= 0) return null; // not loaded: there is no picture to hit
   const scale = Math.min(boxW / naturalW, boxH / naturalH);
-  const w = naturalW * scale;
-  const h = naturalH * scale;
-  const left = (boxW - w) / 2;
-  const top = (boxH - h) / 2;
-  return x >= left && x <= left + w && y >= top && y <= top + h;
+  const [w, h] = [naturalW * scale, naturalH * scale];
+  return { x: (boxW - w) * px, y: (boxH - h) * py, w, h };
+}
+
+/** True when something solid lies within `r` of x, y. All three in cells of the `w` wide grid of alpha values. */
+export function nearSolid(alpha: ArrayLike<number>, w: number, x: number, y: number, r: number): boolean {
+  const h = alpha.length / w;
+  for (let row = Math.max(0, Math.floor(y - r)); row <= Math.min(h - 1, y + r); row++) {
+    for (let col = Math.max(0, Math.floor(x - r)); col <= Math.min(w - 1, x + r); col++) {
+      if (alpha[row * w + col]! > 60 && Math.hypot(col + 0.5 - x, row + 0.5 - y) <= r + 0.5) return true;
+    }
+  }
+  return false;
+}
+
+const GRID = 96;
+/** How far beside the animal a finger may land, in px on the screen: room for thin legs and tails. */
+const SLACK = 12;
+const shapes = new Map<string, { alpha: Uint8ClampedArray; w: number }>();
+
+function shapeOf(img: HTMLImageElement): { alpha: Uint8ClampedArray; w: number } {
+  let s = shapes.get(img.src);
+  if (!s) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: GRID, height: Math.max(1, Math.round((GRID * img.naturalHeight) / img.naturalWidth)) });
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    if (!g) throw new Error('No canvas');
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    s = { alpha: g.getImageData(0, 0, canvas.width, canvas.height).data.filter((_, i) => i % 4 === 3), w: GRID };
+    shapes.set(img.src, s);
+  }
+  return s;
+}
+
+/** True when a press lands on the animal itself, not on the empty part of its picture. Reads padding and place from the style, so moving the picture moves this too. */
+export function onAnimal(img: HTMLImageElement, clientX: number, clientY: number): boolean {
+  const box = img.getBoundingClientRect();
+  const css = getComputedStyle(img);
+  const [top, right, bottom, left] = [css.paddingTop, css.paddingRight, css.paddingBottom, css.paddingLeft].map(parseFloat) as [number, number, number, number];
+  const [px, py] = css.objectPosition.split(' ').map((v) => parseFloat(v) / 100) as [number, number];
+  const at = drawnIn(box.width - left - right, box.height - top - bottom, img.naturalWidth, img.naturalHeight, px, py);
+  if (!at) return false;
+  const shape = shapeOf(img);
+  const cell = shape.w / at.w;
+  return nearSolid(shape.alpha, shape.w, (clientX - box.left - left - at.x) * cell, (clientY - box.top - top - at.y) * cell, SLACK * cell);
 }
