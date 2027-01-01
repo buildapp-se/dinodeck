@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { test } from 'node:test';
 
-import { itemStyle, keepInView, renderScene, shownItems, startSize } from './sceneView.ts';
+import { fitAcross, itemStyle, keepInView, renderScene, shownItems, startSize } from './sceneView.ts';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
 import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, parseState, type Scene } from './state.ts';
@@ -229,4 +229,14 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   own3['.stage']!.isConnected = false;
   left();
   assert.equal(told.at(-1), 'hush', 'no thunder follows the child out');
+});
+
+test('fitAcross: a new animal lands whole on an upright phone, beside the food buttons', () => {
+  const phone = { worldWidth: 900, worldHeight: 600, left: -270, top: 0 }; // shows the middle 360 px
+  for (const size of [0.12, 0.2, 0.3, 0.6]) for (const x of [0.3, 0.5, 0.7]) {
+    const now = fitAcross(phone, { x, size });
+    const [left, right] = [-1, 1].map((side) => phone.left + (now.x + (side * now.size) / 2) * phone.worldWidth) as [number, number];
+    assert.ok(left >= 65.9 && right <= 354.1, `${size} ${x}: ${left} to ${right}`);
+  }
+  assert.deepEqual(fitAcross({ worldWidth: 1200, worldHeight: 800, left: 0, top: -50 }, { x: 0.5, size: 0.3 }), { x: 0.5, size: 0.3 }, 'one that fits is left alone');
 });

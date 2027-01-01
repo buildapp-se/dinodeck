@@ -64,6 +64,17 @@ export const keepInView = (f: StageFrame, x: number, y: number): { x: number; y:
   y: clamp(y, Math.max(0, -f.top / f.worldHeight), Math.min(1, 1 + f.top / f.worldHeight)),
 });
 
+/** The strip along the left edge that the food buttons cover, in pixels. */
+const foodStrip = (shown: number): number => (shown >= 700 ? 92 : 66);
+/** A new animal lands whole on the screen and beside the food buttons: an upright phone shows only the middle of the scene. */
+export function fitAcross(f: StageFrame, item: { x: number; size: number }): { x: number; size: number } {
+  const shown = f.worldWidth + 2 * Math.min(0, f.left);
+  const from = (foodStrip(shown) - Math.min(0, f.left)) / f.worldWidth;
+  const to = (shown - 6 - Math.min(0, f.left)) / f.worldWidth;
+  const size = Math.max(MIN_SIZE, Math.min(item.size, to - from));
+  return { size, x: size >= to - from ? (from + to) / 2 : clamp(item.x, from + size / 2, to - size / 2) };
+}
+
 /** Bigger animals start bigger, so a Diplodocus dwarfs a Velociraptor before anyone resizes anything. */
 export const startSize = (d: Dino): number => clamp(0.12 + (d.lengthM / 35) * 0.5, MIN_SIZE, MAX_SIZE);
 
@@ -274,6 +285,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const land = (): void => {
       if (!el.isConnected || !item.unfitted) return;
       delete item.unfitted;
+      Object.assign(item, fitAcross(frame(), item));
       Object.assign(item, fitNew(frame(), item, el.naturalHeight / el.naturalWidth));
       place(el, item);
       ctx.save();

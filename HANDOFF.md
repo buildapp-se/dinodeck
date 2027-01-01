@@ -4,15 +4,18 @@ status: active
 currentGoal: "70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten"
 nextAction: "Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)"
 blockers: []
-reviewedAt: 2026-12-30
+reviewedAt: 2027-01-01
 ---
 
 # Handoff: Dinodeck
 
-## 2027-01-01: mot Google Play, bedömd i varv tills 8/10 (session, worktree `_wt/dinodeck-play`, gren `claude/play-2027-01-01`, pågår)
+## 2027-01-01: mot Google Play, bedömd i varv (session, gren `claude/play-2027-01-01`, klart)
 
-- Omfattning: research (konkurrenter, Google Play, målarbok, marknadsföring) i `docs/research/*-2027-01.md`, och förbättring av appen varv för varv mot en oberoende bedömare. Rör `src/main.ts`, `src/style.css`, `src/timelineView.ts`, `src/text.ts`.
-- Varv 3: val av söt eller verklig vid första starten, hand som pekar, förra kortet, öppet kort på liggande surfplatta, ben som rör sig (`src/gait.ts`), nya frågor (unge, mat, längst, namnets betydelse). Nya röstklipp: `tools/make-voice-sv.py`, engelska med Piper. Ett WSL-jobb tar hela grafikkortet: kör det inte när Patrik spelar.
+- reviewedAt 2027-01-01. Betyg av oberoende bedömare, ny för varje varv med samma mall (sju kriterier, mallen låg i `%TEMP%/aifabriken-lanes/dinodeck-play/RUBRIC.md`): **7,2** före ändringarna, **8,1** efter. Därefter rättades fyra av dess fynd: djur utanför scenen (`fitAcross`), klippta knappar på 360 px, "kugghjulet" i föräldratexten, samma frågetyp två gånger i rad. Resten står i BACKLOG under "Bedömningen 2027-01-01".
+- **Byggt:** se CONTEXT raderna Utmaningar, Söt stil, Ficklampa, Kortens landskap och Ben som rör sig. Dessutom mönster i Måla, knapp för förra kortet, öppet kort på liggande surfplatta, hand som pekar första gången.
+- **Research:** `docs/research/{konkurrenter,google-play,malarbok,marknadsforing}-2027-01.md`. Ingen Android-kod är skriven, den väntar på Patriks svar i BACKLOG, Appbutiker.
+- **Nya röstklipp:** svenska med `tools/make-voice-sv.py`, engelska med Piper. Det svenska jobbet tar hela grafikkortet och 4 GB minne: kör det inte när Patrik spelar.
+- **Verifierat:** `npm test` 168/168, bygget, utmaningen spelad till tre vinster på varje nivå, scenen mätt på 360, 393 och 1 280 px, allt i Chromium. **Ej provat:** riktig telefon, Safari och Firefox, hur de nya rösterna låter (den egna transkriberingskontrollen avbröts).
 
 ## 2026-12-30: granskning av Bada (agent, worktree `_wt/dinodeck-1230fr`, gren `forska15-prov/2026-12-30`, klart)
 

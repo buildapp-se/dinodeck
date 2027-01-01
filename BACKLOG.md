@@ -41,7 +41,7 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
   - **En målning som blev klar först efter badet** gav ett fel i bakgrunden, inget som syntes (`late`).
 - ✅ (byggt 2026-12-30, agent, gren `forska15/2026-12-30`) **Bada:** barnet gnuggar sitt eget djur rent från lera och duschar av skummet (CONTEXT raden Bada, detaljer i HANDOFF). Bevis: `src/bath.test.ts` (5 tester), `src/bathView.test.ts`, och mot det byggda i `%TEMP%/aifabriken-lanes/forska15-dinodeck/`: `flow.mjs` i Chromium och WebKit (kort till slutskärm på 320, 393, 844×390 och 1 280 px, bara tangentbord, bara tryck, två fingrar, målat djur, vriden skärm, två flikar, speltid, saknad bild, utan canvas, minskad rörelse, ljud av, inget sparat, 20 besök utan kvarlämnad slinga, axe 0 fel) och `all.mjs` i Chromium (alla 70 djur i båda bildstilarna går att få rena, leran täcker 68 till 69 % och inget utanför djuret, kortets knappar på 23 skärmstorlekar med och utan ägg).
   - **Ändrat på vägen:** kortets knappar står tätare på små skärmar, och datorfönster upp till 749 px höjd har kvadratiskt kort (förut 719), annars bröts fem knappar till två rader.
-- [ ] `[needs-triage]` Ficklampa i mörkret: scenen blir natt och fingret är en lampa som letar upp barnets egna djur, som vrålar när ljuset träffar dem. Kräver ingen sovställning, till skillnad från månknappen nedan.
+- ✅ (byggt 2027-01-01, CONTEXT raden Ficklampa) Ficklampa i mörkret: scenen blir natt och fingret är en lampa som letar upp barnets egna djur, som vrålar när ljuset träffar dem. Kräver ingen sovställning, till skillnad från månknappen nedan.
 - [ ] `[needs-triage]` "Tvätta" på Springs slutskärm när djuret blivit lerigt, som leder till badet.
 - ✅ (rättat 2026-12-30, agent, gren `forska12-prov/2026-12-30`, granskning av landskapet) **Med minskad rörelse blinkade bilden** för den som tryckte om och om igen på berget eller himlen: varje tryck släckte utbrottet, stenraset eller regnbågen och tonade in den på nytt, sju gånger på tre sekunder. Nu ligger bilden kvar så länge barnet trycker och tonas sedan ut. `src/landscapeView.test.ts` rött före, `use.mjs flicker` i `%TEMP%\aifabriken-lanes\forska12-prov-dinodeck\` rött före och grönt efter i Chromium och WebKit.
 - ✅ (rättat 2026-12-29, agent, gren `forska9-prov/2026-12-29`, granskning av Spring) Test i `src/runView.test.ts` rött före, `use.mjs` i `%TEMP%\aifabriken-lanes\forska9-prov-dinodeck\` rött före och grönt efter i Chromium och WebKit, 393 och 1 280 px:
@@ -147,6 +147,16 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 - [x] `[P2]` (förslag `ca001712cc9b3c02`, `92b535e`) Favoriter är nu Samling: alla djur i ett rutnät (låsta som silhuett, tryck leder till utmaningen), räknare över öppna kort, sökfält och knappar för favoriter, djurgrupp, period och kost (ett val per sort, ett tryck till tar bort det). Valet ligger kvar när man kommer tillbaka från ett kort. `filterDinos` i `src/collection.ts` med test; Playwright 390 och 1 440 px (`collection.mjs`) grönt, även bara tangentbord och engelska. Agentens val: "Ta bort alla favoriter" syns bara med favoritknappen vald; på 390 px tar knapparna fem rader före rutnätet.
 - [x] `[P2]` (förslag `e3064837a13a72b7`, `3f8438a`) Ny frågetyp `dig` på nivå 3 till 5 (en tredjedel var av gräv, silhuett och räkning): stenen på en `<canvas>` skrapas bort med finger eller mus så att linjeteckningen ur `public/img/line/` kommer fram; vid 60 % visas tre öppna kort att välja bland och frågan läses upp (befintliga klippet "Vilken dinosaurie är det?"). Knappen Gräv tar en fjärdedel per tryck (tre tryck), sedan flyttas fokus till första svaret. `digAt` och `dugOut` i `src/challenge.ts` med test; Playwright 390×844, 844×390 och 1 440 px med mus, tangentbord och pekhändelser via CDP (`dig.mjs`) grönt. Inte gjort: uppläst "Gräv fram djuret med fingret!" (kräver nytt OmniVoice-klipp och lyssning; texten visas). Inte testat: riktigt finger på telefon.
 
+## Bedömningen 2027-01-01 (8,1 av 10), kvar att göra
+
+- [ ] `[needs-triage]` Spring samlar 4 av 10 matbitar utan ett enda tryck. Lägg mer av maten där man måste hoppa, fortfarande utan att man kan förlora.
+- [ ] `[needs-triage]` "Vilken var längst?" lär inte ut något efter svaret: visa djuren i skala med meter i en till två sekunder.
+- [ ] `[needs-triage]` Målarbilderna är verklighetstrogna även i söt stil. Kräver nya linjeteckningar. Strider mot CONTEXT raden Söt stil, så Patrik bestämmer.
+- [ ] `[needs-triage]` Spring och tidslinjen har speglade bakgrunder, syns som tvillingvulkaner på breda skärmar. Kräver nya breda bilder.
+- [ ] `[needs-triage]` De engelska korttexterna har ingen uppläsning.
+- [ ] `[needs-triage]` Utmaningens kort är litet på 1 280×800 och byter höjd mellan frågorna.
+- [ ] `[needs-triage]` Att svep åt höger sparar favorit, och att åldern frågas varje gång, kostade poäng. Båda är låsta beslut.
+
 ## Appbutiker (granskning 2026-10-25)
 
 Rekommenderad väg: Capacitor med `dist/` inbakat, för båda butikerna (fungerar helt offline, ingen adressrad, ingen analys från sajten). TWA för Play går, men laddar live-sajten och dess analys.
@@ -169,7 +179,7 @@ Det mesta från de tre designagenterna är gjort (se HANDOFF, natt 2026-10-25/26
 
 - [x] `[P2]` (klart 2026-10-26) Kortlekens ordning: bara de tre nästa att vinna, varvade med öppna kort.
 - [x] `[P2]` (klart 2026-10-26, Patriks idé) Dagens ägg: en unge om dagen till ett öppet kort, tolv ungar.
-- [ ] `[P2]` Ungar till de övriga 24 djuren som lägger ägg (havsreptilerna föder levande, inget ägg). Nästa i tur: de mest kända, t.ex. Spinosaurus, Allosaurus, Iguanodon, Edmontosaurus. Fakta per unge måste ha källa (`docs/research/babies.md`); för arter utan kända ungar skrivs det ärligt, med släkting.
+- [ ] `[P2]` Ungar till de övriga ungefär 50 djuren som lägger ägg (havsreptilerna föder levande, inget ägg). Nästa i tur: de mest kända, t.ex. Spinosaurus, Allosaurus, Iguanodon, Edmontosaurus. Fakta per unge måste ha källa (`docs/research/babies.md`); för arter utan kända ungar skrivs det ärligt, med släkting.
 - [ ] `[P3]` Målarbilder av ungarna. 2026-11-25 (funktionspass): inte gjort av agent. Konturerna görs av Codex som linjeteckning (`img-src/BRIEF-line.md`) och granskas för ögat, och var knappen ska sitta (detaljvyn, flerutskriften) är ett val.
 - [x] `[P2]` (klart 2026-10-26) Föräldraläget: sammanfattning (vunna kort, kläckta ungar, favoriter, tre senast vunna).
 - [x] `[P3]` (klart 2026-10-30) Föräldraläget: skriv ut flera målarbilder på en gång, favoriterna förvalda.

@@ -173,10 +173,17 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     return d ? `<div class="shape locked">${ctx.artHtml(d)}</div>` : '';
   };
 
+  let lastKind: Question['kind'] | undefined;
   const ask = (): void => {
     if (gone()) return;
     const withImage = ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id));
-    const q = freshQuestion(asked, () => anyQuestion(level, Math.random, ctx.target, ctx.dinos, withImage));
+    // Not the same kind twice in a row; until the pictures have loaded there may be only one kind, hence the limit.
+    const q = freshQuestion(asked, () => {
+      let next = anyQuestion(level, Math.random, ctx.target, ctx.dinos, withImage);
+      for (let i = 0; i < 6 && next.kind === lastKind; i++) next = anyQuestion(level, Math.random, ctx.target, ctx.dinos, withImage);
+      return next;
+    });
+    lastKind = q.kind;
     const name = ctx.target.name;
     let misses = 0;
     view.innerHTML = `

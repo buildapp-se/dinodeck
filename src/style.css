@@ -654,6 +654,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .night-count i { width: 24px; height: 24px; border-radius: 50%; background: #26335f; }
 .night-count .on { background: #ffd75e; box-shadow: 0 0 10px #ffc933; animation: star-in 360ms var(--ease-out); }
 .scene .seg .night-btn { display: grid; place-items: center; width: 52px; height: 44px; border-radius: var(--r-pill); background: #26335f; color: #ffd75e; }
+@media (max-width: 400px) { .scene .seg button[data-bg] img { display: none; } .scene .seg button[data-bg] { padding: 6px 10px; } .scene .seg .night-btn { flex: none; } }
 .night-btn svg { width: 24px; height: 24px; fill: currentColor; }
 
 /* Bath: a tiled washing place with a shallow pool. The size of the animal (.washed) and of the sponge (--r) come from bathView.ts. */

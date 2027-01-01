@@ -161,8 +161,8 @@ export const UI = {
   playTime: { sv: 'Speltid', en: 'Play time' },
   timerOff: { sv: 'Av', en: 'Off' },
   playTimeHint: {
-    sv: 'När tiden är slut somnar dinosaurierna för resten av dagen. Håll in kugghjulet i 3 sekunder för att väcka dem.',
-    en: 'When the time is up the dinosaurs sleep for the rest of the day. Hold the cog for 3 seconds to wake them.',
+    sv: 'När tiden är slut somnar dinosaurierna för resten av dagen. Håll in knappen uppe till höger i 3 sekunder för att väcka dem.',
+    en: 'When the time is up the dinosaurs sleep for the rest of the day. Hold the button at the top right for 3 seconds to wake them.',
   },
   asleep: { sv: 'Nu sover dinosaurierna', en: 'The dinosaurs are asleep now' },
   seeYou: { sv: 'Vi ses snart igen!', en: 'See you again soon!' },
