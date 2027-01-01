@@ -1,4 +1,5 @@
 import type { Diet, Dino, L, Period } from './dinos.ts';
+import { BABIES } from './babies.ts';
 import { dietName, periodName } from './text.ts';
 
 /** small = 3 to 5 years, mid = 6 to 7, big = 8 to 10. */
@@ -9,12 +10,12 @@ export const WINS_NEEDED = 5;
 export type Option = { text: L } | { dino: string };
 
 export interface Question {
-  kind: 'count' | 'add' | 'math' | 'silhouette' | 'dig' | 'fact';
+  kind: 'count' | 'add' | 'math' | 'silhouette' | 'dig' | 'fact' | 'baby' | 'eats' | 'size';
   prompt: L;
   /** Things to count, two groups to add, the id of the animal shown as a dark shape, or the id of the one whose line drawing lies under stone. */
-  show?: { n: number } | { add: [number, number] } | { silhouette: string } | { dig: string };
+  show?: { n: number } | { add: [number, number] } | { silhouette: string } | { dig: string } | { baby: string } | { food: 'meat' | 'plants' };
   /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. */
-  say?: 'count' | 'who' | 'longest';
+  say?: 'count' | 'who' | 'longest' | 'baby' | 'meat' | 'plants';
   options: Option[];
   answer: number;
 }
@@ -181,11 +182,71 @@ export function makeQuestion(
   return math(rand, level);
 }
 
+const pick = (d: Dino): Option => ({ dino: d.id });
+
+/** Whose baby is it? The wrong animals have another body, so a small child can see it. */
+function babyQuestion(rand: Rand, pool: readonly Dino[]): Question | null {
+  const right = shuffle(rand, pool.filter((d) => d.id in BABIES))[0];
+  if (!right) return null;
+  const wrong = shuffle(rand, pool.filter((d) => d !== right && !LOOKALIKES.some((g) => g.includes(d.id) && g.includes(right.id)))).slice(0, 2);
+  return wrong.length < 2 ? null : build(rand, { kind: 'baby', prompt: { sv: 'Vems unge är det här?', en: 'Whose baby is this?' }, show: { baby: right.id }, say: 'baby' }, pick(right), wrong.map(pick));
+}
+
+/** Who ate this? One plant eater among meat eaters or the other way round; those that ate both or fish sit it out. */
+function eatsQuestion(rand: Rand, pool: readonly Dino[]): Question | null {
+  const food = rand() < 0.5 ? 'plants' : 'meat';
+  const [meat, plants] = [shuffle(rand, pool.filter((d) => d.diet === 'carnivore')), shuffle(rand, pool.filter((d) => d.diet === 'herbivore'))];
+  const [right, wrong] = food === 'meat' ? [meat[0], plants.slice(0, 2)] : [plants[0], meat.slice(0, 2)];
+  if (!right || wrong.length < 2) return null;
+  const prompt = food === 'meat' ? { sv: 'Vem åt kött?', en: 'Who ate meat?' } : { sv: 'Vem åt växter?', en: 'Who ate plants?' };
+  return build(rand, { kind: 'eats', prompt, show: { food }, say: food }, pick(right), wrong.map(pick));
+}
+
+/** Which one was longest, in pictures. At least half as long again as the next, and no wingspans. */
+function sizeQuestion(rand: Rand, pool: readonly Dino[]): Question | null {
+  for (let tries = 0; tries < 20; tries++) {
+    const [a, b, c] = shuffle(rand, pool.filter((d) => !d.wingspan)).slice(0, 3).sort((x, y) => y.lengthM - x.lengthM);
+    if (!a || !b || !c) return null;
+    if (a.lengthM >= b.lengthM * 1.5) return build(rand, { kind: 'size', prompt: { sv: 'Vilken var längst?', en: 'Which one was longest?' }, say: 'longest' }, pick(a), [pick(b), pick(c)]);
+  }
+  return null;
+}
+
+/** What does the name mean? The other answers belong to other animals. */
+function meaningQuestion(rand: Rand, target: Dino, dinos: readonly Dino[]): Question {
+  const wrong = shuffle(rand, dinos.filter((d) => d.meaning.sv !== target.meaning.sv && d.meaning.en !== target.meaning.en));
+  const other = wrong.find((d) => d.meaning.sv !== wrong[0]!.meaning.sv && d.meaning.en !== wrong[0]!.meaning.en)!;
+  return build(rand, { kind: 'fact', prompt: { sv: `Vad betyder ${target.name}?`, en: `What does ${target.name} mean?` } }, { text: target.meaning }, [{ text: wrong[0]!.meaning }, { text: other.meaning }]);
+}
+
+/** The dark shape for 8 to 10 years: among its own look-alikes when the child has them, else among its own kind. */
+function hardSilhouette(rand: Rand, pool: readonly Dino[]): Question {
+  const right = pool[int(rand, 0, pool.length - 1)]!;
+  const rank = (d: Dino): number => (LOOKALIKES.some((g) => g.includes(d.id) && g.includes(right.id)) ? 0 : d.group === right.group && d.diet === right.diet ? 1 : 2);
+  const wrong = shuffle(rand, pool.filter((d) => d !== right)).sort((a, b) => rank(a) - rank(b)).slice(0, 2);
+  return build(rand, { kind: 'silhouette', prompt: { sv: 'Vilken dinosaurie är det?', en: 'Who is it?' }, show: { silhouette: right.id }, say: 'who' }, pick(right), wrong.map(pick));
+}
+
+/** What a game asks: half of it about the animals themselves, the rest from makeQuestion. */
+export function anyQuestion(level: Level, rand: Rand, target: Dino, dinos: readonly Dino[], withImage: readonly string[]): Question {
+  const pool = dinos.filter((d) => withImage.includes(d.id));
+  if (pool.length >= 3 && rand() < 0.5) {
+    const kinds = level === 'big' ? [() => hardSilhouette(rand, pool), () => sizeQuestion(rand, pool), () => meaningQuestion(rand, target, dinos)]
+      : [() => babyQuestion(rand, pool), () => eatsQuestion(rand, pool), ...(level === 'mid' ? [() => sizeQuestion(rand, pool)] : [])];
+    const q = kinds[int(rand, 0, kinds.length - 1)]!();
+    if (q) return q;
+  }
+  const q = makeQuestion(level, rand, target, dinos, withImage);
+  return level === 'big' && q.kind === 'silhouette' ? hardSilhouette(rand, pool) : q;
+}
+
 /** What makes two questions the same to a child: the same animal (dug out or as a shape), the same number to count, the same sum. */
 export function questionKey(q: Question): string {
   if (q.show) {
     if ('n' in q.show) return `count ${q.show.n}`;
     if ('add' in q.show) return `add ${[...q.show.add].sort().join(' ')}`;
+    if ('baby' in q.show) return `baby ${q.show.baby}`;
+    if ('food' in q.show) return `eats ${q.show.food} ${q.options.map((o) => ('text' in o ? o.text.en : o.dino)).sort().join(' ')}`;
     return `who ${'dig' in q.show ? q.show.dig : q.show.silhouette}`;
   }
   // "Which one was longest?" is the same words every time: the three animals tell them apart.

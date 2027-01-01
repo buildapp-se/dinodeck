@@ -31,7 +31,7 @@ test('a game starts while the pictures are still loading, and the win is saved o
   const kept: unknown[] = [];
   const target = DINOS.find((m) => m.id === 'spinosaurus')!;
   const ctx2 = {
-    lang: 'sv', dinos: DINOS, matchPool: DINOS, target, wonCount: 0, artHtml: () => '', art: (id) => id,
+    lang: 'sv', dinos: DINOS, matchPool: DINOS, target, wonCount: 0, artHtml: () => '', art: (id) => id, baby: (id) => id,
     oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d) => won.push(d.id), roar() {}, chime() {}, say() {},
   } satisfies ChallengeContext;
   renderLevelPicker(view, ctx2);

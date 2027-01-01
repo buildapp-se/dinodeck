@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, digAt, dugOut, freshQuestion, makeQuestion, questionKey, shuffle, type Option, type Question, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, anyQuestion, digAt, dugOut, freshQuestion, makeQuestion, questionKey, shuffle, type Option, type Question, type Rand } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 
@@ -556,4 +556,26 @@ test('the same animal dug out and as a shape, and a sum either way round, count 
   assert.equal(questionKey(q({ dig: 'a' })), questionKey(q({ silhouette: 'a' })));
   assert.equal(questionKey(q({ add: [1, 3] })), questionKey(q({ add: [3, 1] })));
   assert.notEqual(questionKey(q({ n: 2 })), questionKey(q({ n: 3 })));
+});
+
+test('anyQuestion: every level asks about the animals in several ways, each with one right answer', () => {
+  const byId = new Map(DINOS.map((d) => [d.id, d]));
+  const pool = DINOS.filter((d) => d.starter).map((d) => d.id);
+  const kinds = new Set<string>();
+  for (const level of LEVELS) for (let seed = 1; seed <= 600; seed++) {
+    const target = DINOS[seed % DINOS.length]!;
+    const q = anyQuestion(level, seeded(seed), target, DINOS, pool);
+    kinds.add(`${level}:${q.kind}`);
+    const ids = q.options.map(key);
+    assert.equal(new Set(ids).size, 3, `${level} ${seed} ${q.kind}`);
+    const right = ids[q.answer]!;
+    if (q.kind === 'eats' && q.show && 'food' in q.show) {
+      const want = q.show.food === 'meat' ? 'carnivore' : 'herbivore';
+      assert.deepEqual(ids.filter((id) => byId.get(id)!.diet === want), [right]);
+    }
+    if (q.kind === 'baby' && q.show && 'baby' in q.show) assert.equal(right, q.show.baby);
+    if (q.kind === 'size') for (const id of ids) if (id !== right) assert.ok(byId.get(right)!.lengthM >= 1.5 * byId.get(id)!.lengthM);
+    if (q.prompt.sv.startsWith('Vad betyder')) assert.equal(right, target.meaning.sv);
+  }
+  for (const k of ['small:baby', 'small:eats', 'small:dig', 'small:count', 'mid:size', 'mid:baby', 'mid:math', 'big:size', 'big:silhouette', 'big:fact', 'big:math']) assert.ok(kinds.has(k), k);
 });

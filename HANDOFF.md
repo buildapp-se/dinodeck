@@ -12,6 +12,7 @@ reviewedAt: 2026-12-30
 ## 2027-01-01: mot Google Play, bedömd i varv tills 8/10 (session, worktree `_wt/dinodeck-play`, gren `claude/play-2027-01-01`, pågår)
 
 - Omfattning: research (konkurrenter, Google Play, målarbok, marknadsföring) i `docs/research/*-2027-01.md`, och förbättring av appen varv för varv mot en oberoende bedömare. Rör `src/main.ts`, `src/style.css`, `src/timelineView.ts`, `src/text.ts`.
+- Varv 3: val av söt eller verklig vid första starten, hand som pekar, förra kortet, öppet kort på liggande surfplatta, ben som rör sig (`src/gait.ts`), nya frågor (unge, mat, längst, namnets betydelse). Nya röstklipp: `tools/make-voice-sv.py`, engelska med Piper. Ett WSL-jobb tar hela grafikkortet: kör det inte när Patrik spelar.
 
 ## 2026-12-30: granskning av Bada (agent, worktree `_wt/dinodeck-1230fr`, gren `forska15-prov/2026-12-30`, klart)
 

@@ -133,6 +133,14 @@ PROMPTS: dict[str, dict[str, str]] = {
     "count": {"en": "How many dinosaurs?"},
     "longest": {"en": "Which one was longest?"},
     "try-again": {"en": "Try again!"},
+    "style": {"en": "Choose your dinosaur!"},
+    "egg": {"en": "Tap the egg!"},
+    "first": {"en": "Now let's win a card!"},
+    "baby": {"en": "Whose baby is this?"},
+    "plants": {"en": "Who ate plants?"},
+    "meat": {"en": "Who ate meat?"},
+    "dig": {"en": "Dig out the animal with your finger!"},
+    "torch": {"en": "Shine with your finger!"},
 }
 
 

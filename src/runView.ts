@@ -1,6 +1,7 @@
 import { burstHtml } from './challengeView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import type { Look } from './feed.ts';
+import { makeWalker, type Walker } from './gait.ts';
 import { icon } from './icons.ts';
 import { GOAL, HIGH, foodFor, hopTo, jump, newRun, step, type Item } from './run.ts';
 import { lookOf } from './sceneView.ts';
@@ -71,8 +72,8 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
         <div class="run-end">
           <p role="status"></p>
           <div hidden>
-            <button type="button" class="big again">${t(l, 'again')}</button>
-            <a class="big" href="${ctx.scene}">${t(l, 'display')}</a>
+            <button type="button" class="big again">${icon('again')}${t(l, 'again')}</button>
+            <a class="big" href="${ctx.scene}">${icon('scene')}${t(l, 'display')}</a>
           </div>
         </div>
       </div>
@@ -82,6 +83,8 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const [stage, land, things, runner, rock, art, shadow, tap, hint, end] = ['.run-stage', '.land', '.things', '.runner', '.rock', '.run .art', '.run-shadow', '.run-tap', '.run-hint', '.run-end'].map((s) => $(s)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const img = art.querySelector('img')!;
   const mud = $('.mud-on');
+  /** The picture with legs that move, once it has loaded. */
+  let walker: Walker | null = null;
   const run = newRun(flies, Math.random);
   const els = new Map<Item, HTMLElement>();
   const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -142,7 +145,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       const y = item.kind === 'mud' ? f.ground : f.mouthY - (item.kind === 'high' ? HIGH * f.jump : 0);
       el.style.translate = `${x}px ${y}px`;
     }
-    // The legs stand still in the picture: the gallop has to come from the body. It rocks and leaves the ground in the same beat.
+    // The legs are bent by gait.ts. The body rocks and leaves the ground in the same beat.
     const going = calm() ? 0 : full < 0 ? ease((ran - START_MS + 200) / 400) : 1 - ease(full / STOP_MS);
     const up = run.h > 0;
     const beat = ran / 88;
@@ -151,6 +154,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     if (bite > 0) tilt += 5 * Math.sin((Math.PI * bite) / 180);
     const squash = calm() ? 0 : landed < LAND_MS ? 0.13 * Math.sin((Math.PI * landed) / LAND_MS) : up ? -0.05 : going * 0.025 * Math.cos(2 * beat);
     const x = f.left + (full < 0 ? 0 : ease(full / STOP_MS) * ((stage.clientWidth - f.width) / 2 - f.left));
+    walker?.draw(flies ? ran / 230 : ran / 88, up && !flies ? 0.5 : flies ? Math.max(0.35, going) : going);
     runner.style.transform = `translate(${x}px, ${f.ground - f.height - run.h * f.jump - bob * f.height}px)`;
     rock.style.transform = `rotate(${tilt}deg) scale(${1 + squash * 0.7}, ${1 - squash})`;
     shadow.style.transform = `translate(${x + f.width * 0.1}px, ${f.ground}px) translateY(-50%) scale(${1 - 0.4 * run.h})`;
@@ -250,6 +254,11 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     const mask = `url("${img.src}")`;
     mud.style.setProperty('-webkit-mask-image', mask);
     mud.style.setProperty('mask-image', mask);
+    walker?.free();
+    walker?.canvas.remove();
+    walker = calm() ? null : makeWalker(img, flies);
+    if (walker) img.after(walker.canvas);
+    img.style.opacity = walker ? '0' : '';
     fit();
   });
   ctx.showArt(img);
@@ -257,6 +266,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const watch = new ResizeObserver(() => {
     if (stage.isConnected) return fit();
     document.removeEventListener('keydown', onKey);
+    walker?.free();
     watch.disconnect();
   });
   watch.observe(stage);

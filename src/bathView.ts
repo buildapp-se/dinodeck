@@ -99,8 +99,8 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
         <div class="run-end">
           <p role="status"></p>
           <div hidden>
-            <button type="button" class="big again">${t(l, 'again')}</button>
-            <a class="big" href="${ctx.scene}">${t(l, 'display')}</a>
+            <button type="button" class="big again">${icon('again')}${t(l, 'again')}</button>
+            <a class="big" href="${ctx.scene}">${icon('scene')}${t(l, 'display')}</a>
           </div>
         </div>
       </div>

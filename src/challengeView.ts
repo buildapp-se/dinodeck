@@ -1,4 +1,4 @@
-import { DIG_COLS, DIG_ROWS, LEVELS, WINS_NEEDED, digAt, dugOut, freshQuestion, makeQuestion, type Level, type Option, type Question } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, WINS_NEEDED, anyQuestion, digAt, dugOut, freshQuestion, type Level, type Option, type Question } from './challenge.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { nameHtml, softName, t } from './text.ts';
 import { icon } from './icons.ts';
@@ -19,6 +19,8 @@ export interface ChallengeContext {
   artHtml(d: Dino): string;
   /** The picture file for an animal in the chosen style (src/cute.ts). */
   art(id: string): string;
+  /** The baby's picture in the chosen style. */
+  baby(id: string): string;
   oneMore(level: Level): void;
   /** A star short of the win: saved, a phone low on memory reloads the page by itself. */
   onStar(level: Level, right: number): void;
@@ -54,7 +56,7 @@ const buzz = (pattern: number | number[]): void => { try { navigator.vibrate?.(p
 
 /**
  * Covers the line drawing with stone that a finger, a mouse or the Dig button scrapes away. Calls `done` once, when enough is gone.
- * ponytail: progress is counted on a coarse grid (challenge.ts), not from the pixels; a very fast stroke marks only its two ends.
+ * Progress is counted on a coarse grid (challenge.ts), not from the pixels.
  */
 function stone(box: HTMLElement, btn: HTMLButtonElement, done: () => void): void {
   const canvas = box.querySelector('canvas')!;
@@ -86,12 +88,19 @@ function stone(box: HTMLElement, btn: HTMLButtonElement, done: () => void): void
     const r = canvas.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * w;
     const y = ((e.clientY - r.top) / r.height) * h;
+    const [fromX, fromY] = last ?? [x, y];
+    box.querySelector('.dig-hand')?.remove();
     g.beginPath();
-    g.moveTo(...(last ?? [x, y]));
+    g.arc(x, y, g.lineWidth / 2, 0, 7); // a tap digs a hole as well
+    g.fill();
+    g.beginPath();
+    g.moveTo(fromX, fromY);
     g.lineTo(x, y);
     g.stroke();
     last = [x, y];
-    digAt(cleared, x / w, y / h);
+    // Every cell along the way, not only where the finger was seen: a quick stroke has few points.
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - fromX, y - fromY) / (w / DIG_COLS / 2)));
+    for (let i = 1; i <= steps; i++) digAt(cleared, (fromX + ((x - fromX) * i) / steps) / w, (fromY + ((y - fromY) * i) / steps) / h);
     check();
   };
   canvas.addEventListener('pointerdown', (e) => { last = null; canvas.setPointerCapture(e.pointerId); scrape(e); });
@@ -157,7 +166,9 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const dinos = (n: number): string => Array.from({ length: n }, () => `<img src="${ctx.art('tyrannosaurus-rex')}" alt="">`).join('');
     if ('n' in q.show) return `<div class="count" aria-hidden="true">${dinos(q.show.n)}</div>`;
     if ('add' in q.show) return `<div class="count add" aria-hidden="true"><span>${dinos(q.show.add[0])}</span><b>+</b><span>${dinos(q.show.add[1])}</span></div>`;
-    if ('dig' in q.show) return `<div class="shape dig"><img src="img/line/${q.show.dig}.webp" alt=""><canvas aria-hidden="true"></canvas></div>`;
+    if ('dig' in q.show) return `<div class="shape dig"><img src="img/line/${q.show.dig}.webp" alt=""><canvas aria-hidden="true"></canvas><span class="point dig-hand" aria-hidden="true">${icon('hand')}</span></div>`;
+    if ('baby' in q.show) return `<div class="shape asked"><img src="${ctx.baby(q.show.baby)}" alt=""></div>`;
+    if ('food' in q.show) return `<div class="shape asked food-asked"><img src="img/food/${q.show.food}.webp" alt=""></div>`;
     const d = byId.get(q.show.silhouette);
     return d ? `<div class="shape locked">${ctx.artHtml(d)}</div>` : '';
   };
@@ -165,7 +176,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const ask = (): void => {
     if (gone()) return;
     const withImage = ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id));
-    const q = freshQuestion(asked, () => makeQuestion(level, Math.random, ctx.target, ctx.dinos, withImage));
+    const q = freshQuestion(asked, () => anyQuestion(level, Math.random, ctx.target, ctx.dinos, withImage));
     const name = ctx.target.name;
     let misses = 0;
     view.innerHTML = `
@@ -176,7 +187,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         <h2${level === 'small' ? ' class="visually-hidden"' : ''}>${q.prompt[l].replace(`${name}?`, nameHtml(name, '?')).replace(name + ' ', `${nameHtml(name)} `)}</h2>
         <div class="ask">${q.say ? sayBtn(q.say, l) : ''}<p class="hint" id="msg" aria-live="polite">&nbsp;</p></div>
         <div class="answers">
-          <div class="options${q.kind === 'fact' ? ' words' : ''}">${q.options.map(optionHtml).join('')}</div>
+          <div class="options${q.kind === 'fact' ? ' words' : q.kind === 'size' ? ' rows' : ''}">${q.options.map(optionHtml).join('')}</div>
           ${q.kind === 'dig' ? `<button type="button" class="chip" data-dig>${t(l, 'dig')}</button>` : ''}
         </div>
       </section>`;
@@ -189,6 +200,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
       const msg = view.querySelector('#msg')!;
       options.classList.add('waiting');
       msg.textContent = t(l, 'digHint');
+      if (level !== 'big') setTimeout(() => { if (!gone() && view.querySelector('.dig canvas')) ctx.say('dig'); }, 300);
       stone(view.querySelector<HTMLElement>('.shape.dig')!, digBtn, () => {
         const viaButton = document.activeElement === digBtn;
         options.classList.remove('waiting');
@@ -235,9 +247,9 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         <div class="prize reveal">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
         <h2>${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}</h2>
         <div class="levels win-actions" hidden>
-          <a class="big primary" href="#/scen/${ctx.target.id}">${t(l, 'display')}</a>
-          <button type="button" class="big again">${t(l, 'oneMore')}</button>
-          <a class="big secondary" href="#/">${l === 'sv' ? 'Till kortleken' : 'To the cards'}</a>
+          <a class="big primary" href="#/scen/${ctx.target.id}">${icon('scene')}${t(l, 'display')}</a>
+          <button type="button" class="big again">${icon('challenge')}${t(l, 'oneMore')}</button>
+          <a class="big secondary" href="#/">${icon('deck')}${l === 'sv' ? 'Till kortleken' : 'To the cards'}</a>
         </div>
       </section>`;
     view.querySelector('.again')!.addEventListener('click', () => ctx.oneMore(level));

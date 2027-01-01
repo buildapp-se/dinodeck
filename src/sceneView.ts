@@ -409,7 +409,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const seat = (m: Meal, f: StageFrame, now: number): void => {
     const here = shownItems(scene.items, ctx.open).filter((i) => els.get(i)?.isConnected);
     const busy = new Set([...meals.map((x) => x.eater), ...held].filter((i) => i !== undefined));
-    const eater = pickEater(here, busy, m.food, m, ctx.open, (i) => poses.get(i) ?? i);
+    const chosen = selected && here.includes(selected) && !busy.has(selected) && eats(dinoOf(selected), m.food) ? selected : undefined;
+    const eater = chosen ?? pickEater(here, busy, m.food, m, ctx.open, (i) => poses.get(i) ?? i);
     if (eater) return send(m, eater, f);
     if (here.some((i) => eats(dinoOf(i), m.food))) return; // busy: the food waits for one of them
     // An animal whose picture never came has no button in the tray either.

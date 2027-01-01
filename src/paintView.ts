@@ -128,7 +128,7 @@ export function renderPaint(view: HTMLElement, ctx: PaintContext): void {
         <button type="button" class="paint-tool" data-do="fill" aria-label="${t(l, 'paintAll')}">${icon('fill')}</button>
         ${PATTERNS.map((p, i) => `<button type="button" class="paint-tool" data-pattern="${FILL + 1 + i}" aria-label="${t(l, p)}">${icon(p)}</button>`).join('')}
       </div>
-      <a class="big paint-done" href="#/scen/${d.id}/min">${t(l, 'done')}</a>
+      <a class="big paint-done" href="#/scen/${d.id}/min">${icon('check')}${t(l, 'done')}</a>
     </section>`;
 
   const root = view.querySelector<HTMLElement>('.paint')!;

@@ -39,6 +39,14 @@ PROMPTS = {
     "count": "Hur många dinosaurier?",
     "longest": "Vilken var längst?",
     "try-again": "Försök igen!",
+    "style": "Välj din dinosaurie!",
+    "egg": "Tryck på ägget!",
+    "first": "Nu ska vi vinna ett kort!",
+    "baby": "Vems unge är det här?",
+    "plants": "Vem åt växter?",
+    "meat": "Vem åt kött?",
+    "dig": "Gräv fram djuret med fingret!",
+    "torch": "Lys med fingret!",
 }
 
 

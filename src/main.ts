@@ -218,9 +218,14 @@ function buildCard(d: Dino, depth: number): HTMLElement {
 
 /** Only the face that shows can be reached: Tab and screen readers skip the side turned away. */
 function showFace(card: HTMLElement, back: boolean): void {
+  // Side by side on a wide tablet: both can be reached.
+  if (wide.matches) { card.querySelectorAll<HTMLElement>('.face').forEach((f) => { f.inert = false; }); return; }
   card.querySelector<HTMLElement>('.front')!.inert = back;
   card.querySelector<HTMLElement>('.back')!.inert = !back;
 }
+
+/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). */
+const say = (key: string): void => { if (!state.muted) play(`audio/prompt-${key}-${lang()}.mp3`); };
 
 /** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. */
 function roar(id: string, picture: HTMLElement): void {
@@ -260,6 +265,7 @@ const handlers: DragHandlers = {
         return;
       }
     }
+    if (wide.matches) return;
     const flipped = card.classList.toggle('flipped');
     showFace(card, flipped);
     if (flipped && card.dataset.id && state.won.includes(card.dataset.id)) {
@@ -359,18 +365,42 @@ function renderDeck(): void {
   if (queueFor !== openCards()) deal(queue[0]); // cards won, opened or reset, here or in another tab
   const egg = eggToday();
   view.innerHTML = `
-    <div id="deck" class="deck">${egg ? `<button type="button" id="egg" class="egg-btn" aria-label="${t(l, 'eggToday')}"><img src="img/baby/egg.webp" alt=""></button>` : ''}</div>
+    <div id="deck" class="deck">${egg ? `<button type="button" id="egg" class="egg-btn" aria-label="${t(l, 'eggToday')}"><img src="img/baby/egg.webp" alt="">${state.hatched.length ? '' : `<span class="point" aria-hidden="true">${icon('hand')}</span>`}</button>` : ''}</div>
     <div class="controls">
-      <button type="button" id="skip" class="round" aria-label="${t(l, 'next')}">${icon('next')}</button>
+      <button type="button" id="prev" class="round small" aria-label="${t(l, 'previous')}">${icon('next')}</button>
       <button type="button" id="flip" class="round small" aria-label="${t(l, 'flip')}">${icon('flip')}</button>
       <button type="button" id="save" class="round heart" aria-label="${t(l, 'save')}">${icon('heart')}</button>
+      <button type="button" id="skip" class="round go" aria-label="${t(l, 'next')}">${icon('forward')}</button>
     </div>`;
   fillDeck();
+  if (!state.onboarded && !state.won.length && !state.hatched.length && !state.favorites.length && !document.querySelector('.pick-style')) pickStyle();
   const fly = (dir: 1 | -1) => { const c = topCard(); if (c) flyOff(c, dir, handlers); };
   view.querySelector('#skip')!.addEventListener('click', () => fly(-1));
   view.querySelector('#save')!.addEventListener('click', () => fly(1));
   view.querySelector('#flip')!.addEventListener('click', () => handlers.tap());
+  // A card that is swiped away goes last, so the one before is the last of the deck.
+  view.querySelector('#prev')!.addEventListener('click', () => { queue = [...queue.slice(-1), ...queue.slice(0, -1)]; fillDeck(); });
   view.querySelector('#egg')?.addEventListener('click', hatch);
+}
+
+/** The very first thing: which dinosaurs, cute or real? Two pictures, so a child who cannot read can choose. */
+function pickStyle(): void {
+  const l = lang();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'hatch pick-style';
+  const choice = (cute: boolean): string => `<button type="button" data-cute="${cute}"><span class="art" data-land="cretaceous"><img src="${artSrc('tyrannosaurus-rex', cute)}" alt=""></span>${t(l, cute ? 'cuteOne' : 'realOne')}</button>`;
+  dialog.innerHTML = `<h2>${t(l, 'pickStyle')} <button type="button" class="say-btn" data-sound="prompt-style-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button></h2><div class="picks">${choice(true)}${choice(false)}</div><p>${t(l, 'styleLater')}</p>`;
+  document.body.append(dialog);
+  dialog.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-cute]');
+    if (!b) return;
+    update(() => { state.cute = b.dataset.cute === 'true'; });
+    dialog.close();
+    say('egg'); // a tap has been made, so sound is allowed: the hand on the egg says the same
+  });
+  // Escape keeps the paintings, and the question does not come back.
+  dialog.addEventListener('close', () => { dialog.remove(); markOnboarded(); if (location.hash === '' || location.hash === '#/') render(); });
+  dialog.showModal();
 }
 
 // The crack, in % of the egg: two lines out from the middle, then two side branches.
@@ -392,6 +422,7 @@ function hatch(): void {
   const dialog = document.createElement('dialog');
   dialog.className = 'hatch';
   dialog.innerHTML = `
+    <button type="button" class="chip shut" aria-label="${t(l, 'close')}">${icon('close')}</button>
     <p class="hint">${t(l, 'tapEgg')}</p>
     <button type="button" class="egg" aria-label="${t(l, 'tapEgg')}">
       <img class="baby-big" src="${babySrc(id, state.cute)}" alt="">
@@ -403,7 +434,8 @@ function hatch(): void {
     <div class="hatched" hidden>
       <h2>${t(l, 'babyOf')} <span lang="la">${d.name}</span>!</h2>
       <p>${BABIES[id]![l]}</p>
-      <button type="button" class="big primary see">${t(l, 'seeCard')}</button>
+      ${state.won.length ? '' : `<a class="big first-win" href="#/utmaning">${icon('challenge')}${t(l, 'winFirst')}</a>`}
+      <button type="button" class="big primary see">${icon('deck')}${t(l, 'seeCard')}</button>
     </div>`;
   document.body.append(dialog);
   const egg = dialog.querySelector<HTMLButtonElement>('.egg')!;
@@ -439,17 +471,25 @@ function hatch(): void {
       setTimeout(() => hop(id, baby), 650); // the baby says hello after the fanfare
       dialog.querySelector('.hint')!.textContent = '';
       dialog.querySelector<HTMLElement>('.hatched')!.hidden = false;
-      dialog.querySelector<HTMLElement>('.see')!.focus();
+      dialog.querySelector<HTMLElement>('.first-win, .see')!.focus();
+      if (!state.won.length) setTimeout(() => { if (dialog.open) say('first'); }, 1500);
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
   });
   dialog.querySelector('.see')!.addEventListener('click', () => {
     queue = [id, ...queue.filter((x) => x !== id)]; // the card with its new baby on top
     dialog.close();
   });
+  dialog.querySelector('.shut')!.addEventListener('click', () => dialog.close());
+  // The dark around the egg closes it too, but not under a finger still tapping.
+  dialog.addEventListener('pointerdown', (e) => { if (e.target === dialog && (e.clientX < dialog.offsetLeft || e.clientX > dialog.offsetLeft + dialog.offsetWidth || e.clientY < dialog.offsetTop || e.clientY > dialog.offsetTop + dialog.offsetHeight)) dialog.close(); });
   // Escape or "see the card": either way the deck is drawn again, without the egg once it is used.
   dialog.addEventListener('close', () => { dialog.remove(); if (location.hash === '' || location.hash === '#/') render(); });
   dialog.showModal();
 }
+
+/** A tablet on its side: the card lies open like a book, both faces at once. The same query as in style.css. */
+const wide = matchMedia('(min-width: 1000px) and (min-height: 600px) and (orientation: landscape)');
+wide.addEventListener('change', () => { if (view.querySelector('#deck')) render(); });
 
 // Kept between visits, so coming back from a card shows the same selection.
 const filter: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
@@ -590,6 +630,7 @@ function renderChallenge(id: string, level?: Level): void {
     begun: state.round?.id === prize.id ? state.round : null,
     artHtml,
     art: (id) => artSrc(id, state.cute),
+    baby: (id) => babySrc(id, state.cute),
     oneMore(lv) {
       history.replaceState(null, '', '#/utmaning');
       renderChallenge('', lv);
@@ -609,7 +650,7 @@ function renderChallenge(id: string, level?: Level): void {
     },
     roar(d) { if (!state.muted) play(roarSrc(d.id, state.cute)); },
     chime(kind, step) { if (!state.muted) chime(kind, step); },
-    say(key) { if (!state.muted) play(`audio/prompt-${key}-${l}.mp3`); },
+    say,
   });
 }
 
@@ -622,7 +663,7 @@ function renderNav(): void {
   const cur = (k: string) => (k === here ? ' aria-current="page"' : '');
   nav.innerHTML = `
     <a href="#/"${cur('deck')}><span class="ico">${icon('deck')}</span><span>${t(l, 'deck')}</span></a>
-    <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${state.won.length} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="ico">${icon('challenge')}</span><span>${t(l, 'challenge')}</span></a>
+    <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${state.won.length} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="ico">${icon('challenge')}${(h === '' || h === '#/') && !state.won.length && state.hatched.length ? `<span class="point" aria-hidden="true">${icon('hand')}</span>` : ''}</span><span>${t(l, 'challenge')}</span></a>
     <a href="#/scen"${cur('scene')}><span class="ico">${icon('scene')}</span><span>${t(l, 'scene')}</span></a>
     <a href="#/tidslinje"${cur('time')}><span class="ico">${icon('timeline')}</span><span>${t(l, 'timeline')}</span></a>
     <a href="#/favoriter"${cur('fav')}><span class="ico">${icon('heart')}${state.favorites.length ? `<b class="badge">${state.favorites.length}<span class="visually-hidden"> ${t(l, 'favorites')}, </span></b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
@@ -632,6 +673,7 @@ function renderNav(): void {
 function applySettings(): void {
   document.documentElement.lang = lang();
   document.title = t(lang(), 'title');
+  parentBtn.setAttribute('aria-label', `${t(lang(), 'parent')}: ${t(lang(), 'holdHint')}`);
   document.documentElement.classList.toggle('muted', state.muted);
 }
 
@@ -641,7 +683,6 @@ let drawn = '';
 /** `visit`: false when another tab's save draws the page again. */
 function render(visit = true): void {
   applySettings();
-  parentBtn.setAttribute('aria-label', `${t(lang(), 'parent')}: ${t(lang(), 'holdHint')}`);
   const hash = location.hash;
   const backInGrid = hash === '#/favoriter' && backTo === hash && drawn === `#/dino/${leftAt.id}`;
   const before = drawn;
@@ -690,8 +731,8 @@ function render(visit = true): void {
           toWin: DINOS.filter((d) => !d.starter).length,
           hatched: state.hatched.length,
           babies: Object.keys(BABIES).length,
-          latest: state.won.slice(-3).reverse().map((id) => byId.get(id)?.name ?? id),
-          week: wonThisWeek(state.wonOn, today()).map((id) => byId.get(id)?.name ?? id),
+          latest: state.won.slice(-3).reverse().map((id) => softName(byId.get(id)?.name ?? id)),
+          week: wonThisWeek(state.wonOn, today()).map((id) => softName(byId.get(id)?.name ?? id)),
         };
       },
       // A getter as well: unlocking every card changes who can be printed.
@@ -719,7 +760,7 @@ function render(visit = true): void {
   else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
   else if (toBath) renderChallenge(toBath.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
-  else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), roar, chime: (kind, step) => { if (!state.muted) chime(kind, step); } });
+  else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), roar, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say });
   else if (hash.startsWith('#/scen')) {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
     const [, , selectId, mine] = hash.split('/');

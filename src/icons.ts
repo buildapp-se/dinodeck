@@ -25,6 +25,9 @@ const paths = {
   dots: '<circle cx="7" cy="7" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
   stripes: '<path d="M6 4c3 4-3 12 0 16M12 4c3 4-3 12 0 16M18 4c3 4-3 12 0 16" stroke-width="3"/>',
   scales: '<path d="M3 6a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M6 12a3 3 0 0 0 6 0 3 3 0 0 0 6 0M3 18a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',
+  again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.5"/><path d="M20 4v5.5h-5.5"/>',
+  forward: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  hand: '<path d="M8.5 11.5V4.8a1.8 1.8 0 0 1 3.6 0v5.4l5.1 1.1a2.6 2.6 0 0 1 2 3l-.7 3.9a4 4 0 0 1-3.9 3.3h-2.8a4 4 0 0 1-3-1.4l-4.2-5a1.7 1.7 0 0 1 2.5-2.3z" fill="#fffaf0"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 } as const;
 

@@ -11,6 +11,8 @@ export interface TorchContext {
   art(id: string): string;
   roar(id: string, el: HTMLElement): void;
   chime(kind: 'right' | 'win', step?: number): void;
+  /** Reads an instruction aloud, for the child who cannot read it. */
+  say(key: 'torch'): void;
 }
 
 /** After this long without a find, one of the hidden animals glimmers. */
@@ -34,8 +36,8 @@ export function renderTorch(view: HTMLElement, ctx: TorchContext): void {
         <p class="run-hint" aria-hidden="true">${t(l, 'torchHint')}</p>
         <p class="eat-note" role="status"></p>
         <div class="run-end"><p></p><div hidden>
-          <button type="button" class="big again">${t(l, 'again')}</button>
-          <a class="big" href="#/scen">${t(l, 'scene')}</a>
+          <button type="button" class="big again">${icon('again')}${t(l, 'again')}</button>
+          <a class="big" href="#/scen">${icon('scene')}${t(l, 'scene')}</a>
         </div></div>
       </div>
     </section>`;
@@ -118,4 +120,5 @@ export function renderTorch(view: HTMLElement, ctx: TorchContext): void {
   say();
   aim(); // the light is on, but nothing is found before the child has touched it
   waitToHelp();
+  ctx.say('torch');
 }
