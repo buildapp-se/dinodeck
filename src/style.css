@@ -185,9 +185,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scroll p, .scroll li, .detail p, .detail li { line-height: 1.5; }
 .source { margin-top: 20px; font-size: 0.85rem; color: var(--muted); }
 .source a, .source .link { color: inherit; }
+/* A low card: the name and the whole size picture come first. */
+@media (max-height: 820px) { .scroll { padding-top: 14px; } .scroll .pic-size h3 { margin-top: 12px; } .scroll .scale { margin-top: 6px; } }
 /* The way from the card to the animal's own page, always in sight under the text. */
 .read-more { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0 16px 12px; border-radius: var(--r-pill); background: var(--forest); color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
 .read-more svg { width: 22px; height: 22px; }
+/* On the smallest phones the heading over the size picture gives its room to the picture; it is still read out. */
+@media (max-height: 700px) { .scroll .pic-size h3 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } .scroll .scale { margin-top: 12px; } .read-more { min-height: 44px; margin-bottom: 8px; } }
 .link { background: none; border: 0; padding: 12px 4px; margin: -12px -4px; font: inherit; text-decoration: underline; cursor: pointer; }
 .gate { margin: auto; border: 0; border-radius: var(--r-l); padding: 20px; max-width: min(90vw, 360px); background: var(--card); color: var(--ink); box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
 .gate::backdrop { background: rgb(46 42 32 / .5); }
@@ -798,7 +802,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @media (max-width: 480px) { .pager img { display: none; } }
 @media (min-width: 700px) {
   .detail .pics { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
-  .detail :is(.pic-size, .pic-time, .pic-weight) { grid-column: 1 / -1; }
+  .detail :is(.pic-size, .pic-time, .pic-weight, .closer) { grid-column: 1 / -1; }
   .detail .plate-of { height: auto; aspect-ratio: 295 / 174; }
   .detail .amount { max-width: none; }
   .detail .amount[data-of='wide'] svg { width: 22.5%; }
@@ -808,16 +812,14 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* A computer or a tablet on its side: the painting and the reading to the left, the pictures to the right. */
 @media (min-width: 1000px) and (min-height: 600px) {
   .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-rows: auto auto 1fr auto; column-gap: 40px; width: min(100% - 48px, 1160px); padding: 16px 28px 32px; }
-  .detail > :is(.detail-top, .pager) { grid-column: 1 / -1; }
+  .detail > :is(.detail-top, .related, .pager) { grid-column: 1 / -1; }
   .detail .pics { grid-area: 2 / 2 / span 2; align-content: start; }
-  .detail-read { grid-area: 3 / 1 / span 2; }
-  .detail .related { grid-area: 4 / 2; }
+  .detail-read { grid-area: 3 / 1; }
   .detail .art { aspect-ratio: 900 / 500; /* the row of buttons above the fold at 1280x800 */ }
   .related .tile { font-size: .9rem; }
   .detail .pic-size h3 { margin-top: 10px; }
 }
 
-@media (min-width: 1000px) and (max-width: 1179px) { .detail .related { display: block; } } /* four in a row would cut the long names */
 
 /* Sound */
 /* One colour per thing to do, so a child who cannot read finds it again. */

@@ -115,10 +115,14 @@ function fitScale(root: ParentNode, d: Dino): void {
   if (!box) return;
   const part = <E extends HTMLElement | SVGElement>(name: string): E => box.querySelector<E>(name)!;
   const highM = d.lengthM * sideOf(d).h;
-  const { count } = lengthRow(d.lengthM);
+  const { thing, count } = lengthRow(d.lengthM);
+  const rowM = ((d.lengthM / count) * thing.box[1]) / thing.box[0];
+  const card = box.closest<HTMLElement>('.scroll');
   const fit = (): void => {
     if (!box.clientWidth) return;
-    const u = pxPerMetre(box.clientWidth, scaleH(d.lengthM), d.lengthM, highM, 10);
+    let u = pxPerMetre(box.clientWidth, scaleH(d.lengthM), d.lengthM, highM, 10);
+    // On a card the animal, the tape and the whole row are in sight before anyone scrolls: 62 px for the tape, the gaps and the fade.
+    if (card) u = Math.min(u, Math.max(90, card.clientHeight - box.offsetTop - 62) / (Math.max(CHILD_M, highM) + rowM));
     const long = u * d.lengthM;
     part('.scale-pair').style.height = `${u * Math.max(CHILD_M, highM)}px`; // no empty room over a long, low one
     for (const name of ['.scale-dino', '.tape', '.scale-row']) part(name).style.width = `${long}px`;
@@ -235,7 +239,7 @@ function readHtml(d: Dino): string {
     <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p>
     <h3>${t(l, 'colour')}</h3>
     <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
-    <p class="source">${t(l, d.source2 ? 'sources' : 'source')}: ${[d.source, d.source2].flatMap((x) => (x ? [`<button type="button" class="link" data-gate="${x.url}">${x.label}</button>`] : [])).join(' ')}</p>`;
+    <p class="source">${t(l, d.source2 ? 'sources' : 'source')}: ${[d.source, d.source2].flatMap((x) => (x ? [`<button type="button" class="link" data-gate="${x.url}">${x.label}</button>`] : [])).join(', ')}</p>`;
 }
 
 function buildCard(d: Dino, depth: number): HTMLElement {
@@ -678,8 +682,8 @@ function renderDetail(d: Dino): void {
           <button type="button" id="print-dino" aria-label="${t(l, 'printColour')}"><i>${icon('print')}</i>${t(l, 'print')}</button>
         </div>
       </div>
-      <div class="pics">${scaleHtml(d)}${picsHtml(d)}</div>
-      <div class="detail-read">${closerHtml(d)}${readHtml(d)}</div>
+      <div class="pics">${scaleHtml(d)}${picsHtml(d)}${closerHtml(d)}</div>
+      <div class="detail-read">${readHtml(d)}</div>
       <div class="related">${row(t(l, seaOnly ? 'moreSea' : 'kin'), kin)}${row(t(l, 'sameTime'), sameTime)}</div>
       <div class="pager">${go('prev', before, 'prevAnimal')}${go('next', after, 'nextAnimal')}</div>
     </article>`;
