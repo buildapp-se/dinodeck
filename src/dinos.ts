@@ -40,6 +40,8 @@ export interface Dino {
   colour: ColourEvidence;
   /** Researchers disagree about the colour finding: one more line on the card. */
   colourDisputed?: true;
+  /** What was actually found about this animal's colour, or a relative's. Meant to follow the colour line; no view shows it yet. */
+  colourFact?: L;
   source: { label: string; url: string };
 }
 
@@ -88,6 +90,10 @@ export const STARTERS: Dino[] = [
     },
     starter: true,
     colour: 'guess',
+    colourFact: {
+      sv: 'Avtryck av huden visar små fjäll, men inte vilken färg de hade.',
+      en: 'Prints of its skin show small scales, but not what colour they were.',
+    },
     source: NHM('tyrannosaurus'),
   },
   {
@@ -122,11 +128,15 @@ export const STARTERS: Dino[] = [
       { sv: 'Den hade en näbb, ungefär som en papegoja.', en: 'It had a beak, a bit like a parrot.' },
     ],
     sound: {
-      sv: 'Ingen vet säkert. Forskare gissar på låga brummanden och fnysningar, som hos stora djur i dag.',
-      en: 'Nobody knows for sure. Scientists guess at low grunts and snorts, like big animals today.',
+      sv: 'Ingen vet säkert. Forskare som har undersökt innerörat tror att Triceratops var bra på att höra djupa ljud. Kanske lät den djupt själv också.',
+      en: 'Nobody knows for sure. Scientists who studied its inner ear think Triceratops was good at hearing deep sounds. Maybe its own voice was deep too.',
     },
     starter: true,
     colour: 'relatives',
+    colourFact: {
+      sv: 'En liten släkting, Psittacosaurus, var troligen brun och ljusare på magen än på ryggen.',
+      en: 'A small relative, Psittacosaurus, was probably brown, with a belly paler than its back.',
+    },
     source: NHM('triceratops'),
   },
   {
@@ -141,7 +151,7 @@ export const STARTERS: Dino[] = [
     lengthM: 9,
     heightM: 4,
     weightKg: 5000,
-    sizeLike: { sv: 'Lång som en buss', en: 'As long as a bus' },
+    sizeLike: { sv: 'Nästan lika lång som en buss', en: 'Almost as long as a bus' },
     diet: 'herbivore',
     found: { sv: 'USA och Portugal', en: 'USA and Portugal' },
     short: {
@@ -161,8 +171,8 @@ export const STARTERS: Dino[] = [
       { sv: 'De största plattorna var över en halv meter höga.', en: 'The biggest plates were over half a metre tall.' },
     ],
     sound: {
-      sv: 'Ingen vet säkert. Forskare gissar på låga, dova ljud.',
-      en: 'Nobody knows for sure. Scientists guess at low, muffled sounds.',
+      sv: 'Hur Stegosaurus lät är fortfarande en gåta.',
+      en: 'What Stegosaurus sounded like is still a mystery.',
     },
     starter: true,
     colour: 'guess',
@@ -197,8 +207,8 @@ export const STARTERS: Dino[] = [
       { sv: 'Den svalde bladen hela, utan att tugga.', en: 'It swallowed leaves whole, without chewing.' },
     ],
     sound: {
-      sv: 'Ingen vet säkert. Så stora djur gör ofta mycket djupa ljud, en del så djupa att människor knappt hör dem.',
-      en: 'Nobody knows for sure. Animals this big often make very deep sounds, some so deep that people can barely hear them.',
+      sv: 'Ingen vet säkert. Elefanter kan brumma så djupt att människor inte hör det. Forskare tror att jättestora dinosaurier hörde djupa ljud bäst, så kanske brummade Brachiosaurus också.',
+      en: 'Nobody knows for sure. Elephants can rumble so deeply that people cannot hear it. Scientists think giant dinosaurs heard deep sounds best, so maybe Brachiosaurus rumbled too.',
     },
     starter: true,
     colour: 'guess',
@@ -224,8 +234,8 @@ export const STARTERS: Dino[] = [
       en: 'A small, fast meat-eater with feathers. It was no bigger than a turkey.',
     },
     long: {
-      sv: 'Velociraptor var mycket mindre än i filmerna och hade fjädrar över hela kroppen. Det vet forskare eftersom man hittat fästen för fjädrar på armbenen. På varje fot satt en stor, böjd klo som hölls uppe från marken. Den kunde inte flyga, men den är nära släkt med fåglarna.',
-      en: 'Velociraptor was much smaller than in the movies and had feathers all over its body. Scientists know this because they found the marks where feathers attached on its arm bones. Each foot had a large, curved claw held up off the ground. It could not fly, but it is a close relative of birds.',
+      sv: 'Velociraptor var mycket mindre än i filmerna och hade fjädrar. Det vet forskare eftersom man hittat fästen för fjädrar på ett armben. De tror att fjädrar täckte nästan hela kroppen. På varje fot satt en stor, böjd klo som hölls uppe från marken. Den kunde inte flyga, men den är nära släkt med fåglarna.',
+      en: 'Velociraptor was much smaller than in the movies and had feathers. Scientists know this because they found the marks where feathers attached on an arm bone. They think feathers covered almost all of its body. Each foot had a large, curved claw held up off the ground. It could not fly, but it is a close relative of birds.',
     },
     facts: [
       {
@@ -236,11 +246,15 @@ export const STARTERS: Dino[] = [
       { sv: 'Fåglar är faktiskt dinosaurier, de enda som finns kvar i dag.', en: 'Birds actually are dinosaurs, the only ones still around today.' },
     ],
     sound: {
-      sv: 'Ingen vet säkert. Eftersom den var nära släkt med fåglar gissar forskare på väsningar och kuttrande ljud.',
-      en: 'Nobody knows for sure. Because it was closely related to birds, scientists guess at hisses and cooing sounds.',
+      sv: 'Ingen vet hur den lät. Men forskare har undersökt örat och tror att Velociraptor kunde höra ganska ljusa ljud.',
+      en: 'Nobody knows what it sounded like. But scientists have studied its ear and think Velociraptor could hear quite high sounds.',
     },
     starter: true,
     colour: 'relatives',
+    colourFact: {
+      sv: 'Släktingen Microraptor var svart och glänsande. En annan släkting hade troligen både svarta och rostbruna fjädrar.',
+      en: 'Its relative Microraptor was black and shiny. Another relative probably had both black and rusty brown feathers.',
+    },
     source: NHM('velociraptor'),
   },
   {
@@ -275,12 +289,16 @@ export const STARTERS: Dino[] = [
       { sv: 'Den bytte ut sina tänder ungefär en gång i månaden.', en: 'It replaced its teeth about once a month.' },
     ],
     sound: {
-      sv: 'Ingen vet säkert. Kanske djupa ljud, och kanske en smäll från svansen.',
-      en: 'Nobody knows for sure. Maybe deep sounds, and maybe a crack from its tail.',
+      sv: 'Ingen vet hur rösten lät. Kanske smällde svansen som en piska, men forskarna är inte överens om det.',
+      en: 'Nobody knows what its voice was like. Its tail may have cracked like a whip, but scientists do not agree about that.',
     },
     starter: true,
     colour: 'guess',
     colourDisputed: true,
+    colourFact: {
+      sv: 'Forskare har hittat något som kan vara färgkorn i huden på unga djur. Andra forskare tycker att det är för osäkert.',
+      en: 'Scientists have found what may be colour grains in the skin of young animals. Other scientists think it is too uncertain.',
+    },
     source: NHM('diplodocus'),
   },
   {
@@ -303,20 +321,24 @@ export const STARTERS: Dino[] = [
       en: 'A plant-eater with armour all over its back and a heavy club on its tail.',
     },
     long: {
-      sv: 'Ankylosaurus var täckt av benplattor som satt i huden, till och med på ögonlocken. Svansklubban var gjord av ben som vuxit ihop. Ett slag från den kunde troligen knäcka benen på en angripare. Den gick lågt på fyra korta ben och åt växter nära marken.',
-      en: 'Ankylosaurus was covered in bony plates set in its skin, even on its eyelids. The tail club was made of bones that had grown together. A swing from it could probably break an attacker\'s legs. It walked low on four short legs and ate plants near the ground.',
+      sv: 'Ankylosaurus var täckt av benplattor som satt i huden. Exakt hur de satt vet ingen, för plattorna hade lossnat från skelettet när man hittade dem. Svansklubban var gjord av ben som vuxit ihop. Ett slag från den kunde troligen knäcka benen på en angripare. Den gick lågt på fyra korta ben och åt växter nära marken.',
+      en: "Ankylosaurus was covered in bony plates set in its skin. Nobody knows exactly how they were arranged, because the plates had come loose from the skeleton when they were found. The tail club was made of bones that had grown together. A swing from it could probably break an attacker's legs. It walked low on four short legs and ate plants near the ground.",
     },
     facts: [
-      { sv: 'Den var den största av alla pansardinosaurier.', en: 'It was the biggest of all armoured dinosaurs.' },
+      { sv: 'Den var en av de största pansardinosaurierna.', en: 'It was one of the biggest ankylosaurs, the dinosaurs with armour like a tank.' },
       { sv: 'Svansklubban kunde väga lika mycket som ett barn.', en: 'Its tail club could weigh as much as a child.' },
       { sv: 'Den levde samtidigt som Tyrannosaurus rex.', en: 'It lived at the same time as Tyrannosaurus rex.' },
     ],
     sound: {
-      sv: 'Ingen vet säkert. Den hade långa, krokiga gångar i nosen som kan ha gjort ljuden djupare.',
-      en: 'Nobody knows for sure. It had long, twisting passages in its nose that may have made its sounds deeper.',
+      sv: 'Ingen vet säkert. Hos en släkting har forskare hittat struphuvudet, den del av halsen som hjälper till att göra ljud. De tror att släktingen kanske kunde ändra sina läten ungefär som en fågel.',
+      en: 'Nobody knows for sure. Scientists have found the voice box of one of its relatives, the part of the throat that helps make sounds. They think the relative may have been able to change its calls a bit like a bird.',
     },
     starter: true,
     colour: 'relatives',
+    colourFact: {
+      sv: 'Släktingen Borealopelta var troligen rödbrun, med ljusare mage.',
+      en: 'Its relative Borealopelta was probably reddish brown, with a paler belly.',
+    },
     source: NHM('ankylosaurus'),
   },
   {
@@ -352,11 +374,15 @@ export const STARTERS: Dino[] = [
       },
     ],
     sound: {
-      sv: 'Ingen vet säkert. Forskare gissar på skrin och klapprande med näbben, ungefär som stora sjöfåglar.',
-      en: 'Nobody knows for sure. Scientists guess at squawks and beak clacking, a bit like big seabirds.',
+      sv: 'Ingen vet om Pteranodon skrek över havet som en mås.',
+      en: 'Nobody knows whether Pteranodon screeched over the sea like a gull.',
     },
     starter: true,
     colour: 'relatives',
+    colourFact: {
+      sv: 'Hos en annan flygödla fanns det färgkorn i kammen. Vilken färg det blev vet ingen.',
+      en: 'Another pterosaur had colour grains in its crest. Nobody knows what colour they made.',
+    },
     source: { label: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Pteranodon' },
   },
 ];
