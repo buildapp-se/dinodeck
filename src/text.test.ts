@@ -109,14 +109,14 @@ test('period, diet and group names are filled in and tell the options apart', ()
 test('numbers, weights and the build time follow each language', () => {
   assert.equal(num('sv', 12500.5), '12 500,5');
   assert.equal(num('en', 12500.5), '12,500.5');
-  assert.equal(weight('sv', 994), '990 kg');
-  assert.equal(weight('sv', 1000), '1 ton');
-  assert.equal(weight('sv', 1500), '1,5 ton');
-  assert.equal(weight('en', 70000), '70 tonnes');
-  assert.equal(weight('en', 25), '25 kg');
-  assert.equal(weight('en', 1000), '1 tonne');
-  assert.deepEqual([0.04, 0.237, 1.86, 3.4, 9.2, 32.9, 475, 999, 2700, 29700].map((kg) => weight('sv', kg)), ['40 g', '240 g', '2 kg', '3,5 kg', '9 kg', '33 kg', '480 kg', '1 ton', '2,7 ton', '30 ton']);
-  assert.deepEqual([0.1, 0.35, 0.445, 0.89, 0.98, 1.18, 4.5, 9.96, 12.5, 35].map((m) => metres('sv', m)), ['10 cm', '35 cm', '45 cm', '90 cm', '1 m', '1,2 m', '4,5 m', '10 m', '13 m', '35 m']);
+  assert.equal(weight('sv', 994), '990\u00a0kg');
+  assert.equal(weight('sv', 1000), '1\u00a0ton');
+  assert.equal(weight('sv', 1500), '1,5\u00a0ton');
+  assert.equal(weight('en', 70000), '70\u00a0tonnes');
+  assert.equal(weight('en', 25), '25\u00a0kg');
+  assert.equal(weight('en', 1000), '1\u00a0tonne');
+  assert.deepEqual([0.04, 0.237, 1.86, 3.4, 9.2, 32.9, 475, 999, 2700, 29700].map((kg) => weight('sv', kg)), ['40\u00a0g', '240\u00a0g', '2\u00a0kg', '3,5\u00a0kg', '9\u00a0kg', '33\u00a0kg', '480\u00a0kg', '1\u00a0ton', '2,7\u00a0ton', '30\u00a0ton']);
+  assert.deepEqual([0.1, 0.35, 0.445, 0.89, 0.98, 1.18, 4.5, 9.96, 12.5, 35].map((m) => metres('sv', m)), ['10\u00a0cm', '35\u00a0cm', '45\u00a0cm', '90\u00a0cm', '1\u00a0m', '1,2\u00a0m', '4,5\u00a0m', '10\u00a0m', '13\u00a0m', '35\u00a0m']);
   assert.equal(buildTime('sv', '2026-11-24T12:00:00Z'), '2026-11-24 13:00');
   assert.equal(buildTime('en', '2026-07-01T12:00:00Z'), '01/07/2026, 14:00');
 });
@@ -150,7 +150,7 @@ test('no number on a page is finer than a child can use, and rounding never move
       assert.match(s, /\d/, d.id);
       assert.doesNotMatch(s, /\d{4}|,\d\d|\d\d,\d|^0/, `${d.id}: ${s}`);
     }
-    const value = (s: string): number => parseFloat(s.replace(',', '.')) * (/ cm$/.test(s) ? 0.01 : / g$/.test(s) ? 0.001 : / ton$/.test(s) ? 1000 : 1);
+    const value = (s: string): number => parseFloat(s.replace(',', '.')) * (/cm$/.test(s) ? 0.01 : /\dg$|\u00a0g$/.test(s) ? 0.001 : /ton$/.test(s) ? 1000 : 1);
     for (const [s, real] of [[metres('sv', d.lengthM), d.lengthM], [weight('sv', d.weightKg), d.weightKg]] as const)
       assert.ok(Math.abs(value(s) - real) <= real * 0.1, `${d.id}: ${s} for ${real}`);
   }

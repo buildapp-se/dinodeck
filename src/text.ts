@@ -50,12 +50,12 @@ export const UI = {
   pickAll: { sv: 'Alla', en: 'All' },
   pickNone: { sv: 'Inga', en: 'None' },
   howBig: { sv: 'Hur stor var den?', en: 'How big was it?' },
-  childIs: { sv: 'Barnet på bilden är', en: 'The child in the picture is' },
-  asLong: { sv: 'Ungefär lika lång som', en: 'About as long as' },
-  asWide: { sv: 'Vingarna var ungefär lika breda som', en: 'The wings were about as wide as' },
-  asHeavy: { sv: 'Ungefär lika tung som', en: 'About as heavy as' },
-  tape: { sv: 'Djuret är målat snett framifrån och ser kortare ut än det var. Måttbandet visar hela längden.', en: 'The animal is painted from an angle, so it looks shorter than it was. The tape shows its full length.' },
-  tapeWings: { sv: 'Djuret är målat snett från sidan. Måttbandet visar hur breda vingarna var.', en: 'The animal is painted from an angle. The tape shows how wide the wings were.' },
+  childIs: { sv: 'Barnet är', en: 'The child is' },
+  like: { sv: 'som', en: 'like' },
+  inRow: { sv: 'på rad', en: 'in a row' },
+  asMuch: { sv: 'lika mycket som', en: 'as much as' },
+  tape: { sv: 'Djuret är målat snett framifrån. Måttbandet visar hela längden.', en: 'The animal is painted from an angle. The tape shows its full length.' },
+  tapeWings: { sv: 'Djuret är målat snett från sidan. Måttbandet visar hela vingbredden.', en: 'The animal is painted from an angle. The tape shows the full width of the wings.' },
   whenLived: { sv: 'När levde den?', en: 'When did it live?' },
   whereFound: { sv: 'Var har man hittat den?', en: 'Where has it been found?' },
   mapNote: { sv: 'Kartan visar världen i dag. Huset är Sverige.', en: 'The map shows the world today.' },
@@ -271,16 +271,17 @@ const to = (n: number, step: number): number => Math.round(Math.round((n / step)
 /** At most one decimal, and none from ten up. */
 const short = (lang: Lang, n: number): string => num(lang, n < 9.95 ? to(n * 10, 1) / 10 : to(n, 1));
 
+/** A hard space before the unit, so a line never ends between them. */
 export function metres(lang: Lang, m: number): string {
-  return m < 0.975 ? `${to(m * 100, 5)} cm` : `${short(lang, m)} m`;
+  return m < 0.975 ? `${to(m * 100, 5)}\u00a0cm` : `${short(lang, m)}\u00a0m`;
 }
 
 export function weight(lang: Lang, kg: number): string {
-  if (kg < 0.995) return `${to(kg * 1000, 10)} g`;
-  if (kg < 10) return `${num(lang, to(kg, 0.5))} kg`;
-  if (kg < 995) return `${num(lang, to(kg, kg < 100 ? 1 : 10))} kg`;
+  if (kg < 0.995) return `${to(kg * 1000, 10)}\u00a0g`;
+  if (kg < 10) return `${num(lang, to(kg, 0.5))}\u00a0kg`;
+  if (kg < 995) return `${num(lang, to(kg, kg < 100 ? 1 : 10))}\u00a0kg`;
   const tonnes = short(lang, kg / 1000);
-  return `${tonnes} ${lang === 'sv' ? 'ton' : tonnes === '1' ? 'tonne' : 'tonnes'}`;
+  return `${tonnes}\u00a0${lang === 'sv' ? 'ton' : tonnes === '1' ? 'tonne' : 'tonnes'}`;
 }
 
 /** Whole million years, and a single date when the span is shorter than that. */

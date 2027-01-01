@@ -16,7 +16,7 @@ test('every animal gets a short row of things that is true to within a sixth, fo
 
 test('the biggest thing that fits is used, and is named in one or in many', () => {
   assert.equal(rowName('sv', rowOf(LONG, 12, 6)), 'en buss');
-  assert.equal(rowName('sv', rowOf(LONG, 35, 6)), '3 bussar');
+  assert.equal(rowName('sv', rowOf(LONG, 35, 6)), '3\u00a0bussar');
   assert.equal(rowName('en', rowOf(HEAVY, 7000, 12)), 'an elephant');
   assert.equal(rowName('en', rowOf(HEAVY, 25, 12)), 'a child');
 });

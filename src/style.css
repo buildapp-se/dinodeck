@@ -174,7 +174,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .lead { margin-top: 12px; font-size: 1.25rem; line-height: 1.4; font-weight: 600; }
 .scroll h3, .detail h3 { margin-top: 24px; font-size: 1.2rem; line-height: 1.25; }
 :is(.scroll, .detail) h2:focus { outline: none; } /* focused by the app when the page opens, not a control */
-.means { margin-top: 2px; }
+.means { margin-top: 4px; }
 :is(.scroll, .detail) .small { font-size: .9rem; color: var(--muted); }
 /* A button inside running text: drawn smaller than it is to press, so it neither pushes its line apart nor covers the next. */
 .last { white-space: nowrap; }
@@ -757,6 +757,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* Weight and food: things to count. Side by side also on a phone. */
 .amount { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; margin-top: 10px; }
 .amount svg { height: 46px; width: auto; }
+.amount[data-n='few'] svg { height: 62px; }
 .amount[data-n='many'] svg { height: 32px; }
 .amount.ate img { width: 72px; height: 54px; object-fit: contain; object-position: 0 100%; }
 .pics { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 20px; }
@@ -765,7 +766,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* On to the next animal. */
 .related h3 { margin-bottom: 10px; }
 .detail .related ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; }
+.related li { display: grid; }
 .related .tile { aspect-ratio: auto; }
+.detail .tile.locked .art img { filter: brightness(0); } /* over the shadow every other animal on the page has */
 .related .tile .art { aspect-ratio: 3 / 2; margin: 0; border-radius: 0; }
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
 .pager a { display: flex; align-items: center; gap: 10px; min-height: 64px; min-width: 0; padding: 8px 12px; border-radius: var(--r-m); background: var(--page-2); color: var(--ink); text-decoration: none; line-height: 1.25; }
@@ -774,6 +777,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .pager .go-prev img { scale: -1 1; }
 .pager span { min-width: 0; font-size: .9rem; }
 .pager b { display: block; font-size: 1.05rem; overflow-wrap: anywhere; }
+@media (max-width: 380px) { :is(.pic-weight, .pic-food) h3 { font-size: 1.1rem; } }
 @media (max-width: 480px) { .pager img { display: none; } }
 @media (min-width: 700px) {
   .detail .pics { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 28px; }
@@ -790,10 +794,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .detail .pics { grid-area: 2 / 2 / span 2; align-content: start; }
   .detail-read { grid-area: 3 / 1 / span 2; }
   .detail .related { grid-area: 4 / 2; }
-  .detail .art { aspect-ratio: 900 / 530; }
+  .detail .art { aspect-ratio: 900 / 500; /* the row of buttons above the fold at 1280x800 */ }
   .related .tile { font-size: .9rem; }
   .detail .pic-size h3 { margin-top: 10px; }
 }
+
+@media (min-width: 1000px) and (max-width: 1179px) { .detail .related { display: block; } } /* four in a row would cut the long names */
 
 /* Sound */
 /* One colour per thing to do, so a child who cannot read finds it again. */

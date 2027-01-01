@@ -23,7 +23,7 @@ const CAR: Omit<Thing, 'size'> = {
 export const LONG: readonly Thing[] = [
   { size: 12, name: { sv: ['en buss', 'bussar'], en: ['a bus', 'buses'] }, box: [120, 33], art: `<rect x="1" y="1" width="118" height="27" rx="4" fill="#2d6ca8"/><path d="M6 5h15v10H6zM24 5h15v10H24zM42 5h15v10H42zM60 5h15v10H60zM78 5h15v10H78zM97 5h17v19H97z" fill="#dcecee"/><path d="M1 19h94v3H1z" fill="#e3a43c"/>${wheel(26, 27, 5.5)}${wheel(88, 27, 5.5)}` },
   { size: 4.5, ...CAR },
-  { size: 2, name: { sv: ['en säng', 'sängar'], en: ['a bed', 'beds'] }, box: [20, 9], art: '<path d="M.5 0h1.5v9H.5zM18 3h1.5v6H18z" fill="#8a5a12"/><path d="M2 5h16v2.5H2z" fill="#a8742c"/><rect x="2.3" y="2.6" width="4.5" height="2.4" rx="1.1" fill="#fff" stroke="#b9ab8c" stroke-width=".3"/><path d="M6.5 3.4h11.5V5.5H6.5z" fill="#c2412d"/>' },
+  { size: 2, name: { sv: ['en säng', 'sängar'], en: ['a bed', 'beds'] }, box: [20, 7], art: '<g transform="translate(0 -2)"><path d="M.5 1.5h1.5v7.5H.5zM18 3h1.5v6H18z" fill="#8a5a12"/><path d="M2 5h16v2.5H2z" fill="#a8742c"/><rect x="2.3" y="2.6" width="4.5" height="2.4" rx="1.1" fill="#fff" stroke="#b9ab8c" stroke-width=".3"/><path d="M6.5 3.4h11.5V5.5H6.5z" fill="#c2412d"/></g>' },
   { size: 1.8, name: { sv: ['en cykel', 'cyklar'], en: ['a bike', 'bikes'] }, box: [18, 11], art: '<g fill="none" stroke="#2e2a20" stroke-width=".8"><circle cx="3.6" cy="7.4" r="3.1"/><circle cx="14.4" cy="7.4" r="3.1"/></g><path d="M3.6 7.4L6 3.2h6.4l-4 4.2zM6 3.2l2.4 4.2M14.4 7.4L12 1.5h-1.6M5 2h2.4" fill="none" stroke="#c2412d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>' },
   { size: 1.4, name: { sv: ['en kvast', 'kvastar'], en: ['a broom', 'brooms'] }, box: [14, 3], art: '<path d="M.3 1h10v1H.3z" fill="#a8742c"/><path d="M10 .9L13.7 0v3L10 2.1z" fill="#e3a43c"/><path d="M10 .8h.8v1.4H10z" fill="#c2412d"/>' },
   { size: 0.5, name: { sv: ['en kudde', 'kuddar'], en: ['a pillow', 'pillows'] }, box: [50, 16], art: '<path d="M2 3c8-2 38-2 46 0 1 3 1 8 0 11-8 2-38 2-46 0-1-3-1-8 0-11z" fill="#8fb7d6" stroke="#2d6ca8" stroke-width="1.5"/>' },
@@ -58,7 +58,7 @@ export function rowOf(things: readonly Thing[], value: number, max: number): Row
 }
 
 /** "en buss", "3 bussar". */
-export const rowName = (lang: Lang, { thing, count }: Row): string => (count === 1 ? thing.name[lang][0] : `${count} ${thing.name[lang][1]}`);
+export const rowName = (lang: Lang, { thing, count }: Row): string => (count === 1 ? thing.name[lang][0] : `${count}\u00a0${thing.name[lang][1]}`);
 
 export const BEETLE = '<svg viewBox="0 0 60 50"><path d="M20 14L10 6M40 14l10-8M15 26H4M45 26h11M18 38L8 46M42 38l10 8" stroke="#2e2a20" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M26 7c-2-4-5-5-8-5M34 7c2-4 5-5 8-5" stroke="#2e2a20" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="30" cy="11" r="7" fill="#2e2a20"/><ellipse cx="30" cy="29" rx="16" ry="18" fill="#2f7d4a"/><path d="M30 12v35" stroke="#1d4f2f" stroke-width="2"/><path d="M21 20c-2 4-3 9-2 14" stroke="#8fc79f" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>';
 export const drawThing = (thing: Thing): string => `<svg viewBox="0 0 ${thing.box.join(' ')}">${thing.art}</svg>`;

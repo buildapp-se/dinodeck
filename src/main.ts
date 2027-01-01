@@ -103,7 +103,7 @@ function scaleHtml(d: Dino): string {
           <div class="scale-row">${drawRow(row)}</div>
         </div>
       </div>
-      <p>${like}${sizeNote(d)} ${t(l, d.wingspan ? 'asWide' : 'asLong')} ${rowName(l, row)}.</p>
+      <p>${like}${sizeNote(d)}, ${t(l, 'like')} ${rowName(l, row)}${row.count > 1 ? ` ${t(l, 'inRow')}` : ''}.</p>
       <p class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}. ${t(l, d.wingspan ? 'tapeWings' : 'tape')}</p>
     </section>`;
 }
@@ -159,8 +159,8 @@ function picsHtml(d: Dino): string {
     </section>
     <section class="pic-weight">
       <h3>${t(l, 'howHeavy')}</h3>
-      <div class="amount" data-n="${heavy.count > 5 ? 'many' : 'few'}" aria-hidden="true">${drawRow(heavy)}</div>
-      <p>${capital(t(l, 'about'))} ${weight(l, d.weightKg)}. ${t(l, 'asHeavy')} ${rowName(l, heavy)}.</p>
+      <div class="amount" data-n="${heavy.count > 5 ? 'many' : heavy.count > 2 ? 'some' : 'few'}" aria-hidden="true">${drawRow(heavy)}</div>
+      <p>${capital(t(l, 'about'))} ${weight(l, d.weightKg)}, ${t(l, 'asMuch')} ${rowName(l, heavy)}.</p>
     </section>
     <section class="pic-food">
       <h3>${t(l, 'whatAte')}</h3>
@@ -642,7 +642,7 @@ function sizeNote(d: Dino): string {
     : d.group === 'dinosaur'
       ? `${metres(l, d.heightM)} ${t(l, 'tall')} ${t(l, 'and')} ${metres(l, d.lengthM)} ${t(l, 'long')}`
       : `${metres(l, d.lengthM)} ${t(l, 'long')}`;
-  return `${capital(t(l, 'about'))} ${size}.`;
+  return `${capital(t(l, 'about'))} ${size}`;
 }
 
 /** An animal as a tile that leads to its page, or to its challenge when it is not won yet. */
