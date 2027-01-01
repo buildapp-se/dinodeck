@@ -15,7 +15,6 @@ interface Thing {
 
 const wheel = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2e2a20"/><circle cx="${x}" cy="${y}" r="${r * 0.45}" fill="#d8cdb4"/>`;
 export const PERSON = '<circle cx="15" cy="11" r="10"/><path d="M8 24h14l6 30-5 2-3-14v20l3 36h-7l-1-30-1 30H7l3-36V42L7 56l-5-2z"/>';
-export const BEETLE = '<svg viewBox="0 0 60 50"><path d="M20 14L10 6M40 14l10-8M15 26H4M45 26h11M18 38L8 46M42 38l10 8" stroke="#2e2a20" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M26 7c-2-4-5-5-8-5M34 7c2-4 5-5 8-5" stroke="#2e2a20" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="30" cy="11" r="7" fill="#2e2a20"/><ellipse cx="30" cy="29" rx="16" ry="18" fill="#2f7d4a"/><path d="M30 12v35" stroke="#1d4f2f" stroke-width="2"/><path d="M21 20c-2 4-3 9-2 14" stroke="#8fc79f" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>';
 const CAR: Omit<Thing, 'size'> = {
   name: { sv: ['en bil', 'bilar'], en: ['a car', 'cars'] },
   box: [45, 16],

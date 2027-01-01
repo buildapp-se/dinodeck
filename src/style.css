@@ -185,6 +185,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scroll p, .scroll li, .detail p, .detail li { line-height: 1.5; }
 .source { margin-top: 20px; font-size: 0.85rem; color: var(--muted); }
 .source a, .source .link { color: inherit; }
+/* The way from the card to the animal's own page, always in sight under the text. */
+.read-more { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0 16px 12px; border-radius: var(--r-pill); background: var(--forest); color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+.read-more svg { width: 22px; height: 22px; }
 .link { background: none; border: 0; padding: 12px 4px; margin: -12px -4px; font: inherit; text-decoration: underline; cursor: pointer; }
 .gate { margin: auto; border: 0; border-radius: var(--r-l); padding: 20px; max-width: min(90vw, 360px); background: var(--card); color: var(--ink); box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
 .gate::backdrop { background: rgb(46 42 32 / .5); }
@@ -716,7 +719,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @media (prefers-reduced-motion: reduce) { .bath-tool.idle, .bath-tool .water { animation: none !important; } }
 
 /* The facts as pictures. */
-.pics { display: grid; }
+.pics { display: grid; grid-template-columns: minmax(0, 1fr); }
 .pics p { margin-top: 8px; }
 .pics .small { margin-top: 4px; }
 /* Size: animal and child on one ground line, and under it the tape and the things, all three equally wide. One scale for all (main.ts, fitScale). */
@@ -754,14 +757,28 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .map .home { width: 15px; height: 15px; }
 .map .home svg { display: block; fill: var(--ink); stroke: var(--card); stroke-width: 1.5; }
 
-/* Weight and food: things to count. Side by side also on a phone. */
-.amount { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; margin-top: 10px; }
-.amount svg { height: 46px; width: auto; }
-.amount[data-n='few'] svg { height: 62px; }
-.amount[data-n='many'] svg { height: 32px; }
-.amount.ate img { width: 72px; height: 54px; object-fit: contain; object-position: 0 100%; }
-.pics { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 20px; }
-:is(.pic-size, .pic-time, .pic-place) { grid-column: 1 / -1; }
+/* Food: on a plate as large as the map. */
+.plate-of { display: flex; align-items: center; justify-content: center; gap: 14px; height: 116px; margin-top: 10px; padding: 12px 16px; border-radius: var(--r-m); background: radial-gradient(closest-side, #f6eedc 92%, transparent 93%) 50% 50% / 100% 150% no-repeat, #e3d3b2; }
+.plate-of > * { flex: 0 1 112px; min-width: 0; height: 100%; max-height: 92px; object-fit: contain; }
+
+/* Weight: things to count, the whole width, two to four in a row. */
+.amount { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 3%; max-width: 440px; margin-top: 12px; }
+.amount[data-of='wide'] svg { width: 31%; height: auto; }
+.amount[data-of='wide'][data-n='few'] svg { width: 40%; }
+.amount[data-of='wide']:has(svg:nth-child(7)) svg { width: 22.5%; }
+.amount[data-of='slim'] svg { height: 72px; width: auto; }
+.amount[data-of='slim'][data-n='few'] svg { height: 92px; }
+
+/* Look closer: the animal's most special part under a magnifying glass. */
+.closer { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: center; column-gap: 24px; max-width: 460px; }
+.closer h3 { grid-column: 1 / -1; margin-bottom: 12px; }
+.detail .closer p { margin: 0; font-size: 1.15rem; line-height: 1.4; hyphens: auto; }
+.loupe { --glass: #e6ecd3; position: relative; z-index: 0; aspect-ratio: 1; border: 9px solid #7a4a22; border-radius: 50%; background: var(--glass); box-shadow: inset 0 0 0 3px #f6eedc, 0 6px 14px -4px rgb(46 42 32 / .45); }
+.loupe[data-land='triassic'] { --glass: #f3dfc4; }
+.loupe[data-land='cretaceous'] { --glass: #e9ebc9; }
+.loupe[data-land='sea'] { --glass: #bfe3ea; }
+.loupe::before { content: ''; position: absolute; z-index: -2; left: 88%; top: 92%; width: 30%; height: 11%; border-radius: 4px 12px 12px 4px; background: #a8742c; box-shadow: inset 0 -5px 0 rgb(46 26 12 / .25); transform: rotate(45deg); transform-origin: 0 50%; }
+.loupe img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
 /* On to the next animal. */
 .related h3 { margin-bottom: 10px; }
@@ -777,13 +794,14 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .pager .go-prev img { scale: -1 1; }
 .pager span { min-width: 0; font-size: .9rem; }
 .pager b { display: block; font-size: 1.05rem; overflow-wrap: anywhere; }
-@media (max-width: 380px) { :is(.pic-weight, .pic-food) h3 { font-size: 1.1rem; } }
+@media (max-width: 380px) { :is(.scroll, .detail) h3 { font-size: 1.15rem; } }
 @media (max-width: 480px) { .pager img { display: none; } }
 @media (min-width: 700px) {
-  .detail .pics { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 28px; }
-  .detail .pic-place { grid-area: 3 / 1 / span 2; }
-  .detail :is(.pic-weight, .pic-food) { grid-column: 2; }
-  .detail .pic-food { align-self: start; }
+  .detail .pics { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .detail :is(.pic-size, .pic-time, .pic-weight) { grid-column: 1 / -1; }
+  .detail .plate-of { height: auto; aspect-ratio: 295 / 174; }
+  .detail .amount { max-width: none; }
+  .detail .amount[data-of='wide'] svg { width: 22.5%; }
   .detail .related { display: flex; gap: 28px; }
   .related section { flex: 1; }
 }

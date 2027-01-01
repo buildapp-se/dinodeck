@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { buildTime, colourNote, dietName, groupName, groupNote, metres, num, periodName, softName, t, UI, weight, when } from './text.ts';
+import { PAGE_KEYS, buildTime, colourNote, dietName, groupName, groupNote, heavyRow, metres, num, pageText, periodName, softName, t, UI, weight, when } from './text.ts';
 import type { Dino } from './dinos.ts';
 
 const ids = (level: string): string[] => DINOS.filter((d) => d.colour === level).map((d) => d.id).sort();
@@ -71,7 +71,7 @@ test('when formats dinosaur period and time span in Swedish and English', () => 
 
 test('every UI text exists in both languages, has no dash, and is used somewhere in the app', () => {
   const app = readdirSync('src')
-    .filter((f) => f.endsWith('.ts') && f !== 'text.ts' && !f.endsWith('.test.ts'))
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
     .map((f) => readFileSync(`src/${f}`, 'utf8'))
     .join('\n');
   for (const key of Object.keys(UI) as (keyof typeof UI)[]) {
@@ -154,4 +154,27 @@ test('no number on a page is finer than a child can use, and rounding never move
     for (const [s, real] of [[metres('sv', d.lengthM), d.lengthM], [weight('sv', d.weightKg), d.weightKg]] as const)
       assert.ok(Math.abs(value(s) - real) <= real * 0.1, `${d.id}: ${s} for ${real}`);
   }
+});
+
+test('the page composes its own texts in both languages, ready to be read aloud', () => {
+  const of = (id: string): Dino => DINOS.find((d) => d.id === id)!;
+  for (const d of DINOS) for (const l of ['sv', 'en'] as const) for (const key of PAGE_KEYS) {
+    const text = pageText(l, d, key);
+    assert.match(text, /^\p{Lu}.*[.!?”"]$/su, `${d.id} ${key} ${l}: ${text}`);
+    assert.doesNotMatch(text, /undefined|—|\.\./, `${d.id} ${key}`);
+  }
+  assert.equal(pageText('sv', of('tyrannosaurus-rex'), 'size'), 'Ungefär 4,5\u00a0m hög och 12\u00a0m lång, som en buss.');
+  assert.equal(pageText('en', of('pteranodon'), 'size').includes('from wing tip to wing tip'), true);
+  assert.equal(pageText('sv', of('anurognathus'), 'food'), 'Insekter.');
+});
+
+test('animals said to weigh the same are drawn with the same number of things', () => {
+  const rows = new Map<string, number>();
+  for (const d of DINOS) {
+    const said = weight('sv', d.weightKg);
+    const { count } = heavyRow(d);
+    assert.equal(rows.get(said) ?? count, count, `${d.id}: ${said}`);
+    rows.set(said, count);
+  }
+  assert.equal(heavyRow({ weightKg: 3.4 }).count, heavyRow({ weightKg: 3.5 }).count);
 });

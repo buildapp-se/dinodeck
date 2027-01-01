@@ -55,3 +55,25 @@ test('search also takes the words for a kind of animal, its food and its time, i
   // Two letters are still a name being typed.
   assert.ok(ids({ q: 'kr' }).length < 5);
 });
+
+test('search forgives a wrong, missing or extra letter in a name, the nearest name first', () => {
+  for (const [q, id] of [['stegosarus', 'stegosaurus'], ['trisseratops', 'triceratops'], ['veloceraptor', 'velociraptor'], ['tyranosaurus', 'tyrannosaurus-rex'], ['pteradon', 'pteranodon'], ['ankylo saurus', 'ankylosaurus']] as const) assert.equal(ids({ q })[0], id, q);
+  assert.deepEqual(ids({ q: 'stegosaurus' })[0], 'stegosaurus');
+  assert.deepEqual(ids({ q: 'xyzxyz' }), []);
+});
+
+test('search knows everyday words and the words in the texts, and a name comes before a text', () => {
+  const has = (q: string, want: string[], lang: Lang = 'sv'): void => want.forEach((id) => assert.ok(ids({ q }, [], lang).includes(id), `${q}: ${id}`));
+  has('långhals', ['diplodocus', 'brachiosaurus', 'argentinosaurus']);
+  has('langhals', ['diplodocus']);
+  has('horn', ['triceratops', 'carnotaurus', 'styracosaurus']);
+  has('fjäder', ['velociraptor', 'microraptor']);
+  has('pansar', ['ankylosaurus', 'borealopelta']);
+  has('segel', ['spinosaurus', 'ouranosaurus']);
+  has('feather', ['velociraptor'], 'en');
+  has('long neck', ['diplodocus'], 'en');
+  assert.ok(!ids({ q: 'rex' }).includes('triceratops'), 'a card that mentions T. rex is not T. rex');
+  assert.ok(!ids({ q: 'horn' }).includes('diplodocus'));
+  assert.ok(ids({ q: 'ägg' }).includes('maiasaura') && !ids({ q: 'ägg' }).includes('allosaurus'));
+  assert.deepEqual(ids({ q: 'horn', period: 'jurassic' }).filter((id) => DINOS.find((d) => d.id === id)!.period !== 'jurassic'), []);
+});

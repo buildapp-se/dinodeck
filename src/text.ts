@@ -1,4 +1,6 @@
+import { HEAVY, lengthRow, rowName, rowOf, type Row } from './compare.ts';
 import type { ColourEvidence, Diet, Dino, Group, Lang, Period } from './dinos.ts';
+import { mealOf } from './meals.ts';
 
 export const UI = {
   deck: { sv: 'Kort', en: 'Cards' },
@@ -6,8 +8,8 @@ export const UI = {
   collection: { sv: 'Samling', en: 'Collection' },
   collected: { sv: 'Öppna kort', en: 'Open cards' },
   find: { sv: 'Leta', en: 'Find' },
-  search: { sv: 'Sök: namn, flygödla, krita …', en: 'Search: name, flying, meat …' },
-  searchLabel: { sv: 'Sök på namn, djurgrupp, mat eller tid', en: 'Search by name, kind, food or time' },
+  search: { sv: 'Sök: namn, flyg, horn …', en: 'Search: name, flying, horn …' },
+  searchLabel: { sv: 'Sök på namn eller på något djuret hade eller gjorde', en: 'Search by name, or by something the animal had or did' },
   animals: { sv: 'djur', en: 'animals' },
   noMatch: { sv: 'Inga djur passar. Ta bort ett val eller ändra sökningen.', en: 'No animals match. Take away a choice or change the search.' },
   noFavorites: {
@@ -56,13 +58,13 @@ export const UI = {
   asMuch: { sv: 'lika mycket som', en: 'as much as' },
   shapeFrom: { sv: 'Formen är lånad från', en: 'The shape is borrowed from' },
   relative: { sv: 'släktingen', en: 'its relative' },
+  lookCloser: { sv: 'Titta närmare', en: 'Look closer' },
+  readMore: { sv: 'Läs mer', en: 'Read more' },
   whenLived: { sv: 'När levde den?', en: 'When did it live?' },
   whereFound: { sv: 'Var har man hittat den?', en: 'Where has it been found?' },
   mapNote: { sv: 'Kartan visar världen i dag. Huset är Sverige.', en: 'The map shows the world today.' },
   howHeavy: { sv: 'Hur tung var den?', en: 'How heavy was it?' },
   whatAte: { sv: 'Vad åt den?', en: 'What did it eat?' },
-  seaFood: { sv: 'Andra djur i havet', en: 'Other sea animals' },
-  insects: { sv: 'Insekter', en: 'Insects' },
   print: { sv: 'Skriv ut', en: 'Print' },
   kin: { sv: 'Släktingar', en: 'Relatives' },
   moreSea: { sv: 'Fler havsreptiler', en: 'More sea reptiles' },
@@ -74,8 +76,9 @@ export const UI = {
   and: { sv: 'och', en: 'and' },
   wingTips: { sv: 'mellan vingspetsarna', en: 'from wing tip to wing tip' },
   didYouKnow: { sv: 'Visste du?', en: 'Did you know?' },
-  more: { sv: 'Mer att läsa', en: 'Read more' },
+  more: { sv: 'Mer att läsa', en: 'More to read' },
   source: { sv: 'Källa', en: 'Source' },
+  sources: { sv: 'Källor', en: 'Sources' },
   title: { sv: 'Dinodeck: dinosauriekort för barn', en: 'Dinodeck: dinosaur cards for kids' },
   privacy: { sv: 'Integritet', en: 'Privacy' },
   licences: { sv: 'Licenser', en: 'Licences' },
@@ -276,10 +279,13 @@ export function metres(lang: Lang, m: number): string {
   return m < 0.975 ? `${to(m * 100, 5)}\u00a0cm` : `${short(lang, m)}\u00a0m`;
 }
 
-export function weight(lang: Lang, kg: number): string {
-  if (kg < 0.995) return `${to(kg * 1000, 10)}\u00a0g`;
-  if (kg < 10) return `${num(lang, to(kg, 0.5))}\u00a0kg`;
-  if (kg < 995) return `${num(lang, to(kg, kg < 100 ? 1 : 10))}\u00a0kg`;
+/** The weight as the page says it. The things beside it are counted from this, so the same words always come with the same number of things. */
+export const saidKg = (kg: number): number => (kg < 0.995 ? to(kg * 1000, 10) / 1000 : kg < 10 ? to(kg, 0.5) : kg < 995 ? to(kg, kg < 100 ? 1 : 10) : to(kg, kg < 9950 ? 100 : 1000));
+
+export function weight(lang: Lang, exact: number): string {
+  const kg = saidKg(exact);
+  if (kg < 1) return `${Math.round(kg * 1000)}\u00a0g`;
+  if (kg < 1000) return `${num(lang, kg)}\u00a0kg`;
   const tonnes = short(lang, kg / 1000);
   return `${tonnes}\u00a0${lang === 'sv' ? 'ton' : tonnes === '1' ? 'tonne' : 'tonnes'}`;
 }
@@ -303,3 +309,38 @@ const WORDS: Record<Group | Diet, Record<Lang, string>> = {
 };
 export const searchWords = (lang: Lang, d: Pick<Dino, 'group' | 'diet' | 'period'>): string[] =>
   `${WORDS[d.group][lang]} ${WORDS[d.diet][lang]} ${PERIOD[d.period][lang]}`.toLowerCase().split(/[ -]/);
+
+/** How heavy it was, as a row of at most twelve. */
+export const heavyRow = (d: Pick<Dino, 'weightKg'>): Row => rowOf(HEAVY, saidKg(d.weightKg), 12);
+
+const capital = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
+
+/** The size in words. Height is only stated for animals that stand on the ground. */
+function sizeNote(l: Lang, d: Dino): string {
+  const size = d.wingspan
+    ? `${metres(l, d.lengthM)} ${t(l, 'wingTips')}`
+    : d.group === 'dinosaur'
+      ? `${metres(l, d.heightM)} ${t(l, 'tall')} ${t(l, 'and')} ${metres(l, d.lengthM)} ${t(l, 'long')}`
+      : `${metres(l, d.lengthM)} ${t(l, 'long')}`;
+  return `${capital(t(l, 'about'))} ${size}`;
+}
+
+/** The texts an animal's page puts together itself, by the key of their clip (audio/read/<id>-<key>.mp3, and <id>-<key>-en.mp3 in English). */
+export const PAGE_KEYS = ['size', 'time', 'place', 'weight', 'food', 'sound'] as const;
+export type PageKey = (typeof PAGE_KEYS)[number];
+
+export function pageText(l: Lang, d: Dino, key: PageKey): string {
+  switch (key) {
+    case 'size': {
+      const row = lengthRow(d.lengthM);
+      // What the text compares with length or weight, the pictures show more exactly.
+      const like = /läng|lång|bredare|tung|lätt/i.test(d.sizeLike.sv) ? '' : `${d.sizeLike[l]}. `;
+      return `${like}${sizeNote(l, d)}, ${t(l, 'like')} ${rowName(l, row)}${row.count > 1 ? ` ${t(l, 'inRow')}` : ''}.`;
+    }
+    case 'time': return `${when(l, d)}.`;
+    case 'place': return `${d.found[l]}.`;
+    case 'weight': return `${capital(t(l, 'about'))} ${weight(l, d.weightKg)}, ${t(l, 'asMuch')} ${rowName(l, heavyRow(d))}.`;
+    case 'food': return `${mealOf(d)[l]}.`;
+    case 'sound': return d.sound[l];
+  }
+}

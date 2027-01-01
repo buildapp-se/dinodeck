@@ -3,16 +3,18 @@ import { attachDrag, flyOff, type DragHandlers } from './deck.ts';
 import { onPicture } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
-import { BEETLE, HEAVY, PERSON, drawRow, lengthRow, rowName, rowOf } from './compare.ts';
+import { PERSON, drawRow, lengthRow } from './compare.ts';
+import { CLOSER } from './closer.ts';
+import { drawMeal, mealOf } from './meals.ts';
 import { sideOf, sideSrc } from './side.ts';
 import { PLACES, onMap } from './places.ts';
 import { related } from './kin.ts';
-import { menu } from './feed.ts';
 import { BOUNDS, START_MYA, midMya } from './timeline.ts';
 import { dinoSheet, printSheet, sceneSheet } from './print.ts';
 import { renderBath } from './bathView.ts';
 import { chime, hush, peep, play, wakeSound } from './sound.ts';
 import { DINOS } from './catalog.ts';
+import READ_EN from './read-en.json';
 import READ_SV from './read-sv.json';
 import { BABIES, eggChoices } from './babies.ts';
 import { shuffle } from './challenge.ts';
@@ -29,7 +31,7 @@ import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
-import { colourNote, dietName, groupName, groupNote, metres, periodName, softName, t, weight, when } from './text.ts';
+import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
 const ids = DINOS.map((d) => d.id);
@@ -90,9 +92,6 @@ function scaleHtml(d: Dino): string {
   const l = lang();
   const { from } = sideOf(d);
   const borrowed = from ? ` ${t(l, 'shapeFrom')} ${typeof from === 'string' ? `${t(l, 'relative')} ${from}` : from[l]}.` : '';
-  const row = lengthRow(d.lengthM);
-  // What the text compares with length or weight, the pictures show more exactly.
-  const like = /läng|lång|bredare|tung|lätt/i.test(d.sizeLike.sv) ? '' : `${d.sizeLike[l]}. `;
   return `
     <section class="pic-size">
       <h3>${t(l, 'howBig')}</h3>
@@ -100,13 +99,16 @@ function scaleHtml(d: Dino): string {
         <div class="scale-in">
           <div class="scale-pair"><img class="scale-dino" src="${sideSrc(d.id)}" alt=""><svg class="scale-child" viewBox="0 0 30 100">${PERSON}</svg></div>
           <div class="tape"><b>${metres(l, d.lengthM)}</b></div>
-          <div class="scale-row">${drawRow(row)}</div>
+          <div class="scale-row">${drawRow(lengthRow(d.lengthM))}</div>
         </div>
       </div>
-      <p>${like}${sizeNote(d)}, ${t(l, 'like')} ${rowName(l, row)}${row.count > 1 ? ` ${t(l, 'inRow')}` : ''}.</p>
+      <p>${own(d, 'size')}</p>
       <p class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}.${borrowed}</p>
     </section>`;
 }
+/** A text the page puts together itself, with its read-aloud button when there is a clip. */
+const own = (d: Dino, key: PageKey): string => readable(lang(), d, key, pageText(lang(), d, key));
+
 /** The animal, the tape and the row under it get one and the same width, the animal's length; the child is at the same scale. */
 function fitScale(root: ParentNode, d: Dino): void {
   const box = root.querySelector<HTMLElement>('.scale');
@@ -132,14 +134,13 @@ function fitScale(root: ParentNode, d: Dino): void {
   watch.observe(box);
 }
 
-/** The facts as pictures, each with its words: size, time, place, weight and food. */
+/** The other facts as pictures, each with its words: time, place, food and weight. */
 function picsHtml(d: Dino): string {
   const l = lang();
   const pct = (mya: number): number => ((START_MYA - mya) / START_MYA) * 100;
-  const heavy = rowOf(HEAVY, d.weightKg, 12);
-  const food = menu(d);
-  return `<div class="pics">
-    ${scaleHtml(d)}
+  const heavy = heavyRow(d);
+  const meal = mealOf(d);
+  return `
     <section class="pic-time">
       <h3>${t(l, 'whenLived')}</h3>
       <div class="when" aria-hidden="true">
@@ -147,37 +148,46 @@ function picsHtml(d: Dino): string {
         <div class="when-bar">${PERIODS.map((p) => `<i data-period="${p}" style="flex:${BOUNDS[p][0] - BOUNDS[p][1]}"></i>`).join('')}<i style="flex:${BOUNDS.cretaceous[1]}"></i><b style="left:${pct(d.fromMya)}%;width:${pct(d.toMya) - pct(d.fromMya)}%"></b></div>
         <div class="when-names">${PERIODS.map((p) => `<span${p === d.period ? ' class="on"' : ''} style="flex:${BOUNDS[p][0] - BOUNDS[p][1]}">${periodName(l, p)}</span>`).join('')}<span style="flex:${BOUNDS.cretaceous[1]}">${t(l, 'today')}</span></div>
       </div>
-      <p>${when(l, d)}.</p>
+      <p>${own(d, 'time')}</p>
     </section>
     <section class="pic-place">
       <h3>${t(l, 'whereFound')}</h3>
       <div class="map" aria-hidden="true"><img src="img/world.svg" alt="" width="295" height="174">${l === 'sv' ? pin('home', 61, 15.5) : ''}${PLACES[d.id]!.map(([, lat, lon]) => pin('dig', lat, lon)).join('')}</div>
-      <p>${d.found[l]}. <span class="small">${t(l, 'mapNote')}</span></p>
-    </section>
-    <section class="pic-weight">
-      <h3>${t(l, 'howHeavy')}</h3>
-      <div class="amount" data-n="${heavy.count > 5 ? 'many' : heavy.count > 2 ? 'some' : 'few'}" aria-hidden="true">${drawRow(heavy)}</div>
-      <p>${capital(t(l, 'about'))} ${weight(l, d.weightKg)}, ${t(l, 'asMuch')} ${rowName(l, heavy)}.</p>
+      <p>${own(d, 'place')} <span class="small">${t(l, 'mapNote')}</span></p>
     </section>
     <section class="pic-food">
       <h3>${t(l, 'whatAte')}</h3>
-      <div class="amount ate" aria-hidden="true">${food.pics.map((f) => (f === 'beetle' ? BEETLE : `<img src="img/food/${f}.webp" alt="">`)).join('')}</div>
-      <p>${food.words ? t(l, food.words) : dietName(l, d.diet)}.</p>
+      <div class="plate-of" data-n="${meal.pics.length}" aria-hidden="true">${drawMeal(meal)}</div>
+      <p>${own(d, 'food')}</p>
     </section>
-  </div>`;
+    <section class="pic-weight">
+      <h3>${t(l, 'howHeavy')}</h3>
+      <div class="amount" data-of="${heavy.thing.box[0] > heavy.thing.box[1] ? 'wide' : 'slim'}" data-n="${heavy.count < 3 ? 'few' : 'many'}" aria-hidden="true">${drawRow(heavy)}</div>
+      <p>${own(d, 'weight')}</p>
+    </section>`;
 }
+
+/** The most special part of the animal, cut large out of its own painting. */
+const closerHtml = (d: Dino): string => `
+  <section class="closer">
+    <h3>${t(lang(), 'lookCloser')}</h3>
+    <div class="loupe" data-land="${d.group === 'marine' ? 'sea' : d.period}"><img src="img/close/${d.id}.webp" alt="" loading="lazy" decoding="async"></div>
+    <p>${readable(lang(), d, 'closer', CLOSER[d.id]![lang()])}</p>
+  </section>`;
 const pin = (kind: 'home' | 'dig', lat: number, lon: number): string => {
   const { x, y } = onMap(lat, lon);
   return `<i class="${kind}" style="left:${x}%;top:${y}%">${kind === 'home' ? '<svg viewBox="0 0 20 20"><path d="M10 1L1 9.5h2.500V19h13V9.5H19z"/></svg>' : ''}</i>`;
 };
-const capital = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
 
 /** Card text a beginning reader can hear: each word in a span, lit up while the voice says it (tools/make-read-sv.py).
- *  Swedish only so far; a text changed since its clip was made stays plain until the clip is made again. */
+ *  A text without a clip, or changed since its clip was made, stays plain until the clip is made. */
+const READ: Record<Lang, Record<string, Record<string, { text: string; words: number[][] }>>> = { sv: READ_SV, en: READ_EN };
 function clipFor(l: Lang, d: Dino, key: string, text: string): number[][] | null {
-  const clip = (READ_SV as Record<string, Record<string, { text: string; words: number[][] }>>)[d.id]?.[key];
-  return l === 'sv' && clip?.text === text ? clip.words : null;
+  const clip = READ[l][d.id]?.[key];
+  return clip?.text === text ? clip.words : null;
 }
+/** The clip's file name: audio/read/<this>.mp3. */
+const clipName = (l: Lang, d: Dino, key: string): string => `${d.id}-${key}${l === 'en' ? '-en' : ''}`;
 const spans = (clip: string, text: string, times: number[][]): string =>
   text.split(' ').map((w, i) => `<span class="w" data-clip="${clip}" data-at="${times[i]![0]}" data-to="${times[i]![1]}">${w}</span>`).join(' ');
 const readBtn = (l: Lang, clip: string): string => ` <button type="button" class="say-btn" data-read="${clip}" aria-label="${t(l, 'listen')}">${icon('sound')}</button>`;
@@ -186,9 +196,9 @@ function readable(l: Lang, d: Dino, key: string, text: string): string {
   const times = clipFor(l, d, key, text);
   if (!times) return text;
   // The button stays on the line of the last word.
-  const words = spans(`${d.id}-${key}`, text, times);
+  const words = spans(clipName(l, d, key), text, times);
   const last = words.lastIndexOf('<span class="w"');
-  return `${words.slice(0, last)}<span class="last">${words.slice(last)}${readBtn(l, `${d.id}-${key}`)}</span>`;
+  return `${words.slice(0, last)}<span class="last">${words.slice(last)}${readBtn(l, clipName(l, d, key))}</span>`;
 }
 
 /** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. */
@@ -196,12 +206,12 @@ function didYouKnow(l: Lang, d: Dino): string {
   const facts = d.facts.map((f) => f[l]);
   const times = clipFor(l, d, 'facts', facts.join(' '));
   let at = 0;
-  const items = facts.map((f) => `<li>${times ? spans(`${d.id}-facts`, f, times.slice(at, (at += f.split(' ').length))) : f}</li>`);
-  return `<h3>${t(l, 'didYouKnow')}${times ? readBtn(l, `${d.id}-facts`) : ''}</h3><ul>${items.join('')}</ul>`;
+  const items = facts.map((f) => `<li>${times ? spans(clipName(l, d, 'facts'), f, times.slice(at, (at += f.split(' ').length))) : f}</li>`);
+  return `<h3>${t(l, 'didYouKnow')}${times ? readBtn(l, clipName(l, d, 'facts')) : ''}</h3><ul>${items.join('')}</ul>`;
 }
 
-/** Name, what it means, how to say it, and the first thing to know: the top of the page and of the card's back. */
-function introHtml(d: Dino): string {
+/** Name, what it means, how to say it, and the first thing to know: the top of the page and of the card's back, where the size picture comes before the reading. */
+function introHtml(d: Dino, picture = ''): string {
   const l = lang();
   const note = groupNote(l, d.group);
   return `
@@ -209,6 +219,7 @@ function introHtml(d: Dino): string {
     <p class="say">${d.pronounce[l]} <button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}">${icon('sound')}</button></p>
     ${note ? `<p class="note">${note}</p>` : ''}
     <p class="means">${t(l, 'means')}: <b>${d.meaning[l]}</b></p>
+    ${picture}
     <p class="lead">${readable(l, d, 'short', d.short[l])}</p>`;
 }
 
@@ -220,12 +231,12 @@ function readHtml(d: Dino): string {
     <h3>${t(l, 'more')}</h3>
     <p>${readable(l, d, 'long', d.long[l])}</p>
     <h3>${t(l, 'sound')}</h3>
-    <p>${d.sound[l]}</p>
+    <p>${own(d, 'sound')}</p>
     <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p>
     <h3>${t(l, 'colour')}</h3>
     <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
     ${d.colourFact ? `<p class="colour-note">${d.colourFact[l]}</p>` : ''}
-    <p class="source">${t(l, 'source')}: <button type="button" class="link" data-gate="${d.source.url}">${d.source.label}</button></p>`;
+    <p class="source">${t(l, d.source2 ? 'sources' : 'source')}: ${[d.source, d.source2].flatMap((x) => (x ? [`<button type="button" class="link" data-gate="${x.url}">${x.label}</button>`] : [])).join(' ')}</p>`;
 }
 
 function buildCard(d: Dino, depth: number): HTMLElement {
@@ -272,7 +283,8 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       <span class="cue cue-skip" aria-hidden="true">→</span>
     </div>
     <div class="face back">
-      <div class="scroll">${introHtml(d)}${picsHtml(d)}${readHtml(d)}</div>
+      <div class="scroll">${introHtml(d, scaleHtml(d))}<div class="pics">${picsHtml(d)}</div>${readHtml(d)}</div>
+      <a class="read-more" href="#/dino/${d.id}">${t(l, 'readMore')} ${icon('forward')}</a>
     </div>`;
   showFace(card, false);
   fitScale(card, d);
@@ -632,17 +644,6 @@ function renderFavorites(): void {
   });
 }
 
-/** The line under the size comparison. Height is only stated for animals that stand on the ground. */
-function sizeNote(d: Dino): string {
-  const l = lang();
-  const size = d.wingspan
-    ? `${metres(l, d.lengthM)} ${t(l, 'wingTips')}`
-    : d.group === 'dinosaur'
-      ? `${metres(l, d.heightM)} ${t(l, 'tall')} ${t(l, 'and')} ${metres(l, d.lengthM)} ${t(l, 'long')}`
-      : `${metres(l, d.lengthM)} ${t(l, 'long')}`;
-  return `${capital(t(l, 'about'))} ${size}`;
-}
-
 /** An animal as a tile that leads to its page, or to its challenge when it is not won yet. */
 const tileHtml = (d: Dino): string => `<a class="tile${isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}">${artHtml(d).replace('<img ', '<img loading="lazy" ')}<span lang="la">${softName(d.name)}</span></a>`;
 
@@ -679,8 +680,8 @@ function renderDetail(d: Dino): void {
           <button type="button" id="print-dino" aria-label="${t(l, 'printColour')}"><i>${icon('print')}</i>${t(l, 'print')}</button>
         </div>
       </div>
-      ${picsHtml(d)}
-      <div class="detail-read">${readHtml(d)}</div>
+      <div class="pics">${scaleHtml(d)}${picsHtml(d)}</div>
+      <div class="detail-read">${closerHtml(d)}${readHtml(d)}</div>
       <div class="related">${row(t(l, seaOnly ? 'moreSea' : 'kin'), kin)}${row(t(l, 'sameTime'), sameTime)}</div>
       <div class="pager">${go('prev', before, 'prevAnimal')}${go('next', after, 'nextAnimal')}</div>
     </article>`;
@@ -743,7 +744,7 @@ function renderChallenge(id: string, level?: Level): void {
 function renderNav(): void {
   const l = lang();
   const h = location.hash;
-  const card = backTo === '#/tidslinje' ? 'time' : 'fav';
+  const card = backTo === '#/tidslinje' ? 'time' : backTo === '#/' ? 'deck' : 'fav';
   const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') || h === '#/natt' ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') || (/^#\/(mala|spring|bada)\//.test(h) && paintFrom !== '#/') ? card : h.startsWith('#/favoriter') ? 'fav' : 'deck';
   const toWin = DINOS.filter((d) => !d.starter).length;
   const cur = (k: string) => (k === here ? ' aria-current="page"' : '');
@@ -905,6 +906,9 @@ document.addEventListener('keydown', (e) => {
   view.querySelector<HTMLAnchorElement>(`.step[rel="${dir > 0 ? 'next' : 'prev'}"]`)?.click();
 });
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
+
+// From a card in the deck to its page: "back" there leads to the deck.
+document.addEventListener('click', (e) => { if ((e.target as Element).closest('.read-more')) backTo = '#/'; });
 
 // Every "listen" button on the page, wherever it was drawn.
 document.addEventListener('click', (e) => {

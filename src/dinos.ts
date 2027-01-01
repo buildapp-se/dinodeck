@@ -43,6 +43,7 @@ export interface Dino {
   /** What was actually found about this animal's colour, or a relative's. Meant to follow the colour line; no view shows it yet. */
   colourFact?: L;
   source: { label: string; url: string };
+  source2?: { label: string; url: string };
 }
 
 export const NHM = (slug: string) => ({
