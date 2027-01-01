@@ -81,7 +81,7 @@ export function renderTorch(view: HTMLElement, ctx: TorchContext): void {
     found.add(i);
     el.classList.add('found');
     el.setAttribute('aria-label', nameOf(i));
-    hint.hidden = true;
+    hint.hidden = hand.hidden = true;
     const egg = hidden[i]!.does === 'egg';
     name.textContent = egg ? `${t(l, 'tiny')} ${nameOf(i)}!` : `${t(l, 'found1')} ${nameOf(i)}!`;
     [...count.children].find((c) => c.classList.contains('egg') === egg && !c.classList.contains('on'))?.classList.add('on');
@@ -111,7 +111,7 @@ export function renderTorch(view: HTMLElement, ctx: TorchContext): void {
       const panel = end.getBoundingClientRect();
       els.forEach((el, i) => {
         const r = picture(i).getBoundingClientRect();
-        if (r.top < panel.bottom + 6 && r.right > panel.left && r.left < panel.right) el.style.top = `${el.offsetTop + panel.bottom + 6 - r.top}px`;
+        if (r.top < panel.bottom + 6 && r.right > panel.left && r.left < panel.right) Object.assign(el.style, { top: `${el.offsetTop + panel.bottom + 6 - r.top}px`, zIndex: hidden[i]!.does === 'fly' ? '3' : '' });
       });
     }, 1000);
   };
