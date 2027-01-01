@@ -16,7 +16,7 @@ export const PLACES: Record<string, readonly Place[]> = {
   diplodocus: [['US', 41.9, -106]],
   ankylosaurus: [['US', 47.6, -107], ['CA', 51.9, -113]],
   pteranodon: [['US', 38.9, -100.5]],
-  spinosaurus: [['EG', 28.4, 28.9], ['MA', 31.6, -4.4]],
+  spinosaurus: [['EG', 28.4, 28.9], ['MA', 31.6, -4.4], ['NE', 17.5, 8]], // Niger: S. mirabilis, 2026, the region only
   allosaurus: [['US', 39.3, -110.7], ['PT', 39.9, -8.6]],
   giganotosaurus: [['AR', -39.3, -68.8]],
   carnotaurus: [['AR', -43, -68]],
