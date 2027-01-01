@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { buildTime, colourNote, dietName, groupName, groupNote, num, periodName, softName, t, UI, weight, when } from './text.ts';
+import { buildTime, colourNote, dietName, groupName, groupNote, metres, num, periodName, softName, t, UI, weight, when } from './text.ts';
 import type { Dino } from './dinos.ts';
 
 const ids = (level: string): string[] => DINOS.filter((d) => d.colour === level).map((d) => d.id).sort();
@@ -52,16 +52,8 @@ test('UI translations for detail view, measurements and confirmation in Swedish 
   assert.equal(t('en', 'back'), 'Back');
   assert.equal(t('sv', 'means'), 'Namnet betyder');
   assert.equal(t('en', 'means'), 'The name means');
-  assert.equal(t('sv', 'lived'), 'Levde');
-  assert.equal(t('en', 'lived'), 'Lived');
   assert.equal(t('sv', 'mya'), 'miljoner år sedan');
   assert.equal(t('en', 'mya'), 'million years ago');
-  assert.equal(t('sv', 'length'), 'Längd');
-  assert.equal(t('en', 'length'), 'Length');
-  assert.equal(t('sv', 'wingspan'), 'Vingbredd');
-  assert.equal(t('en', 'wingspan'), 'Wingspan');
-  assert.equal(t('sv', 'weight'), 'Vikt');
-  assert.equal(t('en', 'weight'), 'Weight');
   assert.equal(t('sv', 'about'), 'ungefär');
   assert.equal(t('en', 'about'), 'about');
 });
@@ -72,7 +64,9 @@ test('when formats dinosaur period and time span in Swedish and English', () => 
   assert.equal(when('en', rex), 'Cretaceous, 68 to 66 million years ago');
   const at = (id: string): Dino => DINOS.find((d) => d.id === id)!;
   assert.equal(when('sv', at('shonisaurus')), 'Trias, för 227 miljoner år sedan');
-  assert.equal(when('sv', at('anurognathus')), 'Jura, för 150,8 till 148,5 miljoner år sedan');
+  assert.equal(when('sv', at('anurognathus')), 'Jura, för 151 till 149 miljoner år sedan');
+  assert.equal(when('sv', at('cartorhynchus')), 'Trias, för 248 miljoner år sedan');
+  assert.equal(when('en', { period: 'cretaceous', fromMya: 85, toMya: 84.5 }), 'Cretaceous, 85 million years ago', 'half a million years is no span');
 });
 
 test('every UI text exists in both languages, has no dash, and is used somewhere in the app', () => {
@@ -115,11 +109,14 @@ test('period, diet and group names are filled in and tell the options apart', ()
 test('numbers, weights and the build time follow each language', () => {
   assert.equal(num('sv', 12500.5), '12 500,5');
   assert.equal(num('en', 12500.5), '12,500.5');
-  assert.equal(weight('sv', 999), '999 kg');
+  assert.equal(weight('sv', 994), '990 kg');
   assert.equal(weight('sv', 1000), '1 ton');
   assert.equal(weight('sv', 1500), '1,5 ton');
   assert.equal(weight('en', 70000), '70 tonnes');
   assert.equal(weight('en', 25), '25 kg');
+  assert.equal(weight('en', 1000), '1 tonne');
+  assert.deepEqual([0.04, 0.237, 1.86, 3.4, 9.2, 32.9, 475, 999, 2700, 29700].map((kg) => weight('sv', kg)), ['40 g', '240 g', '2 kg', '3,5 kg', '9 kg', '33 kg', '480 kg', '1 ton', '2,7 ton', '30 ton']);
+  assert.deepEqual([0.1, 0.35, 0.445, 0.89, 0.98, 1.18, 4.5, 9.96, 12.5, 35].map((m) => metres('sv', m)), ['10 cm', '35 cm', '45 cm', '90 cm', '1 m', '1,2 m', '4,5 m', '10 m', '13 m', '35 m']);
   assert.equal(buildTime('sv', '2026-11-24T12:00:00Z'), '2026-11-24 13:00');
   assert.equal(buildTime('en', '2026-07-01T12:00:00Z'), '01/07/2026, 14:00');
 });
@@ -145,4 +142,16 @@ test('long names get one soft hyphen before the last part, other texts stay as t
 test('no lookbehind in a regular expression: Safari before 16.4 cannot read the file at all, and the whole app stays blank', () => {
   for (const f of readdirSync('src').filter((f) => /(?:\.ts|\.js)$/.test(f) && !f.endsWith('.test.ts')))
     assert.doesNotMatch(readFileSync(`src/${f}`, 'utf8'), /\(\?<[=!]/, f);
+});
+
+test('no number on a page is finer than a child can use, and rounding never moves it by more than a tenth', () => {
+  for (const d of DINOS) {
+    for (const s of [metres('sv', d.lengthM), metres('sv', d.heightM), weight('sv', d.weightKg), when('sv', d)]) {
+      assert.match(s, /\d/, d.id);
+      assert.doesNotMatch(s, /\d{4}|,\d\d|\d\d,\d|^0/, `${d.id}: ${s}`);
+    }
+    const value = (s: string): number => parseFloat(s.replace(',', '.')) * (/ cm$/.test(s) ? 0.01 : / g$/.test(s) ? 0.001 : / ton$/.test(s) ? 1000 : 1);
+    for (const [s, real] of [[metres('sv', d.lengthM), d.lengthM], [weight('sv', d.weightKg), d.weightKg]] as const)
+      assert.ok(Math.abs(value(s) - real) <= real * 0.1, `${d.id}: ${s} for ${real}`);
+  }
 });

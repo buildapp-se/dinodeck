@@ -87,3 +87,12 @@ export const MOUTHS: Record<string, readonly [Point?, Point?]> = {
   triceratops: [{ x: 0.03, y: 0.47 }, { x: 0.09, y: 0.55 }],
   'yi-qi': [{ x: 0.01, y: 0.25 }, { x: 0.12, y: 0.42 }],
 };
+
+/** What the page shows as the animal's food. Two cards say "insects" in their own text; a meat-eater in the sea ate other sea animals. */
+const INSECTS = new Set(['anurognathus', 'mononykus']);
+export function menu(d: Pick<Dino, 'id' | 'diet' | 'group'>): { pics: readonly (Food | 'beetle')[]; words: 'insects' | 'seaFood' | null } {
+  if (INSECTS.has(d.id)) return { pics: ['beetle'], words: 'insects' };
+  if (d.diet === 'carnivore') return d.group === 'marine' ? { pics: ['fish'], words: 'seaFood' } : { pics: ['meat'], words: null };
+  if (d.diet === 'omnivore') return { pics: ['plants', 'beetle'], words: null };
+  return { pics: [d.diet === 'piscivore' ? 'fish' : 'plants'], words: null };
+}

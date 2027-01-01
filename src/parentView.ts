@@ -83,7 +83,7 @@ function printPickHtml(ctx: ParentContext): string {
       <ul class="pick-list">${ctx.printable
         .map((d) => `<li><label lang="la"><input type="checkbox" value="${d.id}"${ctx.state.favorites.includes(d.id) ? ' checked' : ''}>${d.name}</label></li>`)
         .join('')}</ul>
-      <button type="button" class="big" data-act="print"${ticked ? '' : ' disabled'}>${t(l, 'printGo')} (${ticked})</button>
+      <button type="button" class="big" data-act="print"${ticked ? '' : ' disabled'}>${t(l, 'print')} (${ticked})</button>
     </details>`;
 }
 
@@ -141,7 +141,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
   const go = view.querySelector<HTMLButtonElement>('[data-act="print"]')!;
   const count = (): void => {
     const n = boxes.filter((b) => b.checked).length;
-    go.textContent = `${t(l, 'printGo')} (${n})`;
+    go.textContent = `${t(l, 'print')} (${n})`;
     go.disabled = n === 0;
   };
   view.querySelector('.pick-list')!.addEventListener('change', count);

@@ -1,7 +1,7 @@
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dragScroll } from './dragScroll.ts';
 import { periodName, softName, t } from './text.ts';
-import { BOUNDS, MAX_PX_PER_MYA, START_MYA, layoutTimelineCompact, xOf } from './timeline.ts';
+import { BOUNDS, busiest, MAX_PX_PER_MYA, START_MYA, layoutTimelineCompact, xOf } from './timeline.ts';
 
 export interface TimelineContext {
   lang: Lang;
@@ -84,9 +84,9 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
     box.style.left = `${(strip.scrollLeft / width) * 100}%`;
     box.style.width = `${Math.min(100, (strip.clientWidth / width) * 100)}%`;
   };
-  // First visit opens on the oldest animal the child has, in colour and in company, not on the nearly empty start of the Triassic.
-  const first = Math.min(...items.filter((i) => ctx.isOpen(byId.get(i.id)!)).map((i) => i.x));
-  strip.scrollLeft = keptScroll >= 0 ? keptScroll : PAD + first - strip.clientWidth / 2;
+  // First visit opens where the child's own animals stand closest together.
+  const mid = busiest(items.map((i) => ({ x: i.x, open: ctx.isOpen(byId.get(i.id)!) })), strip.clientWidth - ITEM_W);
+  strip.scrollLeft = keptScroll >= 0 ? keptScroll : PAD + mid - strip.clientWidth / 2;
   strip.addEventListener('scroll', () => { keptScroll = strip.scrollLeft; showWhere(); }, { passive: true });
   showWhere();
 
