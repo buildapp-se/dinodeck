@@ -1066,7 +1066,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .picks .art { flex: none; height: auto; aspect-ratio: 4 / 5; margin-bottom: 8px; background: url('/img/bg-cretaceous.webp') 60% 62% / cover; }
 .picks img { padding: 8px; }
 /* Nothing is shown above "which was longest": the three animals get the room, one wide row each. */
-@media (orientation: portrait) { .options.rows { display: grid; grid-template-columns: 1fr; gap: 10px; } .options.rows .pic { width: 100%; height: min(17vh, 190px); aspect-ratio: auto; } }
+@media (orientation: portrait) { .options.rows { display: grid; grid-template-columns: 1fr; gap: 10px; } .options.rows .pic { width: 100%; height: clamp(72px, 24vh - 74px, 190px); aspect-ratio: auto; } }
 .shape.asked { justify-content: center; }
 .shape.asked img { height: 100%; max-width: 100%; object-fit: contain; }
 .food-asked { flex-basis: min(22vh, 200px); }
