@@ -9,6 +9,10 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-01: faktasidorna bedöms och förbättras, prov på målarbok (session, pågår)
+
+- Grenar: `claude/fakta-2027-01-01` (worktree `_wt/dinodeck-fakta`): djurens sidor, kortets baksida och fakta. `claude/malarbok-2027-01-01` (worktree `_wt/dinodeck-bok`): `book/`, ett prov som PDF. Mål: bedömare ger minst 8/10 för faktasidorna.
+
 ## 2027-01-01: mot Google Play, bedömd i varv (session, gren `claude/play-2027-01-01`, klart)
 
 - reviewedAt 2027-01-01. Betyg av oberoende bedömare, ny för varje varv med samma mall (sju kriterier, mallen låg i `%TEMP%/aifabriken-lanes/dinodeck-play/RUBRIC.md`): **7,2** före ändringarna, **8,1** efter. Därefter rättades fyra av dess fynd: djur utanför scenen (`fitAcross`), klippta knappar på 360 px, "kugghjulet" i föräldratexten, samma frågetyp två gånger i rad. Resten står i BACKLOG under "Bedömningen 2027-01-01".
