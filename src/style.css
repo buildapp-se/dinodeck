@@ -185,6 +185,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scroll p, .scroll li, .detail p, .detail li { line-height: 1.5; }
 .source { margin-top: 20px; font-size: 0.85rem; color: var(--muted); }
 .source a, .source .link { color: inherit; }
+.source .link { text-align: left; }
+.source .link + .link { margin-top: 0; } /* on a row of its own it must not cover the first one's press area */
 /* A low card: the name and the whole size picture come first. */
 @media (max-height: 820px) { .scroll { padding-top: 14px; } .scroll .pic-size h3 { margin-top: 12px; } .scroll .scale { margin-top: 6px; } }
 /* The way from the card to the animal's own page, always in sight under the text. */
