@@ -16,14 +16,30 @@ test('colour evidence follows docs/research/dinosaur-colour.md section 6', () =>
   assert.deepEqual(DINOS.filter((d) => d.colourDisputed).map((d) => d.id).sort(), ['archaeopteryx', 'diplodocus', 'ichthyosaurus']);
 });
 
-test('the colour line says how sure it is, and adds the dispute only where there is one', () => {
-  const of = (id: string, lang: 'sv' | 'en'): string => colourNote(lang, DINOS.find((d) => d.id === id)!);
-  assert.match(of('microraptor', 'sv'), /^Forskare har hittat spår av färg/);
-  assert.match(of('triceratops', 'en'), /close relatives/);
-  assert.match(of('tyrannosaurus-rex', 'sv'), /gissning/);
-  assert.match(of('diplodocus', 'sv'), /gissning.* Här är forskarna inte överens än\.$/);
-  assert.match(of('archaeopteryx', 'en'), /Scientists do not agree about this one yet\.$/);
-  assert.doesNotMatch(of('microraptor', 'en'), /do not agree/);
+test('the colour text is the animal\'s own and matches its evidence level; without one the general line is used', () => {
+  for (const d of DINOS) {
+    assert.ok(d.colourText, `${d.id}: no colour text`);
+    for (const lang of ['sv', 'en'] as const) {
+      const text = colourNote(lang, d);
+      assert.equal(text, d.colourText[lang]);
+      assert.doesNotMatch(text, /[—–]/, d.id);
+      if (d.colour === 'guess') assert.match(text, lang === 'sv' ? /gissning/ : /guess/, d.id);
+      if (d.colour === 'relatives') assert.match(text, lang === 'sv' ? /släkting|en annan (flygödla|havssköldpadda)|fisködlor/i : /relative|another (pterosaur|sea turtle)|ichthyosaurs/i, d.id);
+      if (d.colour === 'known') assert.match(text, lang === 'sv' ? /forskare|färgkorn/i : /scientists|colour grains/i, d.id);
+    }
+  }
+  assert.match(colourNote('sv', { colour: 'guess', colourDisputed: true }), /gissning.* Här är forskarna inte överens än\.$/);
+  assert.doesNotMatch(colourNote('en', { colour: 'known' }), /do not agree/);
+});
+
+test('a second source is a secure link to another site or page than the first', () => {
+  for (const d of DINOS) {
+    if (d.source.label === 'Wikipedia') assert.ok(d.source2, `${d.id}: rests on Wikipedia alone`);
+    if (!d.source2) continue;
+    assert.match(d.source2.url, /^https:\/\//, d.id);
+    assert.notEqual(d.source2.url, d.source.url, d.id);
+    assert.ok(d.source2.label.trim() && d.source2.label !== 'Wikipedia', d.id);
+  }
 });
 
 test('UI translations for deck navigation and favorites in Swedish and English', () => {

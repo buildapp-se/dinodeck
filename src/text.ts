@@ -238,8 +238,8 @@ const COLOUR: Record<ColourEvidence, Record<Lang, string>> = {
 const DISPUTED: Record<Lang, string> = { sv: 'Här är forskarna inte överens än.', en: 'Scientists do not agree about this one yet.' };
 
 /** How sure the picture's colours are, with one more sentence where researchers disagree. */
-export const colourNote = (lang: Lang, d: Pick<Dino, 'colour' | 'colourDisputed'>): string =>
-  COLOUR[d.colour][lang] + (d.colourDisputed ? ` ${DISPUTED[lang]}` : '');
+export const colourNote = (lang: Lang, d: Pick<Dino, 'colour' | 'colourDisputed' | 'colourText'>): string =>
+  d.colourText?.[lang] ?? COLOUR[d.colour][lang] + (d.colourDisputed ? ` ${DISPUTED[lang]}` : '');
 
 export const periodName = (lang: Lang, p: Period): string => PERIOD[p][lang];
 export const dietName = (lang: Lang, d: Diet): string => DIET[d][lang];

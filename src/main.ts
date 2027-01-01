@@ -235,7 +235,6 @@ function readHtml(d: Dino): string {
     <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p>
     <h3>${t(l, 'colour')}</h3>
     <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
-    ${d.colourFact ? `<p class="colour-note">${d.colourFact[l]}</p>` : ''}
     <p class="source">${t(l, d.source2 ? 'sources' : 'source')}: ${[d.source, d.source2].flatMap((x) => (x ? [`<button type="button" class="link" data-gate="${x.url}">${x.label}</button>`] : [])).join(' ')}</p>`;
 }
 
