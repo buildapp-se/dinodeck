@@ -24,6 +24,8 @@ export interface RunContext {
 /** Everything the size of the stage and the shape of the animal decide, in px (`speed` in px per ms). */
 export function runFrame(w: number, h: number, look: Look) {
   const width = Math.min(0.5 * w, (0.45 * h) / look.ratio);
+  const food = Math.min(84, Math.max(44, 0.12 * h));
+  const speed = Math.min(0.34 * w, 0.55 * h) / 1000;
   const height = width * look.ratio;
   const left = 0.03 * w;
   const ground = 0.87 * h;
@@ -32,8 +34,9 @@ export function runFrame(w: number, h: number, look: Look) {
     jump: 0.3 * h,
     mouthX: left + width * (1 - look.mouth.x), // the pictures face left and are turned round here
     mouthY: ground - height * (1 - look.mouth.y),
-    food: Math.min(84, Math.max(44, 0.12 * h)),
-    speed: Math.min(0.34 * w, 0.55 * h) / 1000,
+    food, speed,
+    // From the food's edge at the mouth until it has passed the head: what looks caught is caught.
+    near: [food / 2 / speed, Math.min(600, (0.4 * width) / speed)] as const,
   };
 }
 
@@ -43,6 +46,8 @@ const TILES = 6;
 const START_MS = 700;
 const STOP_MS = 700;
 const LAND_MS = 200;
+/** From the catch until the food is in the mouth. */
+const GULP_MS = 180;
 /** The end screen comes under the finger of a child who is still tapping: taps this soon after it are not for its buttons. */
 const END_MS = 1000;
 const ease = (x: number): number => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
@@ -66,6 +71,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
           <div class="runner"><div class="rock">
             <div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><div class="mud-on">${SPOTS.map(([x, y, s]) => `<i style="left:${x}%;top:${y}%;width:${s}%"></i>`).join('')}</div></div>
           </div></div>
+          <i class="run-mouth"></i>
         </div>
         <button type="button" class="run-tap" aria-label="${t(l, 'jump')}"></button>
         <p class="run-hint" aria-hidden="true">${t(l, 'tapToJump')}</p>
@@ -83,6 +89,9 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const [stage, land, things, runner, rock, art, shadow, tap, hint, end] = ['.run-stage', '.land', '.things', '.runner', '.rock', '.run .art', '.run-shadow', '.run-tap', '.run-hint', '.run-end'].map((s) => $(s)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const img = art.querySelector('img')!;
   const mud = $('.mud-on');
+  const mouth = $('.run-mouth');
+  /** Food on its way into the mouth: where it was caught, seen from the mouth, and ms since. */
+  const gulps = new Map<Item, { x: number; y: number; ms: number }>();
   /** The picture with legs that move, once it has loaded. */
   let walker: Walker | null = null;
   const run = newRun(flies, Math.random);
@@ -100,6 +109,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
 
   const fit = (): void => {
     f = runFrame(stage.clientWidth, stage.clientHeight, lookOf(img, d.id));
+    run.near = f.near;
     const s = stage.style;
     s.setProperty('--w', `${f.width}px`);
     s.setProperty('--h', `${f.height}px`);
@@ -131,7 +141,15 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     const tile = 1.5 * stage.clientHeight;
     land.style.transform = `translateX(${-((run.now * f.speed) % (2 * tile))}px)`;
     for (const [item, el] of els) if (!run.items.includes(item)) { el.remove(); els.delete(item); }
+    const mouthY = f.mouthY - run.h * f.jump;
+    mouth.style.translate = `${f.mouthX}px ${mouthY}px`;
     for (const item of run.items) {
+      const gulp = gulps.get(item);
+      if (gulp) {
+        const left = 1 - ease(gulp.ms / GULP_MS);
+        els.get(item)!.style.translate = `${f.mouthX + gulp.x * left}px ${mouthY + gulp.y * left}px`;
+        continue;
+      }
       const x = (item.kind === 'mud' ? f.left + f.width * 0.5 : f.mouthX) + (item.at - run.now) * f.speed;
       let el = els.get(item);
       if (!el) {
@@ -195,7 +213,11 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     }
     ctx.chime('munch');
     bite = 180;
-    els.get(item)?.classList.add('eaten');
+    if (els.has(item)) {
+      els.get(item)!.classList.add('eaten');
+      if (!calm()) gulps.set(item, { x: (item.at - run.now) * f.speed, y: (run.h - (item.kind === 'high' ? HIGH : 0)) * f.jump, ms: 0 });
+    }
+    if (run.eaten === 2) mouth.classList.add('gone');
     view.querySelectorAll('.pips span')[run.eaten - 1]?.classList.add('on');
     if (run.eaten === GOAL) finish();
   };
@@ -209,6 +231,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       ran += dt;
       landed += dt;
       bite = Math.max(0, bite - dt);
+      for (const g of gulps.values()) g.ms += dt;
       if (full >= 0) full += dt;
       const pace = full >= 0 ? 1 - ease(full / STOP_MS) : ease((ran - START_MS) / 500);
       const air = run.h > 0;

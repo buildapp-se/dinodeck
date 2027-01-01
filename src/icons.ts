@@ -28,6 +28,7 @@ const paths = {
   again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.5"/><path d="M20 4v5.5h-5.5"/>',
   forward: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   hand: '<path d="M8.5 11.5V4.8a1.8 1.8 0 0 1 3.6 0v5.4l5.1 1.1a2.6 2.6 0 0 1 2 3l-.7 3.9a4 4 0 0 1-3.9 3.3h-2.8a4 4 0 0 1-3-1.4l-4.2-5a1.7 1.7 0 0 1 2.5-2.3z" fill="#fffaf0"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 } as const;
 

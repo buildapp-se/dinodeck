@@ -149,7 +149,7 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 
 ## Bedömningen 2027-01-01 (8,1 av 10), kvar att göra
 
-- [ ] `[needs-triage]` Spring samlar 4 av 10 matbitar utan ett enda tryck. Lägg mer av maten där man måste hoppa, fortfarande utan att man kan förlora.
+- [x] (2027-01-01: tre av fem bitar kräver nu hopp) Spring samlar 4 av 10 matbitar utan ett enda tryck. Lägg mer av maten där man måste hoppa, fortfarande utan att man kan förlora.
 - [ ] `[needs-triage]` "Vilken var längst?" lär inte ut något efter svaret: visa djuren i skala med meter i en till två sekunder.
 - [ ] `[needs-triage]` Målarbilderna är verklighetstrogna även i söt stil. Kräver nya linjeteckningar. Strider mot CONTEXT raden Söt stil, så Patrik bestämmer.
 - [ ] `[needs-triage]` Spring och tidslinjen har speglade bakgrunder, syns som tvillingvulkaner på breda skärmar. Kräver nya breda bilder.
