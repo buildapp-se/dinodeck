@@ -9,6 +9,12 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-02: träffyta och sann storleksbild (session, gren `claude/tryck-2027-01-02`, klart)
+
+- reviewedAt 2027-01-02. Patrik: tryck på benet gav inget ljud, tryck ovanför djuret gjorde det; siluetten var hälften så lång som måttbandet. Trycket läser nu bildens plats och form (`onAnimal` i `src/picture.ts`), och djur, måttband och saker är lika långa (`23e5637`).
+- **Verifierat i Chromium:** `npm test` 184/184. Rutnät av klick: 1 920 px 51/51 på kroppen (före 27/51) och 0 av 378 bredvid (före 146), även 1 280 px och djursidan på 393 px. **Ej provat:** riktig telefon, Safari, kortet på 393 px.
+- **Mål som gäller (Patrik 2027-01-01):** rundor av bygge och oberoende bedömning tills varje del får 9/10. Mallar och rapporter i `%TEMP%/aifabriken-lanes/dinodeck-nio` och `dinodeck-info`. Nya texter ligger i `claude/texter2-2027-01-02` och väntar på inläsning.
+
 ## 2027-01-01: faktasidorna bedöms och förbättras, prov på målarbok (session, pågår)
 
 - Grenar: `claude/fakta-2027-01-01` (worktree `_wt/dinodeck-fakta`): djurens sidor, kortets baksida och fakta. `claude/malarbok-2027-01-01` (worktree `_wt/dinodeck-bok`): `book/`, ett prov som PDF. Mål: bedömare ger minst 8/10 för faktasidorna.
