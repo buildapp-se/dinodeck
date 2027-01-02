@@ -29,7 +29,7 @@ import { renderPaint, showPainted } from './paintView.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang } from './dinos.ts';
-import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
+import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
@@ -428,14 +428,16 @@ function fillDeck(): void {
   }
 }
 
-// The play timer (parent mode). ponytail: the count is kept in memory, so closing and opening the app starts it over; save it with the day if children learn that.
-let played: Played = { day: '', ms: 0 };
+// The play timer (parent mode). It counts only while it is on, the page is in sight and somebody has touched it lately.
 const TICK = 5000;
+let touchedAt = performance.now();
+for (const touch of ['pointerdown', 'pointermove', 'keydown', 'wheel']) document.addEventListener(touch, () => { touchedAt = performance.now(); }, { passive: true, capture: true });
 const asleep = (): boolean => state.timer > 0 && state.sleptOn === today();
 setInterval(() => {
-  if (document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
-  played = addPlay(played, today(), TICK);
-  if (!timeUp(played.ms, state.timer)) return;
+  if (!state.timer || document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
+  if (performance.now() - touchedAt > IDLE_MS) return;
+  update(() => { state.played = addPlay(state.played, today(), TICK); });
+  if (!timeUp(state.played.ms, state.timer)) return;
   update(() => { state.sleptOn = today(); });
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
   // Away from a challenge or a card: its pending redraws check the address and stop.
@@ -911,11 +913,13 @@ function render(visit = true): void {
       toggleMute() { const muted = !state.muted; saved(() => { state.muted = muted; }); },
       toggleCute() { const cute = !state.cute; saved(() => { state.cute = cute; }); },
       toggleLang() { const to = state.lang === 'sv' ? 'en' : 'sv'; saved(() => { state.lang = to; }); },
-      setTimer: (minutes) => saved(() => { state.timer = minutes; }),
+      get left() { return minutesLeft(state.played, today(), state.timer); },
+      // Choosing a time gives the whole of it, from now.
+      setTimer: (minutes) => saved(() => { state.timer = minutes; state.played = { day: '', ms: 0 }; }),
       reset: () => saved(() => { Object.assign(state, resetCollection(state)); paintings.reset(); }),
-      backup: () => JSON.stringify({ ...state, paint: paintings.file() }),
+      backup: () => JSON.stringify({ ...state, played: undefined, paint: paintings.file() }),
       wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
-      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); paintings.restore(raw); }),
+      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played }); paintings.restore(raw); }),
     });
   } else if (dino && isOpen(dino)) {
     renderDetail(dino);
@@ -955,9 +959,8 @@ attachHold(
   parentBtn,
   () => {
     parentOpen = true;
-    // The parent's long press also wakes the dinosaurs and starts the play time over.
-    played = { day: '', ms: 0 };
-    if (state.sleptOn) update(() => { state.sleptOn = ''; });
+    // The parent's long press also wakes the dinosaurs, with the whole play time again. A look in here while there is time left changes nothing.
+    if (state.sleptOn) update(() => { state.sleptOn = ''; state.played = { day: '', ms: 0 }; });
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';
   },
@@ -1033,7 +1036,9 @@ for (const touch of ['pointerdown', 'keydown']) document.addEventListener(touch,
 window.addEventListener('storage', (e) => {
   if (e.key === PAINT_KEY && location.hash.startsWith('#/scen')) return render(false);
   if (e.key !== KEY) return;
+  const before = { ...state };
   Object.assign(state, loadState(ids, state.lang));
+  if (onlyPlayed(before, state)) return; // every five seconds from a tab with the play timer on
   applySettings();
   // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars. Nor a painting under the finger, nor an animal in the middle of a run or a bath.
   if (view.querySelector('.challenge, .paint, .run, .bath')) renderNav();

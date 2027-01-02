@@ -920,7 +920,26 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   font-size: 0.95rem;
   white-space: nowrap;
 }
-.parent { display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+.parent { display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; padding-top: 0; text-align: left; }
+/* Done is always in reach. */
+.parent-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -20px; padding: 12px 20px; border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--card); box-shadow: 0 1px 0 var(--page-2); }
+.challenge .parent-top h2 { margin: 0; font-size: 1.5rem; }
+.parent .parent-top .big { min-height: 48px; margin: 0; padding: 8px 24px; font-size: 1.1rem; }
+.parent .hint:empty { display: none; }
+.groups { display: grid; gap: 28px; }
+.groups > section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.groups h3 { font-size: 1.15rem; } .groups .summary { margin: 0; } .groups .row.danger { margin-top: 12px; }
+.adults p, .adults dd { margin: 0; line-height: 1.45; }
+.adults dl { display: grid; gap: 10px; margin: 0; } .adults dt { font-weight: 700; }
+.row.timer p { margin: 0; font-size: 1rem; }
+.row.timer .seg { flex: 1 1 100%; gap: 4px; } .row.timer .seg button { flex: 1 1 auto; padding-inline: 2px; }
+@media (max-width: 380px) { .row.timer { padding-inline: 6px; } .row.timer .seg button { font-size: .8125rem; } .summary { padding-inline: 12px; column-gap: 8px; } .summary dt, .summary dd { font-size: .9375rem; } }
+.row.timer { padding-inline: 10px; } .groups .source { margin: 0; }
+.parent .source a { display: inline-block; padding-block: 12px; } .parent .summary .collect { min-width: 24px; }
+@media (min-width: 760px) {
+  .challenge.parent { width: min(100% - 48px, 1040px); }
+  .groups { display: block; columns: 2; column-gap: 32px; } .groups > section { break-inside: avoid; margin-bottom: 28px; }
+}
 .row {
   display: flex;
   justify-content: space-between;
@@ -1137,7 +1156,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .strip { min-height: 0; }
   .mini-gaps, .mini-note { display: none; }
   .timeline { padding: 8px 0 0; }
-  .challenge { padding: 10px 16px 14px; }
+  .challenge { padding: 10px 16px 14px; } .challenge.parent { padding-top: 0; } .parent-top { margin: 0 -16px; }
   .challenge h2 { font-size: 1.6rem; margin-top: 2px; }
   .progress { margin: 2px 0; }
   .progress svg { width: 28px; height: 28px; }
@@ -1154,7 +1173,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .deck { flex: none; width: min(680px, calc((100dvh - 290px) * .75)); aspect-ratio: 3 / 4; margin: auto auto 0; }
   .controls { margin-bottom: auto; }
 }
-@media (min-width: 700px) and (min-height: 900px) { .challenge:not(:has(.parent)) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } .challenge .count img { width: 84px; height: 84px; } }
+@media (min-width: 700px) and (min-height: 900px) { .challenge:not(.parent) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } .challenge .count img { width: 84px; height: 84px; } }
 /* A low computer window: at 3:4 the card would be too narrow for its buttons and the name. */
 @media (min-width: 700px) and (min-height: 600px) and (max-height: 749px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } }
 @media (min-width: 1100px) {
