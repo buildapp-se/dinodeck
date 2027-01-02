@@ -1,4 +1,5 @@
 import { LEVELS, REMEMBERED, RUNGS, SKILLS, WINS_NEEDED, type Level, type Rung, type Skill } from './challenge.ts';
+import { MOST } from './charms.ts';
 import type { Lang, Period } from './dinos.ts';
 
 /** One animal placed in the scene. x and y are the centre, as fractions of the scene's width and height. */
@@ -15,6 +16,8 @@ export interface SceneItem {
   unfitted?: true;
   /** Counts up with every animal placed: the lowest has stood here longest. Those placed before 2026-12-29 have none, and came first. */
   nr?: number;
+  /** Came by itself to an empty scene, and the child has not touched it since. */
+  guest?: true;
 }
 
 export interface Scene {
@@ -54,6 +57,7 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
       flip: i.flip === true,
       ...(i.mine === true && { mine: true as const }),
       ...(i.unfitted === true && { unfitted: true as const }),
+      ...(i.guest === true && { guest: true as const }),
       ...(Number.isSafeInteger(i.nr) && (i.nr as number) > 0 && { nr: i.nr as number }),
     }));
   return { bg, items };
@@ -70,7 +74,7 @@ function parseGames(raw: unknown): Record<string, Games> {
   const count = (v: unknown): number => (Number.isInteger(v) ? clamp(v, 0, 999, 0) : 0);
   const all = typeof raw === 'object' && raw !== null ? Object.entries(raw) : [];
   // Also for an animal only a newer version knows: nothing here lists them.
-  return Object.fromEntries(all.filter(([id, g]) => isId(id) && typeof g === 'object' && g !== null).slice(0, MAX_LATER).map(([id, g]) => [id, { runs: count(g.runs), baths: count(g.baths), charms: count(g.charms), petals: Math.min(2, count(g.petals)) }]));
+  return Object.fromEntries(all.filter(([id, g]) => isId(id) && typeof g === 'object' && g !== null).slice(0, MAX_LATER).map(([id, g]) => [id, { runs: count(g.runs), baths: count(g.baths), charms: Math.min(MOST, count(g.charms)), petals: Math.min(2, count(g.petals)) }]));
 }
 
 /** A challenge begun but not won: picking the same age for the same card goes on from its stars. */

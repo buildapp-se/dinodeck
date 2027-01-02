@@ -20,7 +20,7 @@ test('a press held down counts once, and a child who hammers on does not press t
   const part = (s: string) => parts.get(s) ?? parts.set(s, element()).get(s)!;
   const element = () => Object.assign(new EventTarget(), {
     style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} }, children: [], insertAdjacentHTML() {}, lastElementChild: { style: {} }, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: '',
-    querySelector: part, querySelectorAll: () => [], append() {}, remove() {}, focus() {},
+    querySelector: part, querySelectorAll: () => [], append() {}, remove() {}, focus() {}, getBoundingClientRect: () => ({ top: 0 }),
   });
   const page = Object.assign(new EventTarget(), { createElement: element });
   set('document', page);
@@ -30,7 +30,7 @@ test('a press held down counts once, and a child who hammers on does not press t
   set('HTMLImageElement', class {});
 
   let bites = 0;
-  renderRun({ innerHTML: '', querySelector: part, querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, aloud() {}, quiet() {}, past: () => NO_GAMES, keep() {}, roar() {}, chime() { bites++; }, say() {}, read: (text) => text, others: [], art: () => '' });
+  renderRun({ innerHTML: '', querySelector: part, querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, aloud() {}, quiet() {}, past: () => NO_GAMES, keep() {}, roar() {}, chime() { bites++; }, say() {}, read: (text) => text, others: [], art: () => '', next: () => undefined });
   const tap = part('.run-tap');
   const press = (held: number): void => {
     tap.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0 }));

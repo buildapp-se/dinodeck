@@ -97,6 +97,8 @@ export interface Run {
   mash: number;
   /** The trail it last caught something of, and how much. */
   trail: { set: number; got: number };
+  /** Well-timed jumps in a row, with nothing missed between them: the world goes faster for that one (`hurry`). */
+  streak: number;
   /** Ms of running before and after the mouth in which food is caught: the view sets it to what touches the head in the picture. */
   near: readonly [number, number];
   random: () => number;
@@ -118,7 +120,7 @@ function arc(run: Run): { off: number; high: number }[] {
 /** Adds what comes next. Dealt from a bag with one thing in the way in it. */
 function fill(run: Run): void {
   const { log, river, double } = run.has;
-  const ends = (): Item => run.items.filter((i) => i.kind !== 'gold').at(-1)!;
+  const ends = (): Item => run.items.at(run.items.at(-1)!.kind === 'gold' ? -2 : -1)!; // gold hangs over the thing before it
   for (let last = ends(); last.at < run.now + AHEAD_MS; last = ends()) {
     if (!run.bag.length) {
       const way = (['log', 'river'] as const).filter((k) => run.has[k]);
@@ -146,7 +148,7 @@ function fill(run: Run): void {
 
 /** The first piece is eaten just by running: that shows what the game is about. The second hangs high: there the jump is taught. */
 export function newRun(flies: boolean, random: () => number, has: Extras = {}): Run {
-  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, missed: 0, jumped: false, items: [{ kind: 'low', at: 2200 }, { kind: 'high', at: 4600 }], bag: [], has, twice: false, doubled: false, flies, clock: 0, pressed: -NEAT_MS, neat: false, mash: 0, trail: { set: 0, got: 0 }, near: [160, 160], random };
+  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, missed: 0, jumped: false, items: [{ kind: 'low', at: 2200 }, { kind: 'high', at: 4600 }], bag: [], has, twice: false, doubled: false, flies, clock: 0, pressed: -NEAT_MS, neat: false, mash: 0, trail: { set: 0, got: 0 }, streak: 0, near: [160, 160], random };
   fill(run);
   return run;
 }
@@ -158,6 +160,7 @@ export function jump(run: Run): boolean {
   const waited = run.clock - run.pressed >= NEAT_MS;
   run.pressed = run.clock;
   run.mash = waited ? 0 : run.mash + 1;
+  if (run.mash > 1) run.streak = 0;
   if (again && (!run.has.double || run.twice)) { run.neat = false; return false; }
   if (!again) run.neat = waited;
   if (run.h > 0) { run.twice = true; run.doubled ||= !!run.has.double; }
@@ -189,8 +192,11 @@ const FINE = 0.88;
 export const FILL = 3;
 /** How full the flower is after a run that began with `before` and had `got` well-timed jumps: always a little fuller, so a child who only hammers or watches gets one as well, more seldom. */
 export const fuller = (before: number, got: number): number => Math.min(FILL, before + Math.max(1, got));
+const passed = (run: Run, before: number): Item[] => run.items.filter((i) => (i.kind === 'high' || i.kind === 'top' || i.kind === 'mud' || i.kind === 'log') && i.at > before && i.at <= run.now);
 /** What a jump that was waited for is at its top over, since `before`. */
-export const timed = (run: Run, before: number): Item[] => (run.neat && run.h > FINE ? run.items.filter((i) => (i.kind === 'high' || i.kind === 'top' || i.kind === 'mud' || i.kind === 'log') && i.at > before && i.at <= run.now) : []);
+export const timed = (run: Run, before: number): Item[] => (run.neat && run.h > FINE ? passed(run, before) : []);
+/** From the second well-timed jump in a row the world goes a little faster for each, and at once as before after one that was not: a game for the older child, which a younger one never sees. */
+export const hurry = (run: Run): number => 1 + 0.12 * Math.min(4, Math.max(0, run.streak - 1));
 
 /** The puddles and logs it has got over since `before`, with dry feet and without touching. */
 export const cleared = (run: Run, before: number): Item[] => run.items.filter((i) => (i.kind === 'mud' || i.kind === 'log') && !i.done && i.at + MUD_MS > before && i.at + MUD_MS <= run.now);
@@ -208,13 +214,15 @@ function fall(run: Run, dt: number): void {
 /** Moves on by `dt` ms and says what the animal met. `pace` slows the running, never the fall. */
 export function step(run: Run, dt: number, pace = 1): Item[] {
   dt = Math.min(50, Math.max(0, dt)); // a tab that was hidden goes on where it was
+  const before = run.now;
   run.now += dt * pace;
   run.clock += dt;
   fall(run, dt);
-  run.items = run.items.filter((i) => i.at > run.now - BEHIND_MS);
+  if (run.items[0]!.at <= run.now - BEHIND_MS) run.items = run.items.filter((i) => i.at > run.now - BEHIND_MS);
   fill(run);
   if (run.eaten >= GOAL) return [];
-  for (const i of run.items) if (isFood(i) && !i.done && !i.lost && run.now - i.at > run.near[1]) { i.lost = true; run.missed++; }
+  if (passed(run, before).length) run.streak = timed(run, before).length ? run.streak + 1 : 0;
+  for (const i of run.items) if (isFood(i) && !i.done && !i.lost && run.now - i.at > run.near[1]) { i.lost = true; run.missed++; run.streak = 0; }
   // One who only watches gets the food that is not in sight yet in front of its mouth: that run ends too.
   if (!run.jumped && run.missed) for (const i of run.items) if (isFood(i) && i.at - run.now > SIGHT_MS) i.kind = 'low';
   const reach = REACH + (run.jumped ? 0.5 * run.missed : 0);

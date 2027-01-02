@@ -3,11 +3,14 @@ import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
 import { eats } from './feed.ts';
-import { CEILING, FILL, GOAL, HIGH, JUMP_MS, REACH, RIVER_MS, TOP, WHOLE, canRun, cleared, foodFor, fuller, gapNear, hopTo, jump, lesson, newRun, overRiver, planRun, step, timed, type Extras, type Run } from './run.ts';
+import { CEILING, FILL, GOAL, HIGH, JUMP_MS, REACH, RIVER_MS, TOP, WHOLE, canRun, cleared, foodFor, fuller, gapNear, hopTo, hurry, jump, lesson, newRun, overRiver, planRun, step, timed, type Extras, type Run } from './run.ts';
 import { runFrame } from './runView.ts';
 
 /** Seeded, so a failing course can be run again. */
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+/** Every kind of run is tried, a fifth as many times as with FULL=1 (25 s): that is for a change in src/run.ts. */
+const some = (n: number): number => (process.env.FULL ? n : Math.ceil(n / 5));
 
 test('canRun and foodFor: every animal but those of the sea, each with food its card says it eats', () => {
   for (const d of DINOS) assert.equal(canRun(d), d.group !== 'marine', d.id);
@@ -78,8 +81,8 @@ test('food is caught from the first touch of the head until it has passed it, no
 
 const EXTRAS: readonly Extras[] = Array.from({ length: 12 }, (_, n) => planRun(n, seeded(n)));
 
-test('1 000 courses: all of it can be reached with single jumps, and the run ends without a single tap too, whatever is new in it', () => {
-  for (let seed = 0; seed < 1000; seed++) for (const flies of [false, true]) {
+test('courses: all of it can be reached with single jumps, and the run ends without a single tap too, whatever is new in it', () => {
+  for (let seed = 0; seed < some(1000); seed++) for (const flies of [false, true]) {
     const has = EXTRAS[seed % EXTRAS.length]!;
     const good = play(newRun(flies, seeded(seed), has), true);
     assert.equal(good.missed, 0, `seed ${seed}`);
@@ -91,7 +94,7 @@ test('1 000 courses: all of it can be reached with single jumps, and the run end
 });
 
 test('a child who only hammers is helped: no run takes much longer than a good one', () => {
-  for (let seed = 0; seed < 300; seed++) for (const flies of [false, true]) {
+  for (let seed = 0; seed < some(300); seed++) for (const flies of [false, true]) {
     const run = newRun(flies, seeded(seed), EXTRAS[seed % EXTRAS.length]!);
     let ms = 0;
     while (run.eaten < GOAL) { if (ms % 192 === 0) jump(run); step(run, 16); ms += 16; }
@@ -112,7 +115,7 @@ test('the golden piece: one in every run, for the jump that is at its top just t
   };
   for (const flies of [false, true]) assert.deepEqual([-400, -130, 0, 130, 400].map((off) => tries(flies, off)), [false, true, true, true, false], String(flies));
 
-  for (let seed = 0; seed < 300; seed++) for (const flies of [false, true]) {
+  for (let seed = 0; seed < some(300); seed++) for (const flies of [false, true]) {
     const has = EXTRAS[seed % EXTRAS.length]!;
     const top = (flies ? 0.7 : 0.5) * JUMP_MS;
     const good = newRun(flies, seeded(seed), has);
@@ -144,11 +147,12 @@ test('the flower: nearly every run for a child who taps about when it should, ev
     }
     return fill;
   };
+  const runs = 3 * some(67);
   for (const flies of [false, true]) for (const n of [0, 1, 4, 5, 8]) {
-    /** The share of 201 runs in a row that gave a flower, and the most runs between two. */
+    /** The share of many runs in a row that gave a flower, and the most runs between two. */
     const flowers = (child: (run: Run, rnd: () => number) => (ms: number) => boolean): { share: number; wait: number } => {
       let [had, all, wait, since] = [0, 0, 0, 0];
-      for (let seed = 0; seed < 201; seed++) {
+      for (let seed = 0; seed < runs; seed++) {
         const run = newRun(flies, seeded(seed), EXTRAS[n]!);
         had = fuller(had, filled(run, child(run, seeded(seed * 31 + 5))));
         wait = Math.max(wait, ++since);
@@ -156,7 +160,7 @@ test('the flower: nearly every run for a child who taps about when it should, ev
         [had, since] = [0, 0];
         all++;
       }
-      return { share: all / 201, wait };
+      return { share: all / runs, wait };
     };
     // At most 0.1 s early or late for each thing, and one of 0.2 s.
     const child = (late: number) => flowers((run, rnd) => {
@@ -177,6 +181,30 @@ test('the flower: nearly every run for a child who taps about when it should, ev
       assert.ok(mash.share < 0.4 && mash.wait <= 3, `run ${n} ${flies}: every ${beat} ms: ${JSON.stringify(mash)}`);
     }
     assert.deepEqual(flowers(() => () => false), { share: 1 / 3, wait: 3 });
+  }
+});
+
+test('hurry: the world goes faster while every jump is well timed, still leaves time for all of it, and is as before after one that is not', () => {
+  for (let seed = 0; seed < 60; seed++) for (const flies of [false, true]) {
+    const top = (flies ? 0.7 : 0.5) * JUMP_MS;
+    /** `slip`: from then on (ms of running) it only hammers. */
+    const go = (how: 'good' | 'mash' | 'still', slip = Infinity): { s: number; fast: number; after: number } => {
+      const run = newRun(flies, seeded(seed), EXTRAS[seed % EXTRAS.length]!);
+      let [ms, fast, after] = [0, 1, 1];
+      for (; run.eaten < GOAL; ms += 16) {
+        const pace = hurry(run);
+        const due = run.items.some((i) => ['high', 'top', 'mud', 'log'].includes(i.kind) && i.at > run.now && i.at - run.now < top * pace && i.at - run.now >= (top - 16) * pace);
+        if (how === 'mash' || run.now > slip ? ms % 192 === 0 : how === 'good' && due) jump(run);
+        step(run, 16, pace);
+        fast = Math.max(fast, hurry(run));
+        if (run.now > slip + 1000) after = Math.max(after, hurry(run));
+      }
+      return { s: ms / 1000, fast, after };
+    };
+    const good = go('good');
+    assert.ok(good.fast > 1.2 && good.s > 13 && good.s < 26, `seed ${seed} ${flies}: ${JSON.stringify(good)}`);
+    assert.equal(go('good', 12_000).after, 1);
+    for (const how of ['mash', 'still'] as const) assert.equal(go(how).fast, 1, how);
   }
 });
 
@@ -300,7 +328,7 @@ test('runFrame: head and feet inside the stage at the top of a jump, and the hig
 });
 
 test('a flower is for a jump that was waited for: no hammering, at any beat, ever catches a whole trail', () => {
-  for (const flies of [false, true]) for (const has of [{ trail: true }, { trail: true, double: true }]) for (let seed = 0; seed < 120; seed++) for (const beat of [96, 208, 320, 512, 640]) {
+  for (const flies of [false, true]) for (const has of [{ trail: true }, { trail: true, double: true }]) for (let seed = 0; seed < some(120); seed++) for (const beat of [96, 208, 320, 512, 640]) {
     const run = newRun(flies, seeded(seed), has);
     for (let ms = 0; run.eaten < GOAL; ms += 16) {
       if (ms % beat === 0) jump(run);

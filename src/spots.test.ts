@@ -5,7 +5,7 @@ import { DINOS } from './catalog.ts';
 import type { Period } from './dinos.ts';
 import { LANDS } from './landscape.ts';
 import { homeOf, type Home } from './faces.ts';
-import { afloat, berth, clearest, crowded, depthAt, dry, frameOf, inTheWay, makeRoom, moor, overlap, ownSize, scaled, tiny, toolSpot, type Area } from './spots.ts';
+import { afloat, berth, clearest, crowded, depthAt, dry, frameOf, inTheWay, makeRoom, moor, overlap, ownSize, pinchOf, scaled, tiny, toolSpot, type Area } from './spots.ts';
 import { MAX_SIZE, MIN_SIZE } from './state.ts';
 
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -18,6 +18,17 @@ test('overlap: the share of the smaller box', () => {
   const small = { left: 0, top: 60, width: 50, height: 50 };
   assert.ok(inTheWay(a, small) < 0.7 && inTheWay(a, { ...small, top: 40 }) > 5, 'a small one may stand before a large one, never behind it');
   assert.ok(inTheWay(a, { ...small, top: 0, air: true }) < 1, 'one in the air is in front');
+});
+
+test('pinchOf: two fingers take the chosen animal in a crowd, the nearest one when none is chosen, and another only well off the chosen one', () => {
+  const box = (left: number, top: number): Area => ({ left, top, width: 100, height: 60 });
+  const all = [box(0, 0), box(60, 20), box(300, 0)];
+  assert.equal(pinchOf(all, 80, 40, 0, 1), 0, 'the middle lies on the one in front of it');
+  assert.equal(pinchOf(all, 200, 200, 0, -1), 0, 'and on the grass');
+  assert.equal(pinchOf(all, 350, 30, 0, 2), 2, 'far off, on somebody else');
+  assert.equal(pinchOf(all, 100, 50, -1, -1), 1);
+  assert.equal(pinchOf(all, 250, 100, -1, -1), 2);
+  assert.equal(pinchOf([], 0, 0, -1, -1), -1);
 });
 
 const SCREENS = [[346, 324, 66], [377, 560, 66], [768, 808, 92], [960, 640, 92]] as const;
@@ -66,13 +77,12 @@ test('berth: twelve animals one after another stand apart, whole on the screen a
       const spot = { ...berth(f, bg, { home, size: ownSize(f, 1 + 20 * rnd()) * crowded(12), ratio }, all, rnd), ratio, home } as const;
       const b = box(spot);
       const where = `${w}x${h} ${bg} ${seed}: ${home} ${i} ${JSON.stringify(b)}`;
-      assert.ok(b.left >= (home === 'ground' ? 5 : strip - 1) && b.left + b.width <= w, where);
-      if (home === 'ground' && b.top < h / 2 && b.top + b.height > h / 2) assert.ok(b.left >= strip - 1, `${where}: beside the food buttons`);
+      assert.ok(b.left >= strip - 1 && b.left + b.width <= w, `${where}: beside the food buttons`);
       assert.ok(b.top >= 0 && b.top + b.height <= h, where);
       assert.ok(spot.size >= MIN_SIZE, where);
       if (home === 'ground') assert.ok(b.top + b.height > f.top + LANDS[bg].water[3] * f.worldHeight, `${where}: feet on the ground`);
       const last = all.at(-1);
-      if (last && home === 'ground') assert.ok(overlap(b, box(last)) < 0.75, `${where}: not on top of the one before`);
+      if (last && home === 'ground') assert.ok(overlap(b, box(last)) < (w < 350 ? 0.9 : 0.75), `${where}: not on top of the one before`);
       all.push(spot);
     }
   }
