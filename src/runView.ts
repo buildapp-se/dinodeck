@@ -21,7 +21,7 @@ export interface RunContext {
   showArt(img: HTMLImageElement): void;
   /** `named`: and then its name. */
   roar(id: string, el: HTMLElement, named?: boolean): void;
-  chime(kind: 'munch' | 'splash' | 'crack'): void;
+  chime(kind: 'munch' | 'splash' | 'crack' | 'right'): void;
   /** Reads the instruction aloud, for the child who cannot read it. */
   say(key: 'jump' | 'twice'): void;
   /** The child's other land animals from the same time: they stand along the way. */
@@ -65,23 +65,24 @@ const GLEE = 0.4;
 /** When the others along the way are passed, in ms of running. */
 const CROWD = [3300, 8600, 13_900, 19_200] as const;
 /** An insect that joins for each high bite. Dragonflies are the older kind: the first butterflies came in the Cretaceous. */
-const WINGS = {
-  dragonfly: '<g class="wings"><path d="M20 14Q4 2 2 8t18 8M20 18Q4 30 4 24t16-8"/><path d="M22 14Q36 0 39 7T22 16M22 18q16 12 16 5t-16-7"/></g><path class="body" d="M21 7v30"/><circle cx="21" cy="7" r="3.4"/>',
-  butterfly: '<g class="wings"><path d="M20 20C14 2 0 4 3 15c1 5 9 6 17 5C8 20 5 34 13 35c5 0 7-8 7-15"/><path d="M20 20C26 2 40 4 37 15c-1 5-9 6-17 5 12 0 15 14 7 15-5 0-7-8-7-15"/></g><path class="body" d="M20 11v20"/>',
+const BODY = {
+  dragonfly: 'M20 9a2.6 2.6 0 1 1 .1 0c2.400 1 2.800 4 2.600 7c-.2 3-1.500 4-1.600 7l-.5 15h-1.200l-.5-15c-.1-3-1.400-4-1.600-7c-.2-3 .2-6 2.600-7z',
+  butterfly: 'M20 13a2.200 2.200 0 1 1 .1 0c1.800 1 2.200 4 2 7l-1.300 9h-1.600l-1.300-9c-.2-3 .2-6 2-7z',
 };
-const TINTS = ['#ffd23f', '#5cc8f2', '#ff9a76', '#9ee37d', '#e3a6ff'];
+/** Painted wings in a row: tools/make-run-art.py. */
+const INSECTS = 5;
 /** Times of the day, one run after the other. */
 const SKIES = ['day', 'evening', 'morning'] as const;
 /** Runs finished since the app was opened: each new one has something new in it. */
 let runs = 0;
-const LOG = '<svg viewBox="0 0 120 50"><path d="M16 6h86q14 4 14 20t-14 20H16z" fill="#94623a"/><path d="M30 15h52M44 26h58M28 36h44" stroke="#6b4323" stroke-width="4" stroke-linecap="round"/><path d="M70 7q2-9 14-7l-2 7z" fill="#6fae45"/><path d="M40 7q10-7 26 0z" fill="#6fae45"/><ellipse cx="16" cy="26" rx="12" ry="20" fill="#f0cf9a"/><ellipse cx="16" cy="26" rx="7" ry="12" fill="none" stroke="#a87643" stroke-width="3"/><ellipse cx="16" cy="26" rx="2" ry="4" fill="#a87643"/></svg>';
-// A brook from the lake in the painting that flows out under the bottom edge. It is stretched to its place.
-const RIVER = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="brook" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f93ab"/><stop offset=".5" stop-color="#7fb4c6"/><stop offset="1" stop-color="#4d8aa6"/></linearGradient></defs>
-<path class="bank" d="M49 0C46 12 56 20 40 30S32 44 22 56S4 78-9 100H110C104 84 92 74 86 62S66 46 64 34S62 12 57 0z"/><path class="stream" fill="url(#brook)" d="M50 0C47 12 58 20 43 30S36 44 26 56S9 78-3 100H103C98 84 87 74 80 62S61 46 60 34S61 12 56 0z"/>
-<path class="ripple" d="M48 28q3 1 6 0M42 40q5 2 9 0M38 52q7 2 13 0t11 1M28 64q8 2 15 0M54 67q8 2 15 0t9 1M18 77q10 2 18 0t16 1M62 82q9 2 17 0M12 91q10 2 20 0M46 93q10 2 20 0t16 1"/></svg>`;
 /** A friend jumps this long after the child's animal. */
 const COPY_MS = 240;
 const WHIRL_MS = 620;
+/** The somersault for the golden piece: after the bite, and over before it lands. */
+const FLIP_MS = 440;
+const BITE_MS = 120;
+/** The landscapes lie this much over each other, as --over in style.css. */
+const OVER = 0.3;
 const ease = (x: number): number => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 
 export function renderRun(view: HTMLElement, ctx: RunContext): void {
@@ -155,6 +156,9 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   /** Where the snout is on the stage right now, however the animal rocks. */
   let snout = { x: 0, y: 0 };
   let whirl = WHIRL_MS;
+  /** Ms since the golden piece. */
+  let flip = Infinity;
+  let glint = 0;
   const els = new Map<Item, HTMLElement>();
   const nears = new Map<Item, HTMLElement>();
   let look = lookOf(img, d.id);
@@ -202,14 +206,15 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   /** A high bite is golden, and an insect comes along for the rest of the way. */
   const join = (): void => {
     if (!calm()) spray('spark', f.mouthX, 9);
-    if (joined.length >= TINTS.length) return;
-    friends.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 42 40" style="--tint:${TINTS[joined.length]}">${WINGS[d.period === 'cretaceous' ? 'butterfly' : 'dragonfly']}</svg>`);
+    if (joined.length >= INSECTS) return;
+    const kind = d.period === 'cretaceous' ? 'butterfly' : 'dragonfly';
+    friends.insertAdjacentHTML('beforeend', `<span class="${kind}"><i class="wings" style="background-position-x:${(joined.length / (INSECTS - 1)) * 100}%"></i><svg viewBox="0 0 40 40"><path d="${BODY[kind]}"/></svg></span>`);
     joined.push({ el: friends.lastElementChild as HTMLElement, x: f.mouthX + f.food, y: f.mouthY - HIGH * f.jump });
   };
 
   const draw = (): void => {
     const tile = 1.5 * stage.clientHeight;
-    land.style.transform = `translateX(${-((run.now * f.speed) % (2 * tile))}px)`;
+    land.style.transform = `translateX(${-((run.now * f.speed) % ((1 - OVER) * tile))}px)`;
     for (const [item, el] of els) if (!run.items.includes(item)) { el.remove(); nears.get(item)?.remove(); els.delete(item); }
     for (const item of run.items) {
       const gulp = gulps.get(item);
@@ -218,15 +223,17 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
         els.get(item)!.style.translate = `${snout.x + gulp.x * left}px ${snout.y + gulp.y * left}px`;
         continue;
       }
+      if (item.kind === 'gold' && calm()) continue;
       const low = item.kind === 'mud' || item.kind === 'log' || item.kind === 'river';
       const x = (low ? f.left + f.width * 0.5 : f.mouthX) + (item.at - run.now) * f.speed;
       let el = els.get(item);
       if (!el) {
         if (x > stage.clientWidth * 1.3 + (item.kind === 'river' ? (RIVER_MS / 2) * f.speed : 0) || full >= 0) continue;
-        el = document.createElement(low ? 'i' : 'img');
-        el.className = low ? { mud: 'puddle', log: 'log', river: 'river' }[item.kind as 'mud' | 'log' | 'river'] : 'bait';
-        if (item.kind === 'log') el.innerHTML = LOG;
-        if (item.kind === 'river') el.innerHTML = RIVER;
+        el = document.createElement(low || item.kind === 'gold' ? 'i' : 'img');
+        el.className = low ? { mud: 'puddle', log: 'log', river: 'river' }[item.kind as 'mud' | 'log' | 'river'] : item.kind === 'gold' ? 'bait gold' : 'bait';
+        if (item.kind === 'log') el.innerHTML = '<img src="img/log.webp" alt="">';
+        if (item.kind === 'river') el.innerHTML = `<img src="img/brook-${d.period}.webp" alt="">`;
+        if (item.kind === 'gold') el.innerHTML = `<img src="${food}" alt="">`;
         if (el instanceof HTMLImageElement) { el.alt = ''; el.src = food; }
         els.set(item, el);
         (item.kind === 'river' ? $('.brook') : things).append(el);
@@ -270,9 +277,9 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     });
     walker?.draw(flies ? ran / 230 : ran / 88, up && !flies ? 0.5 : flies ? Math.max(0.35, going) : going);
     runner.style.transform = `translate(${x}px, ${f.ground - f.height - run.h * f.jump - bob * f.height}px)`;
-    const spin = whirl < WHIRL_MS ? -20 * Math.sin((2 * Math.PI * whirl) / WHIRL_MS) : 0;
+    const spin = (whirl < WHIRL_MS ? -20 * Math.sin((2 * Math.PI * whirl) / WHIRL_MS) : 0) - 360 * (flip < FLIP_MS + BITE_MS ? ease((flip - BITE_MS) / FLIP_MS) : 0);
     const [sx, sy] = [1 + squash * 0.7, 1 - squash];
-    // The second jump rocks it about the middle of the body, the rest about the feet. No somersault: the mouth has to stay by the food.
+    // The second jump rocks it about the middle of the body, the rest about the feet. A somersault only with the golden piece in the mouth: before that it has to stay by the food.
     rock.style.transform = `translateY(-50%) rotate(${spin}deg) translateY(50%) rotate(${tilt}deg) scale(${sx}, ${sy})`;
     const turned = (px: number, py: number, deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [px * Math.cos(a) - py * Math.sin(a), px * Math.sin(a) + py * Math.cos(a)]; };
     const [tx, ty] = turned((0.5 - look.mouth.x) * f.width * sx, -(1 - look.mouth.y) * f.height * sy, tilt);
@@ -305,7 +312,8 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       const dirty = mud.querySelector('.on');
       if (dirty) { spray('drop', f.left + (stage.clientWidth - f.width) / 2 + f.width / 2, 12); mud.classList.add('clean'); }
       if (!still) {
-        rock.animate(['none', 'translateY(-14%) rotate(-7deg)', 'translateY(-16%) rotate(7deg)', 'translateY(-8%) rotate(-6deg)', 'none'].map((transform) => ({ transform })), { duration: 480, composite: 'add' });
+        if (flip < Infinity) rock.animate([0, 0.25, 0.5, 0.75, 1].map((p) => ({ transform: `translateY(${-50 - 130 * p * (1 - p)}%) rotate(${-360 * p}deg) translateY(50%)` })), { duration: 760, composite: 'add' });
+        else rock.animate(['none', 'translateY(-14%) rotate(-7deg)', 'translateY(-16%) rotate(7deg)', 'translateY(-8%) rotate(-6deg)', 'none'].map((transform) => ({ transform })), { duration: 480, composite: 'add' });
         runner.insertAdjacentHTML('beforeend', burstHtml());
       }
     });
@@ -334,11 +342,19 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       mud.querySelectorAll('i:not(.on)').forEach((spot, i) => { if (i < 2) spot.classList.add('on'); });
       return;
     }
-    ctx.chime('munch');
+    ctx.chime(item.kind === 'gold' ? 'right' : 'munch');
     bite = 180;
     if (els.has(item)) {
       els.get(item)!.classList.add('eaten');
       if (!calm()) gulps.set(item, { x: f.mouthX + (item.at - run.now) * f.speed - snout.x, y: f.mouthY - heightOf(item) * f.jump - snout.y, ms: 0 });
+    }
+    if (item.kind === 'gold') {
+      // Not on the plates and never missed: the animal is glad, and shines until the end.
+      flip = 0;
+      glee = GLEE_MS;
+      stage.classList.add('golden');
+      spray('spark', f.mouthX, 16);
+      return;
     }
     if (item.kind !== 'low') join();
     if (run.eaten === 2) mouth.classList.add('gone');
@@ -355,6 +371,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       ran += dt;
       landed += dt;
       whirl += dt;
+      flip += dt;
       bite = Math.max(0, bite - dt);
       for (const g of gulps.values()) g.ms += dt;
       if (full >= 0) full += dt;
@@ -371,6 +388,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       const wading = overRiver(run) && run.h < 0.12 && full < 0;
       if (air && run.h === 0) { landed = 0; if (wading) { ctx.chime('splash'); spray('wet', f.left + f.width * 0.5, 14); } else if (!flies) spray('dust', f.left + f.width * 0.5, 4); }
       if (run.h === 0 && !flies && full < 0 && pace > 0.5 && (puff += dt) > (glee ? 80 : 190)) { puff = 0; spray(wading ? 'wet' : 'dust', f.left + f.width * (wading ? 0.5 : 0.3), wading ? 3 : 1); }
+      if (flip < Infinity && full < 0 && (glint += dt) > 150) { glint = 0; spray('spark', f.left + f.width * 0.35, 1); }
       met.forEach(meet);
       if (full < 0 && cleared(run, before).length) { glee = GLEE_MS; spray('spark', f.left + f.width * 0.5, 12); }
       draw();

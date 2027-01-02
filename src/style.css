@@ -628,9 +628,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run .run-stage { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; }
 .world, .things { position: absolute; inset: 0; }
 .land { position: absolute; top: 0; bottom: 0; left: 0; display: flex; will-change: transform; }
-/* Every other picture is mirrored, so the edges always meet. One px over the next hides the seam. */
-.land img { flex: none; width: calc(var(--tile) + 1px); height: 100%; margin-right: -1px; }
-.land img:nth-child(even) { transform: scaleX(-1); }
+/* Each picture lies over the one before, cut along its trees and stones (tools/make-seams.py). */
+.land { --over: .3; }
+.land img { flex: none; width: var(--tile); height: 100%; margin-left: calc(var(--tile) * var(--over) * -1); -webkit-mask: var(--seam) left / 30% 100% no-repeat, linear-gradient(#000, #000) right / 70.1% 100% no-repeat; mask: var(--seam) left / 30% 100% no-repeat, linear-gradient(#000, #000) right / 70.1% 100% no-repeat; }
 .runner { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); will-change: transform; }
 .runner .rock { width: 100%; height: 100%; transform-origin: 50% 100%; }
 .runner .art { height: 100%; scale: -1 1; }
@@ -639,20 +639,17 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* A friend runs along, a little further off. */
 .mate { width: min(calc(var(--w) * .54), calc(25cqh / var(--ratio, .6))); height: auto; aspect-ratio: 1 / var(--ratio, .6); transform-origin: 50% 100%; }
 .run .run-stage { container-type: size; }
-.log { position: absolute; left: 0; top: 0; width: calc(var(--food) * 1.75); transform: translate(-50%, -72%); }
-.log svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 4px 2px rgb(46 26 12 / .35)); }
-.log.bumped svg { animation: bumped 600ms ease-out; transform-origin: 50% 100%; }
+.log { position: absolute; left: 0; top: 0; width: calc(var(--food) * 1.95); transform: translate(-50%, -70%); }
+.log::before { content: ''; position: absolute; inset: 66% 0 -6%; border-radius: 50%; background: radial-gradient(closest-side, rgb(46 26 12 / .6), transparent); }
+.log img { position: relative; display: block; width: 100%; }
+.log.bumped img { animation: bumped 600ms ease-out; transform-origin: 50% 100%; }
 @keyframes bumped { 20% { transform: translateX(5%) rotate(7deg); } 50% { transform: translateX(2%) rotate(-5deg); } 75% { transform: rotate(2deg); } }
 /* The river: the far half behind the animal, the near half over its feet. */
 .river { position: absolute; left: 0; top: 0; width: calc(var(--river) * 1.3); height: 48cqh; transform: translate(-50%, -73%); }
-.river svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.river .bank { fill: rgb(84 52 28 / .5); }
-.river .ripple { fill: none; stroke: rgb(236 250 255 / .6); stroke-width: 2.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: ripple 900ms ease-in-out infinite alternate; }
-@keyframes ripple { to { transform: translateX(4%); } }
+.river img { display: block; width: 100%; height: 100%; }
 [data-sky='evening'] .river { filter: sepia(.35) hue-rotate(-25deg) brightness(.9); }
 .brook, .shallows { position: absolute; inset: 0; pointer-events: none; }
 .shallows .river { clip-path: inset(65% -10% 0); opacity: .7; }
-.shallows .bank { fill: none; }
 .wet { position: absolute; aspect-ratio: 1; border-radius: 50%; margin-top: -4px; background: #cdeefa; box-shadow: inset 0 0 0 1.5px #69b3d2; animation: drop 620ms both; }
 /* The time of day: each run has its own light. */
 .sky { position: absolute; inset: 0; }
@@ -663,12 +660,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .crowd img { display: block; width: 100%; }
 .crowd .cheer img { animation: cheer 520ms ease-out 3; }
 @keyframes cheer { 0%, 100% { transform: none; } 20% { transform: scale(1.06, .92); } 55% { transform: translateY(-22%) scale(.97, 1.04); } }
-.friends svg { position: absolute; left: 0; top: 0; width: calc(var(--food) * .8); height: calc(var(--food) * .78); margin: calc(var(--food) * -.4); overflow: visible; rotate: 62deg; }
-.friends path, .friends circle { fill: var(--ink); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-.friends .body { stroke-width: 4; }
-.friends .wings { transform-origin: 20px 20px; animation: flutter 170ms ease-in-out infinite alternate; }
-.friends .wings path { fill: var(--tint); }
-.friends svg:nth-child(even) .wings { animation-duration: 210ms; }
+.friends span { position: absolute; left: 0; top: 0; width: calc(var(--food) * .9); height: calc(var(--food) * .9); margin: calc(var(--food) * -.45); rotate: 62deg; }
+.friends svg, .friends .wings { position: absolute; inset: 0; }
+.friends path { fill: #6b5138; stroke: #2c1f14; stroke-width: 1; }
+.friends .wings { background: url(/img/insects.webp) 0 0 / 500% 200%; animation: flutter 170ms ease-in-out infinite alternate; }
+.friends .dragonfly .wings { background-position-y: 100%; }
+.friends span:nth-child(even) .wings { animation-duration: 210ms; }
 @keyframes flutter { to { transform: scaleX(.45); } }
 /* The hand taps at the first high piece, with a ring where it meets the screen. */
 .tap-hand { position: absolute; left: 0; top: 0; width: 76px; height: 76px; margin: 6px 0 0 -8px; color: var(--ink); animation: tap-hand 800ms ease-in-out infinite; transform-origin: 30% 0; filter: drop-shadow(0 3px 4px rgb(46 42 32 / .4)); }
@@ -679,8 +676,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes tap-ring { 0%, 42% { transform: scale(.3); opacity: 0; } 50% { transform: scale(.7); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
 .spark { position: absolute; aspect-ratio: 1; background: #ffd23f; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: drop 700ms both; }
 /* Each landscape has its own mud. */
-.run-stage[data-bg='triassic'] { --mud: #93401f; --mud-2: #b45a32; }
-.run-stage[data-bg='cretaceous'] { --mud: #59636b; --mud-2: #7b868c; }
+.run-stage[data-bg='triassic'] { --mud: #93401f; --mud-2: #b45a32; --seam: url(/img/seam-triassic.webp); }
+.run-stage[data-bg='jurassic'] { --seam: url(/img/seam-jurassic.webp); }
+.run-stage[data-bg='cretaceous'] { --mud: #59636b; --mud-2: #7b868c; --seam: url(/img/seam-cretaceous.webp); }
 .run-shadow { position: absolute; left: 0; top: 0; width: calc(var(--w) * .8); height: calc(var(--w) * .09); border-radius: 50%; background: radial-gradient(closest-side, rgb(46 26 12 / .5), transparent); }
 .mud-on { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @supports not ((mask-image: none) or (-webkit-mask-image: none)) { .mud-on { display: none; } }
@@ -690,6 +688,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .mud-on.clean i { opacity: 0; scale: .5; transition: scale 400ms ease-in, opacity 400ms; }
 .bait { position: absolute; left: 0; top: 0; width: var(--food); height: var(--food); padding: calc(var(--food) * .13); object-fit: contain; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 3px var(--ochre), 0 4px 10px rgb(46 42 32 / .3); transform: translate(-50%, -50%); transition: scale 160ms ease-in, opacity 160ms; }
 .bait.eaten { scale: .25; opacity: 0; transition: scale 180ms ease-in, opacity 60ms 130ms; }
+/* The golden piece, and the animal that got it. */
+.gold { background: radial-gradient(circle at 35% 30%, #fff8d2, #ffd23f 55%, #e39b12); box-shadow: 0 0 0 3px #fff8d2, 0 0 calc(var(--food) * .35) calc(var(--food) * .12) rgb(255 214 74 / .85); }
+.gold img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.golden .own .rock::before { content: ''; position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 226 110 / .85), rgb(255 214 74 / .45) 60%, transparent); animation: star-in 400ms var(--ease-out); }
 /* Shows where the food goes in, until the second bite. */
 .run-mouth { position: absolute; left: 0; top: 0; width: max(30px, calc(var(--food) * .52)); aspect-ratio: 1; border-radius: 50%; border: 3px dashed var(--card); filter: drop-shadow(0 1px 2px rgb(46 26 12 / .8)); transform: translate(-60%, -50%); animation: mouth 1s ease-in-out infinite; }
 .run-mouth.gone { animation: none; }
@@ -714,6 +716,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end div[hidden] { display: none; }
 .run-end .big { min-height: 72px; padding: 6px; font-size: 1.35rem; }
 .run-end .again { background: var(--ochre); color: var(--ink); }
+/* Seen before it can be pressed (guard.ts). */
+.run-end .big { transition: opacity 200ms; }
+.run-end.locked .big { opacity: .45; }
 @media (max-height: 540px) { .run-end { padding: 8px; } .run-end p { font-size: 1.1rem; } .run-end div { margin-top: 6px; } .run-end .big { min-height: 52px; } }
 
 /* The torch (torchView.ts): the landscape in the dark, and a round light where the finger is. */
