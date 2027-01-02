@@ -138,6 +138,8 @@ const BITES = 3;
 const BITE_MS = 450;
 const SNIFF_MS = 1700;
 const HAPPY_MS = 500;
+/** "Tyrannosaurus rex eats meat" takes this long to say: the roar after the meal waits for it. */
+const TELL_MS = 2600;
 /** The animals look up at the landscape at most this often, so a child who hammers on it does not make them jitter. */
 const STIR_MS = 1500;
 const SPOTS = ['peak', 'sky', 'water'] as const;
@@ -438,6 +440,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
   };
 
+  let told = -TELL_MS;
   const send = (m: Meal, item: SceneItem, f: StageFrame, walksIn?: { x: number; flip: boolean }): void => {
     const from = walksIn ?? poses.get(item) ?? item; // one that strolls starts from where it is seen
     strolls.delete(item);
@@ -453,7 +456,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     m.ahead = Math.abs(to.x - p.x) > item.size / 2 ? to.x > p.x : to.flip;
     const far = Math.hypot(to.x - p.x, to.y - p.y);
     m.speed = calm() ? 1e9 : far / clamp(far / 0.0003, 600, 2200);
-    if (menu(dinoOf(item)).words !== 'insects') ctx.tell(item.id, `eats-${m.food}`);
+    if (menu(dinoOf(item)).words !== 'insects' && ctx.tell(item.id, `eats-${m.food}`)) told = performance.now();
     p.flip = m.ahead;
     poses.set(item, p);
   };
@@ -568,7 +571,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       if (m.bites < BITES && m.t >= 350 + m.bites * BITE_MS) {
         m.bites++;
         ctx.chime('munch');
-        if (m.bites === BITES) { m.el.hidden = true; m.t = 0; ctx.roar(item.id, el); }
+        if (m.bites === BITES) {
+          m.el.hidden = true;
+          m.t = 0;
+          const wait = told + TELL_MS - performance.now();
+          const thank = (): void => { const now = els.get(item); if (now?.isConnected) ctx.roar(item.id, now); };
+          if (wait > 0) setTimeout(thank, wait);
+          else thank();
+        }
       }
       if (m.bites < BITES) {
         if (!still) p.tilt = -4 * Math.sin(Math.PI * Math.min(1, Math.max(0, (m.t - m.bites0 * BITE_MS - 200) % BITE_MS) / 260));
@@ -758,8 +768,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     wake(true);
     if (spot === 'ground') return;
     ctx.chime(spot === 'peak' ? 'rumble' : spot === 'sky' ? 'rain' : 'splash');
-    const told = spot === 'sky' ? 'raining' : spot === 'water' ? 'splash' : lava ? 'erupts' : 'rocksFall';
-    note(t(l, told));
+    const line = spot === 'sky' ? 'raining' : spot === 'water' ? 'splash' : lava ? 'erupts' : 'rocksFall';
+    note(t(l, line));
     // The mesa shakes. A little bigger while it does, so that no edge shows.
     if (spot === 'peak' && !lava && !calm()) {
       const jolts = [0, 1, -0.9, 0.7, -0.6, 0.4, -0.2, 0];
@@ -768,7 +778,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const now = performance.now();
     if (now - stirred < STIR_MS) return;
     stirred = now;
-    ctx.say(told === 'rocksFall' ? 'rocks-fall' : told);
+    ctx.say(line === 'rocksFall' ? 'rocks-fall' : line);
     stir(spot === 'peak' ? top : at, spot !== 'sky');
   };
 

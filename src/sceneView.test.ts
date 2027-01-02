@@ -263,7 +263,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const lines: string[] = [];
   renderScene({ innerHTML: '', querySelector: (s: string) => own5[s], querySelectorAll: (s: string) => (s === '[data-food]' ? [steak5] : []) } as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: pair, visit: true, painted: new Set(), art: (id) => id, showMine() {}, sayName() {}, tell: (id, key) => { lines.push(`${id} ${key}`); return true; }, say() {}, save() {}, print() {}, roar(id) { eaters.push(id); }, chime() {}, hush() {} });
   for (let i = 0; i < 2; i++) for (const [type, clientX] of [['pointerdown', -30], ['pointermove', 110], ['pointerup', 110]] as const) steak5.dispatchEvent(Object.assign(new Event(type), { clientX, clientY: 140, pointerId: 1 }));
-  film(() => eaters.length === 2);
+  film(() => { ctx.mock.timers.tick(3000); return eaters.length === 2; }); // the roar waits for the sentence
   assert.deepEqual(eaters, ['tyrannosaurus-rex', 'tyrannosaurus-rex']);
   assert.deepEqual(lines, ['tyrannosaurus-rex eats-meat', 'tyrannosaurus-rex eats-meat']);
   own5['.stage']!.isConnected = false;
