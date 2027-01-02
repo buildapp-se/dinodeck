@@ -363,15 +363,12 @@ test('the explanation from 8 years is read from clips there are, about the anima
   }
   // What a name means has no clip; the longest and the one that is no dinosaur are said as for 6 to 7 (challengeView.ts).
   assert.deepEqual([...silent].sort(), ['find', 'meaning', 'odd', 'size']); // find: the sentence stands there, and was read with the question
-  for (const line of used) if (!TO_RECORD.includes(line)) {
+  for (const line of used) {
     const file = line.startsWith('name/') ? `${line.slice(5)}-say-sv` : line.startsWith('read/') ? `read/${line.slice(5)}-en` : `prompt-${line}-en`;
     assert.ok(line === 'number-over-99' || existsSync(`public/audio/${file}.mp3`), line);
   }
 });
 
-/** Lines written down to be recorded, 2027-01-02. Take a key away when its clip is here. */
-const TO_RECORD = ['what-eat', 'when-live', 'what-name-means', 'how-much-longer', 'how-many-fit', 'how-long-row', 'times', 'who-first', 'know-one', 'know-guess', 'colour-trace', 'could-meet',
-  'number-90', 'something', 'which-missing', 'how-long-all', 'nests-with', 'have-hatched', 'eggs-left', 'order-time', 'order-length', 'which-sentence'];
 test('every question for 8 to 10 can be read aloud, with the names of the animals it is about and no line that nobody knows of', () => {
   const used = new Set<string>();
   for (const open of COLLECTIONS) for (const rung of [0, 4, 5] as const) for (const { q, where } of play('big', open, 300, true, ids(open), rung)) {
@@ -381,8 +378,7 @@ test('every question for 8 to 10 can be read aloud, with the names of the animal
     for (const d of DINOS) assert.equal(said.includes(`name/${d.id}`), q.prompt.sv.includes(d.name), `${where}: ${d.name}`);
     for (const key of said) used.add(key);
   }
-  for (const key of used) assert.ok(key.startsWith('name/') ? existsSync(`public/audio/${key.slice(5)}-say-sv.mp3`) : key.startsWith('read/') ? existsSync(`public/audio/read/${key.slice(5)}-en.mp3`) : TO_RECORD.includes(key) || existsSync(`public/audio/prompt-${key}-en.mp3`), key);
-  for (const key of TO_RECORD) if (key !== 'number-90') assert.ok(used.has(key), `${key} is never said`);
+  for (const key of used) assert.ok(key.startsWith('name/') ? existsSync(`public/audio/${key.slice(5)}-say-sv.mp3`) : key.startsWith('read/') ? existsSync(`public/audio/read/${key.slice(5)}-en.mp3`) : existsSync(`public/audio/prompt-${key}-en.mp3`), key);
 });
 
 test('a question missed twice is swapped for one of the same kind, or another kind when all of those have been asked', () => {
