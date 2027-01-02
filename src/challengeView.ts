@@ -1,10 +1,10 @@
-import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, SKILL, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, nextRung, numberLine as number, swapQuestion, type Herd, type Kind, type Level, type Lines, type Option, type Proof, type Question, type Row, type Rung, type Skill } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, SKILL, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, nextRung, numberLine as number, shines, swapQuestion, type Herd, type Kind, type Level, type Lines, type Option, type Proof, type Question, type Row, type Rung, type Skill } from './challenge.ts';
 import { SHOWS } from './clues.ts';
 import { factPic } from './factPics.ts';
 import { sideOf, sideSrc } from './side.ts';
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dietName, nameHtml, num, periodName, softName, t } from './text.ts';
-import { BOUNDS, START_MYA, midMya } from './timeline.ts';
+import { BOUNDS, START_MYA, labelAt, midMya } from './timeline.ts';
 import { icon } from './icons.ts';
 
 export interface ChallengeContext {
@@ -19,10 +19,15 @@ export interface ChallengeContext {
   repeat?: boolean;
   /** The animals that have one. */
   gold: readonly string[];
+  /** The child's own card once more, for the silver edge it has not got. */
+  polish?: boolean;
+  /** The cards with a silver edge, and some of the child's own to play for one. */
+  silver: readonly string[];
+  toSilver: readonly Dino[];
   /** Set by "One more": play straight away at the level just played. */
   level?: Level;
   /** Stars saved from a round for this card that was never finished. */
-  begun?: { level: Level; right: number } | null;
+  begun?: { level: Level; right: number; slips: number } | null;
   /** The last questions asked (src/challenge.ts, freshQuestion), added to here and saved with every answer. */
   asked: string[];
   artHtml(d: Dino): string;
@@ -32,10 +37,10 @@ export interface ChallengeContext {
   baby(id: string): string;
   oneMore(level: Level): void;
   /** A star short of the win: saved, a phone low on memory reloads the page by itself. */
-  onStar(level: Level, right: number): void;
+  onStar(level: Level, right: number, slips: number): void;
   /** How hard the rounds for 8 to 10 are, and after a win how hard the next one is. */
   rung: Rung;
-  onWin(d: Dino, rung: Rung): void;
+  onWin(d: Dino, rung: Rung, silver: boolean): void;
   /** A question answered, seen for the first time in this round. `atOnce`: without a miss. */
   onAnswer(skill: Skill, atOnce: boolean): void;
   roar(d: Dino): void;
@@ -45,6 +50,8 @@ export interface ChallengeContext {
   say(key: string): void;
   /** The line is recorded in the chosen language (see vite.config.ts), or for `read/<id>-<part>` that part of the animal's page. */
   hasClip(key: string): boolean;
+  /** A sentence of an animal's card, with the button that reads it where it is recorded. */
+  cardText(id: string, sentence: string): string;
   /** Says an animal's name; quiet when sound is off. */
   sayName(id: string): void;
   /** Says sentences put together from clips: a recorded line by its key, an animal's name as `name/<id>`. False when sound is off. */
@@ -181,8 +188,34 @@ function fitRows(view: HTMLElement): void {
   watch.observe(box);
 }
 
+/** Puts every label in time beside or under its own dot (timeline.ts, labelAt), and draws the line between them where they are apart. */
+function fitTimes(view: HTMLElement): void {
+  const box = view.querySelector<HTMLElement>('.times-fig');
+  if (!box) return;
+  const fit = (): void => {
+    const beside = matchMedia('(orientation: landscape)').matches;
+    const all = box.getBoundingClientRect();
+    for (const life of box.querySelectorAll<HTMLElement>('.life:not(.mid)')) {
+      const [img, bar, p] = [life.querySelector('img')!, life.querySelector('i')!.getBoundingClientRect(), life.querySelector('p')!];
+      const era = box.querySelector(`[data-bg="${life.dataset.era}"]`)!.getBoundingClientRect();
+      const dot = bar.left + bar.width / 2 - all.left;
+      // The picture as it is drawn, its box is wider. Near the asteroid it stands a little to the left of its dot.
+      const pic = img.getBoundingClientRect();
+      const half = Math.min(pic.width, pic.height * (loaded.get(life.dataset.id!) ?? 1.5)) / 2 + Math.abs(pic.left + pic.width / 2 - all.left - dot);
+      const x = labelAt(dot, p.offsetWidth, [era.left - all.left + 2, era.right - all.left - 2], box.querySelector('.after')!.getBoundingClientRect().left - all.left, beside ? Math.max(half, bar.width / 2) + 6 : undefined);
+      const [from, to] = x > dot ? [dot, x] : [x + p.offsetWidth, dot];
+      for (const [key, px] of [['--x', x], ['--from', from], ['--len', Math.max(0, to - from)]] as const) life.style.setProperty(key, `${px}px`);
+    }
+  };
+  const watch = new ResizeObserver(() => (box.isConnected ? fit() : watch.disconnect()));
+  watch.observe(box);
+}
+
 /** 24 dots flying out from the centre: the win here and the hatched egg. */
 export const burstHtml = (): string => `<div class="burst" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => { const r = i % 2 ? 80 : 140; return `<span style="--dx:${Math.round(Math.cos(i * Math.PI / 12) * r)}px;--dy:${Math.round(Math.sin(i * Math.PI / 12) * r)}px"></span>`; }).join('')}</div>`;
+
+/** What the card being played for looks like until then. */
+const prizeClass = (ctx: ChallengeContext): string => (ctx.repeat ? 'to-gild' : ctx.polish ? 'to-silver' : 'locked');
 
 // Counts pickers and games drawn: a game whose number has passed must not draw again.
 let latest = 0;
@@ -200,12 +233,13 @@ export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): voi
   const l = ctx.lang;
   view.innerHTML = `
     <section class="challenge quiz">
-      <div class="prize ${ctx.repeat ? 'to-gild' : 'locked'}">${ctx.artHtml(ctx.target)}</div>
-      <h2>${t(l, ctx.repeat ? 'goldFor' : 'winThis')} ${nameHtml(ctx.target.name)}</h2>
+      <div class="prize ${prizeClass(ctx)}">${ctx.artHtml(ctx.target)}</div>
+      <h2>${t(l, ctx.repeat ? 'goldFor' : ctx.polish ? 'silverFor' : 'winThis')} ${nameHtml(ctx.target.name)}</h2>
       <p class="hint">${t(l, 'howOld')} ${sayBtn('how-old', l)}</p>
       <div class="levels">
         ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}">${lv === 'big' ? `<b class="title">${t(l, 'scientist')}</b>` : ''}<span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join(' ')}</span> <small>${t(l, 'years')}</small>${ctx.begun?.level === lv ? stars(ctx.begun.right, l) : ''}</button>`).join('')}
       </div>
+      ${ctx.toSilver.length ? `<div class="silver-row"><p>${t(l, 'silverHow')}</p>${ctx.toSilver.map((d) => `<a class="prize to-silver" href="#/utmaning/silver/${d.id}" aria-label="${t(l, 'silverFor')} ${d.name}">${ctx.artHtml(d)}</a>`).join('')}</div>` : ''}
     </section>`;
   ctx.say('how-old');
   view.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((btn) =>
@@ -221,17 +255,17 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const gone = (): boolean => location.hash !== here || game !== latest;
   // The same count as in the collection and parent mode: every card the child has, the first ones included.
   const total = ctx.dinos.length;
-  const have = Math.min(total, ctx.dinos.filter((d) => d.starter).length + ctx.wonCount + (ctx.repeat ? 0 : 1));
+  const have = Math.min(total, ctx.dinos.filter((d) => d.starter).length + ctx.wonCount + (ctx.repeat || ctx.polish ? 0 : 1));
   /** The very last card: an ending of its own. */
-  const finale = !ctx.repeat && have === total;
+  const finale = !ctx.repeat && !ctx.polish && have === total;
   const gilded = new Set([...ctx.gold, ctx.target.id]).size;
   const byId = new Map(ctx.dinos.map((d) => [d.id, d]));
   const l = ctx.lang;
   const { asked } = ctx;
   let right = ctx.begun?.level === level ? ctx.begun.right : 0;
   const rung: Rung = level === 'big' ? ctx.rung : 0;
-  /** Questions that took more than one try. A round gone on with is not known to be without one. */
-  let slips = right ? 1 : 0;
+  /** Questions that took more than one try. */
+  let slips = right ? ctx.begun!.slips : 0;
   const flawless = (): boolean => level === 'big' && !slips;
 
   const nameOf = (id: string): string => byId.get(id)?.name ?? '';
@@ -328,15 +362,15 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const span = (d: Dino): string => near && d.fromMya !== d.toMya ? `${num(l, d.fromMya)} ${l === 'sv' ? 'till' : 'to'} ${num(l, d.toMya)}` : num(l, Math.round(midMya(d)));
     return `<div class="times-fig"${near ? '' : ` style="--after:${100 - pct(BOUNDS.cretaceous[1])}%"`}>${(Object.keys(BOUNDS) as Period[]).filter((p) => BOUNDS[p][0] > end && BOUNDS[p][1] < start).map((p) => `<div class="era" data-bg="${p}" style="left:${pct(BOUNDS[p][0])}%;width:${pct(BOUNDS[p][1]) - pct(BOUNDS[p][0])}%"><b>${periodName(l, p)}</b></div>`).join('')}${near ? '' : `<div class="era after" style="left:${pct(BOUNDS.cretaceous[1])}%;right:0"><b aria-hidden="true">☄️</b><span>${l === 'sv' ? 'Asteroiden' : 'Asteroid'}</span></div>`}${near ? `<div class="together" style="left:${pct(meetFrom)}%;width:${pct(meetTo) - pct(meetFrom)}%"></div>` : ''}${shown.map((d) => {
       const at = pct(midMya(d));
-      return `<div class="life${near ? ' mid' : at > 50 ? ' late' : ''}" style="--at:${at}%">${pic(d.id)}<i style="left:min(${pct(d.fromMya)}%, 100% - 12px);width:${pct(d.toMya) - pct(d.fromMya)}%"></i><p><span lang="la">${d.name}</span><br>${l === 'sv' ? 'för ' : ''}${span(d)} ${t(l, 'mya')}</p></div>`;
+      return `<div class="life${near ? ' mid' : at > 50 ? ' late' : ''}" data-id="${d.id}" data-era="${d.period}" style="--at:${at}%">${pic(d.id)}<i style="left:min(${pct(d.fromMya)}%, 100% - 12px);width:${pct(d.toMya) - pct(d.fromMya)}%"></i><p><span lang="la">${d.name}</span><br>${l === 'sv' ? 'för ' : ''}${span(d)} ${t(l, 'mya')}</p></div>`;
     }).join('')}</div>`;
   };
 
-  const knowHtml = (id: string): string => {
+  const knowHtml = ({ know: id, sure, guess }: Extract<Proof, { know: string }>): string => {
     const known = byId.get(id)!.colour === 'known';
-    const list = (keys: ('knowWhere' | 'knowWhen' | 'knowColour' | 'knowSound')[]): string => `<ul>${keys.map((k) => `<li>${t(l, k)}</li>`).join('')}</ul>`;
-    return `<div class="know-fig"><div class="sure">${known ? pic(id) : `<img class="line" src="img/line/${id}.webp" alt="">`}<h3>${icon('check')}${t(l, 'weKnow')}</h3>${list(known ? ['knowWhere', 'knowWhen', 'knowColour'] : ['knowWhere', 'knowWhen'])}</div>
-      <div class="guess-side">${known ? `<span class="hear">${icon('sound')}</span>` : pic(id)}<h3><b aria-hidden="true">?</b>${t(l, 'weGuess')}</h3>${list(known ? ['knowSound'] : ['knowColour', 'knowSound'])}</div></div>`;
+    const list = (claims: readonly Record<Lang, string>[]): string => `<ul>${claims.map((c) => `<li>${c[l]}</li>`).join('')}</ul>`;
+    return `<div class="know-fig"><div class="sure">${known ? pic(id) : `<img class="line" src="img/line/${id}.webp" alt="">`}<h3>${icon('check')}${t(l, 'weKnow')}</h3>${list(sure)}</div>
+      <div class="guess-side">${known ? `<span class="hear">${icon('sound')}</span>` : pic(id)}<h3><b aria-hidden="true">?</b>${t(l, 'weGuess')}</h3>${list(guess)}</div></div>`;
   };
 
   const proofHtml = (p: Proof, kind: Question['kind']): string => {
@@ -346,7 +380,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     if ('fact' in p) return `<div class="fact-fig">${factPic(...p.fact)}</div>`;
     if ('rows' in p) return rowsHtml(p.rows, true);
     if ('times' in p) return timesHtml(p.times);
-    if ('know' in p) return knowHtml(p.know);
+    if ('know' in p) return knowHtml(p);
     return `<div class="trio trio-${p.trio.length}">${p.trio.map(({ id, food, note, baby, points }) => {
       const whole = ctx.artHtml(byId.get(id)!);
       const art = points ? whole.replace(/<img src[^>]*>/, pointsHtml(id)) : whole;
@@ -435,7 +469,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   let backs = 0;
   let last: Question | undefined;
   /** The stars, and the card being played for at the end of the row. */
-  const top = (): string => `<div class="quiz-top">${stars(right, l, waiting.length)}<span class="goal prize ${ctx.repeat ? 'to-gild' : 'locked'}" aria-hidden="true">${ctx.artHtml(ctx.target)}</span></div>`;
+  const top = (): string => `<div class="quiz-top">${stars(right, l, waiting.length)}<span class="goal prize ${prizeClass(ctx)}" aria-hidden="true">${ctx.artHtml(ctx.target)}</span></div>`;
 
   const ask = (): void => {
     if (gone()) return;
@@ -533,11 +567,12 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         backs++;
         waiting.push(missed.has(q.key) ? swapQuestion(asked, q, draw(Math.max(0, Math.min(step, WINS_NEEDED - 1) - 1))) : q);
         missed.add(q.key);
+        if (right) ctx.onStar(level, right, slips); // a round left and gone on with has not forgotten the miss
       } else {
         right++;
         // Saved at once, not after the explanation: the child may leave, or close the app, before the win screen.
-        if (right >= WINS_NEEDED) ctx.onWin(ctx.target, level === 'big' ? nextRung(rung, slips) : ctx.rung);
-        else ctx.onStar(level, right);
+        if (right >= WINS_NEEDED) ctx.onWin(ctx.target, level === 'big' ? nextRung(rung, slips) : ctx.rung, shines(slips));
+        else ctx.onStar(level, right, slips);
       }
       btn.classList.add('right');
       btn.insertAdjacentHTML('afterbegin', icon('check'));
@@ -549,9 +584,16 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
       if (level !== 'big' && 'dino' in picked && !recorded(whyLines(q))) setTimeout(() => { if (!gone()) ctx.sayName(picked.dino); }, 350); // after the bell
       setTimeout(() => explain(q, back && (waiting.at(-1) === q ? 'comesBack' : 'anotherComes')), 700);
     };
+    /** The pressed button is switched off and would drop the keyboard's place: on to the next one still possible. The clue goes with it, or a screen reader would say the button over it. */
+    const focusNext = (after: number): void => {
+      const left = [...view.querySelectorAll<HTMLButtonElement>('[data-i]:not(:disabled)')];
+      const to = left.find((b) => Number(b.dataset.i) > after) ?? left[0];
+      to?.setAttribute('aria-describedby', 'msg');
+      to?.focus({ preventScroll: true });
+    };
     let placed = 0;
     const wireOptions = (): void => view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((btn) =>
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', () => {
         clearTimeout(idle);
         const i = Number(btn.dataset.i);
         const picked = q.options[i]!;
@@ -560,19 +602,18 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         if (i === next()) {
           if (q.inOrder && 'dino' in picked) {
             view.querySelectorAll('.slots li')[placed++]?.insertAdjacentHTML('beforeend', pic(picked.dino));
-            if (placed < q.inOrder.length) return settle(btn, picked.dino, e.detail === 0);
+            if (placed < q.inOrder.length) return settle(btn, picked.dino);
           }
           return answered(picked, btn);
         }
         missAt(picked, btn);
-        // The pressed button is switched off and would drop the keyboard's place.
-        if (e.detail === 0) view.querySelector<HTMLElement>('[data-i]:not(:disabled)')?.focus({ preventScroll: true });
+        focusNext(i);
         // After two misses only the right answer is left of three: let it pulse.
         if (view.querySelectorAll('[data-i]:not(:disabled)').length === 1) view.querySelector(`[data-i="${next()}"]`)?.classList.add('hint');
       }),
     );
     /** One more in its place: the others can be tried again for the next one. */
-    const settle = (btn: HTMLButtonElement, id: string, keys: boolean): void => {
+    const settle = (btn: HTMLButtonElement, id: string): void => {
       btn.classList.add('placed');
       btn.classList.remove('hint');
       btn.insertAdjacentHTML('beforeend', `<b class="nr">${placed}</b>`);
@@ -581,7 +622,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
       ctx.chime('right', placed - 1);
       moment++;
       view.querySelector('#msg')!.innerHTML = `<span class="visually-hidden">${placed}: ${nameOf(id)}. </span>${t(l, q.kind === 'line' ? 'whoNext' : 'whichNext')}`;
-      if (keys) view.querySelector<HTMLElement>('[data-i]:not(:disabled)')?.focus({ preventScroll: true });
+      focusNext(-1);
     };
     if (!q.typed) return wireOptions();
     const field = view.querySelector<HTMLInputElement>('.typed input')!;
@@ -599,7 +640,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         if (gone()) return;
         view.querySelector('.answers')!.innerHTML = optionsHtml;
         wireOptions();
-        view.querySelector<HTMLElement>('[data-i]')?.focus({ preventScroll: true });
+        focusNext(-1);
       }, 700);
     };
     field.addEventListener('input', () => write(field.value));
@@ -634,10 +675,11 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
       <section class="challenge quiz" data-level="${level}" data-kind="${q.kind}">
         ${top()}
         <div class="proof" aria-hidden="true">${proofHtml(q.proof, q.kind)}</div>
-        <p class="why" id="why"><span>${withNames(q.why[l])}${listen ? ` <button type="button" class="say-btn" data-why aria-label="${t(l, 'listen')}">${icon('sound')}</button>` : ''}</span>${back && level !== 'small' ? ` <small>${t(l, back)}</small>` : ''}</p>
+        <p class="why" id="why"><span>${'know' in q.proof && !q.said ? ctx.cardText(q.proof.know, q.why[l]) : withNames(q.why[l])}${listen ? ` <button type="button" class="say-btn" data-why aria-label="${t(l, 'listen')}">${icon('sound')}</button>` : ''}</span>${back && level !== 'small' ? ` <small>${t(l, back)}</small>` : ''}</p>
         <button type="button" class="big go-on${hold < Infinity ? ' by-itself' : ''}" style="--hold:${hold}ms" aria-describedby="why">${t(l, 'goOn')}${icon('forward')}</button>
       </section>`;
     fitRows(view);
+    fitTimes(view);
     let done = false;
     const next = (): void => {
       if (done || gone()) return;
@@ -668,14 +710,18 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     setTimeout(() => { if (!gone()) { ctx.roar(ctx.target); buzz([30, 50, 60]); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600);
     if (finale) setTimeout(() => { if (!gone()) ctx.chime('win'); }, 2600); // once more, when they all come walking
     const bar = ctx.repeat ? gilded : have;
+    const had = ctx.silver.includes(ctx.target.id);
+    const silver = shines(slips) && !had;
+    const notes = [...(silver && !ctx.polish ? ['silverWon'] as const : []), ...(flawless() ? ['flawless'] as const : []), ...(flawless() && nextRung(rung, slips) > rung ? ['harderNext'] as const : [])];
+    const name = nameHtml(ctx.target.name);
     view.innerHTML = `
       <section class="challenge quiz${finale ? ' finale' : ''}">
         ${stars(WINS_NEEDED, l)}
-        <div class="prize reveal${ctx.repeat ? ' gilded' : ''}">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
+        <div class="prize reveal${ctx.repeat ? ' gilded' : ''}${silver || had ? ' silvered' : ''}">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
         ${finale ? paradeHtml(ctx.matchPool, ctx.art) : ''}
-        <h2>${finale ? t(l, 'allYours') : ctx.repeat ? `${nameHtml(ctx.target.name)} ${t(l, 'goldShines')}` : `${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}`}</h2>
+        <h2>${finale ? t(l, 'allYours') : ctx.repeat ? `${name} ${t(l, 'goldShines')}` : ctx.polish ? (silver ? `${name} ${t(l, 'silverShines')}` : t(l, 'fiveStars')) : `${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}`}</h2>
         ${finale ? `<p class="finale-next">${nameHtml(ctx.target.name)} ${t(l, 'wasLast')} ${t(l, 'goldNext')}</p>` : ''}
-        ${flawless() ? `<p class="flawless">${icon('check')}<span>${t(l, 'flawless')}${nextRung(rung, slips) > rung ? ` ${t(l, 'harderNext')}` : ''}</span></p>` : ''}
+        ${notes.length ? `<p class="seal${silver ? ' silver' : ''}">${icon(silver ? 'challenge' : 'check')}<span>${notes.map((key) => t(l, key)).join(' ')}</span></p>` : ''}
         <p class="win-count" aria-label="${t(l, ctx.repeat ? 'goldFrames' : 'collected')}: ${bar} ${l === 'sv' ? 'av' : 'of'} ${total}"><span class="collect"><i style="width:${Math.round((100 * bar) / total)}%"></i></span>${ctx.repeat ? `${t(l, 'goldFrames')}: ` : ''}${bar} / ${total}</p>
         <div class="levels win-actions" hidden>
           <a class="big primary" href="#/scen/${ctx.target.id}">${icon('scene')}${t(l, 'display')}</a>

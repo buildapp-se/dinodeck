@@ -60,8 +60,8 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
 }
 
 /** Animals this version does not know, saved by a newer one with more of them: kept as they are and read back once they are known. */
-export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched' | 'gold', string[]> & { wonOn: Record<string, string> };
-const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], gold: [], wonOn: {} });
+export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched' | 'gold' | 'silver', string[]> & { wonOn: Record<string, string> };
+const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], gold: [], silver: [], wonOn: {} });
 
 /** How far an animal has come in the games: runs and baths finished, each new one has something new in it, and the flowers it keeps. */
 export interface Games { runs: number; baths: number; charms: number }
@@ -74,13 +74,14 @@ function parseGames(raw: unknown): Record<string, Games> {
 }
 
 /** A challenge begun but not won: picking the same age for the same card goes on from its stars. */
-export interface Round { id: string; level: Level; right: number }
+export interface Round { id: string; level: Level; right: number; /** Questions missed so far. */ slips: number }
 
 function parseRound(raw: unknown, knownIds: readonly string[]): Round | null {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const level = LEVELS.find((l) => l === r.level);
   const right = Number.isInteger(r.right) ? (r.right as number) : 0;
-  return typeof r.id === 'string' && knownIds.includes(r.id) && level && right > 0 && right < WINS_NEEDED ? { id: r.id, level, right } : null;
+  return typeof r.id === 'string' && knownIds.includes(r.id) && level && right > 0 && right < WINS_NEEDED
+    ? { id: r.id, level, right, slips: Number.isInteger(r.slips) ? clamp(r.slips, 0, 99, 0) : 2 } : null; // not written down before 2027-01-02: then it is not known to be a good one
 }
 
 /** The last answers of each kind of question, oldest first: 1 was right at once, 0 took more than one try. Only on this device, for parent mode. */
@@ -133,6 +134,8 @@ export interface State {
   asked: string[];
   /** With every card won a round gives one of the animals a golden frame: those that have one. */
   gold: string[];
+  /** The cards with a silver edge, for a round with hardly a miss (challenge.ts, shines). */
+  silver: string[];
   games: Record<string, Games>;
   later: Later;
   /** What a hand has shown in the scene, once: how an animal and how food is dragged out. */
@@ -199,7 +202,7 @@ export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater(), tips: [] };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater(), tips: [] };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -242,6 +245,7 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     practice: parsePractice(d.practice),
     asked: (Array.isArray(d.asked) ? d.asked : []).filter((k): k is string => typeof k === 'string' && /^[\w ×+−-]{1,200}$/.test(k)).slice(-REMEMBERED),
     gold: idList('gold'),
+    silver: idList('silver'),
     games: parseGames(d.games),
     later,
     tips: TIPS.filter((tip) => Array.isArray(d.tips) && d.tips.includes(tip)),
@@ -260,7 +264,7 @@ export function isBackup(raw: string): boolean {
 
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater(), tips: [] };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater(), tips: [] };
 }
 
 /** A save file takes the place of the collection. What only a grown-up may change stays as it is on this device: play time and "all cards open". */

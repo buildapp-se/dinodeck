@@ -36,6 +36,8 @@ const placeWords = (lang: Lang, d: Dino): string[] =>
 
 /** Everything a child may type for this animal besides its name: its kind, food and time, where it was found, and what it had or did (src/traits.ts). */
 const kinds = (lang: Lang, d: Dino): string[] => [...searchWords(lang, d), ...traitWords(lang, d.id), ...placeWords(lang, d)].map(plain);
+/** What its name means: "rövare", "kung". Looked in for a word that is nothing else. */
+const named = (lang: Lang, d: Dino, w: string): boolean => w.length > 2 && d.meaning[lang].split(/[\s-]+/).some((x) => plain(x).startsWith(w));
 
 /** Words around what is meant: "som äter kött", "dinosaurs from China". Looked for only when nothing else is typed. */
 const FILLER: Record<Lang, readonly string[]> = {
@@ -74,13 +76,13 @@ const near = (typed: string, name: string): boolean => [[typed, name], [sound(ty
 
 /** For a search that found nothing: the three animals whose names, or words, are least unlike what was typed. None when it is like nothing at all. */
 export function nearest(dinos: readonly Dino[], q: string, lang: Lang): Dino[] {
-  const typed = q.split(/[\s,-]+/).map(plain).filter((w) => w.length > 3 && !FILLER[lang].includes(w)).map(sound);
+  const typed = q.split(/[\s,-]+/).map(plain).filter((w) => !FILLER[lang].includes(w)).map(sound).filter((w) => w.length > 3);
   const off = (d: Dino): number => {
     const words = [d.name, ...d.name.split(' '), ...kinds(lang, d)].map((x) => sound(plain(x)));
     const named = Math.min(1, ...typed.flatMap((w) => d.name.split(' ').map((x) => slips(w, sound(plain(x))) / w.length))); // a name says more than the rest
     return Math.min(named, typed.reduce((sum, w) => sum + Math.min(1, ...words.map((x) => slips(w, x) / w.length)), 0) / typed.length);
   };
-  return dinos.map((d) => ({ d, off: off(d) })).filter((x) => x.off <= 0.45).sort((a, b) => a.off - b.off).slice(0, 3).map((x) => x.d);
+  return dinos.map((d) => ({ d, off: off(d) })).filter((x) => x.off <= 0.34).sort((a, b) => a.off - b.off).slice(0, 3).map((x) => x.d);
 }
 
 /**
@@ -106,7 +108,9 @@ function find(dinos: readonly Dino[], f: Filter, favorites: readonly string[], l
   const q = plain(f.q);
   const typed = f.q.split(/[\s,-]+/).map(plain).filter(Boolean);
   // Two letters are a name being typed, not a word yet.
-  const begins = (d: Dino, w: string): boolean => w.length > 2 && kinds(lang, d).some((x) => x.startsWith(w));
+  const isKind = (d: Dino, w: string): boolean => w.length > 2 && kinds(lang, d).some((x) => x.startsWith(w));
+  const inMeaning = new Set(typed.filter((w) => !dinos.some((d) => plain(d.name).includes(w) || isKind(d, w)) && dinos.some((d) => named(lang, d, w))));
+  const begins = (d: Dino, w: string): boolean => isKind(d, w) || (inMeaning.has(w) && named(lang, d, w));
   const known = new Set(typed.filter((w) => dinos.some((d) => plain(d.name).includes(w) || begins(d, w))));
   // A word nobody has, near one that somebody has ("fjädar"), stands for that one.
   const vocabulary = (): string[] => [...new Set(dinos.flatMap((d) => kinds(lang, d)))].filter((x) => x.length > 4);

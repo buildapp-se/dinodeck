@@ -12,7 +12,7 @@ function page() {
   let buttons: (EventTarget & { dataset: Record<string, string>; disabled: boolean })[] = [];
   const stub = () => ({ textContent: '', innerHTML: '', classList: { add() {}, remove() {}, contains: () => false }, focus() {}, insertAdjacentHTML() {}, addEventListener() {} });
   const classes = () => { const on = new Set<string>(); return { add: (c: string) => void on.add(c), remove: (c: string) => void on.delete(c), contains: (c: string) => on.has(c) }; };
-  const make = (dataset: Record<string, string>) => Object.assign(new EventTarget(), { textContent: '', innerHTML: '', classList: classes(), focus() {}, insertAdjacentHTML() {} }, { dataset, disabled: false });
+  const make = (dataset: Record<string, string>) => Object.assign(new EventTarget(), { textContent: '', innerHTML: '', classList: classes(), focus() {}, setAttribute() {}, insertAdjacentHTML() {} }, { dataset, disabled: false });
   const answers = { set innerHTML(v: string) { view.innerHTML = v; } };
   let field = Object.assign(new EventTarget(), { value: '', disabled: false, focus() {}, select() {} });
   const view = {
@@ -23,7 +23,7 @@ function page() {
       buttons = [...[...v.matchAll(/<button[^>]*data-(level|i|key)="(\w+)"/g)].map((m) => make({ [m[1]!]: m[2]! })), ...(v.includes('go-on') ? [make({ go: '1' })] : [])];
     },
     querySelectorAll: (s: string) => buttons.filter((b) => /^\[data-(\w+)/.exec(s)?.[1]! in b.dataset && !(s.endsWith(':not(:disabled)') && b.disabled)),
-    querySelector: (s: string) => (s === '[data-dig]' || s === '.rows-fig' ? null : s === '.go-on' ? buttons.find((b) => 'go' in b.dataset) : s === '.answers' ? answers : s === '.typed input' ? field : stub()),
+    querySelector: (s: string) => (s === '[data-dig]' || s === '.rows-fig' || s === '.times-fig' ? null : s === '.go-on' ? buttons.find((b) => 'go' in b.dataset) : s === '.answers' ? answers : s === '.typed input' ? field : stub()),
   };
   const press = (key: string, value: string): void => void buttons.find((b) => b.dataset[key] === value)!.dispatchEvent(new Event('click'));
   /** The leftmost answer not yet tried. */
@@ -47,9 +47,10 @@ function game(t: TestContext) {
   const kept: unknown[] = [];
   const rungs: number[] = [];
   const told: string[] = [];
+  const silver: boolean[] = [];
   const ctx = {
-    lang: 'sv', dinos: DINOS, matchPool: starters, target, wonCount: 0, rung: 0, gold: [], asked: [], artHtml: () => '', art: (id) => id, baby: (id) => id,
-    oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d, rung) => { won.push(d.id); rungs.push(rung); }, onAnswer: (skill, atOnce) => told.push(`${skill} ${atOnce}`), roar() {}, chime() {}, say() {}, sayName() {}, speak: () => false, hasClip: () => false,
+    lang: 'sv', dinos: DINOS, matchPool: starters, target, wonCount: 0, rung: 0, gold: [], silver: [], toSilver: [], cardText: (_, s) => s, asked: [], artHtml: () => '', art: (id) => id, baby: (id) => id,
+    oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d, rung, good) => { won.push(d.id); rungs.push(rung); silver.push(good); }, onAnswer: (skill, atOnce) => told.push(`${skill} ${atOnce}`), roar() {}, chime() {}, say() {}, sayName() {}, speak: () => false, hasClip: () => false,
   } satisfies ChallengeContext;
   /** Presses the right answer, or a wrong one. */
   const answer = (right: boolean): void => {
@@ -59,7 +60,7 @@ function game(t: TestContext) {
     p.press('i', [...p.html().matchAll(/data-i="(\d)">(\d+)</g)].find((m) => (Number(m[2]) === value) === right)![1]!);
   };
   const goOn = (): void => { mock.timers.tick(700); p.press('go', '1'); };
-  return { ...p, ctx, won, kept, rungs, told, answer, goOn };
+  return { ...p, ctx, won, kept, rungs, told, silver, answer, goOn };
 }
 
 test('a game starts while the pictures are still loading, and the win is saved on the fifth right answer', (t) => {
@@ -76,7 +77,7 @@ test('a game starts while the pictures are still loading, and the win is saved o
 
   // The page was loaded again after three stars: the same age goes on from them, another age starts over.
   const lit = (): number => html().match(/class="on"/g)?.length ?? 0;
-  const again = { ...ctx, begun: { level: 'mid', right: 3 } } satisfies ChallengeContext;
+  const again = { ...ctx, begun: { level: 'mid', right: 3, slips: 0 } } satisfies ChallengeContext;
   for (const [level, stars] of [['mid', 3], ['small', 0]] as const) {
     renderLevelPicker(view, again);
     assert.equal(lit(), 3, 'the picker shows them');
@@ -99,6 +100,18 @@ test('the next question comes by itself for 6 to 7 years, and only once when the
   assert.ok(html().includes('go-on'));
   mock.timers.tick(5000);
   assert.ok(!html().includes('go-on') && html().includes('= ?'));
+});
+
+test('a round with at most one question missed gives a silver edge, also when it was left and gone on with; more misses win the card without a word about it', (t) => {
+  const { view, press, html, ctx, won, silver, answer, goOn } = game(t);
+  for (const [misses, before, want] of [[0, 0, true], [1, 0, true], [2, 0, false], [0, 2, false], [0, 1, true]] as const) {
+    won.length = 0;
+    renderLevelPicker(view, { ...ctx, begun: before ? { level: 'mid', right: 2, slips: before } : null });
+    press('level', 'mid');
+    // A missed one comes back later: answered right then, it is no second miss.
+    for (let i = 0; !won.length; i++) { if (i < misses) answer(false); answer(true); goOn(); }
+    assert.deepEqual([silver.at(-1), html().includes('silvered'), html().includes('silverkant')], [want, want, want], `${misses} missed, ${before} before`);
+  }
 });
 
 test('a question answered after a miss comes back as a waiting star, nothing is lost, and a child who always guesses still wins', (t) => {
@@ -165,10 +178,10 @@ test('8 to 10: a child who only guesses meets no question more than twice, gets 
 test('8 to 10: a round without a miss is told on the win and makes the next one harder, a round gone on with is not', (t) => {
   const p = game(t);
   const { view, press, html, ctx, rungs, won } = p;
-  for (const [begun, rung, next, mark] of [[null, 2, 3, true], [{ level: 'big', right: 4 }, 2, 2, false]] as const) {
+  for (const [begun, rung, next, mark] of [[null, 2, 3, true], [{ level: 'big', right: 4, slips: 1 }, 2, 2, false]] as const) {
     // Sums only: everything else would have to be looked up.
     for (let tries = 0; ; tries++) {
-      assert.ok(tries < 3000);
+      assert.ok(tries < 15000);
       const before = won.length;
       renderLevelPicker(view, { ...ctx, rung, begun });
       press('level', 'big');
@@ -177,7 +190,7 @@ test('8 to 10: a round without a miss is told on the win and makes the next one 
         slips += big(p, !/× \d+ = \?/.test(html()));
         press('go', '1');
       }
-      assert.equal(html().includes('flawless'), mark && !slips);
+      assert.equal(html().includes('Alla rätt'), mark && !slips);
       if (slips) continue;
       assert.equal(rungs.at(-1), next);
       break;

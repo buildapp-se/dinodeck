@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
-import { busiest, BOUNDS, FOLD_W, foldGaps, myaAt, xAt, MAX_PX_PER_MYA, layoutTimelineCompact, maxShift, midMya, xOf } from './timeline.ts';
+import { busiest, BOUNDS, FOLD_W, foldGaps, myaAt, xAt, MAX_PX_PER_MYA, layoutTimelineCompact, maxShift, midMya, xOf, labelAt } from './timeline.ts';
 
 test('every animal sits inside the period its card names', () => {
   for (const d of DINOS) {
@@ -158,4 +158,17 @@ test('a date and its place on the folded strip lead to each other', () => {
   assert.equal(myaAt(knots, 500), 66); // the asteroid's own picture
   assert.equal(myaAt(knots, -20), 252);
   assert.equal(myaAt(knots, 9999), 0);
+});
+
+test('a label in time stands in its own period wherever it fits there, on either side of its dot, and never over the edge', () => {
+  const era = [411, 678] as const; // the Jurassic on a laptop
+  for (let dot = era[0]; dot <= era[1]; dot += 3) for (const w of [60, 145, 260, 300]) for (const beside of [undefined, 50]) {
+    const x = labelAt(dot, w, era, 1055, beside);
+    const where = `${dot} ${w} ${beside}: ${x}`;
+    assert.ok(x >= 0 && x + w <= 1055, where);
+    const fits = beside === undefined ? w <= era[1] - era[0] : dot - beside - w >= era[0] || dot + beside + w <= era[1];
+    if (fits) assert.ok(x >= era[0] && x + w <= era[1], where);
+    if (beside) assert.ok(x + w <= dot - beside + 30 || x >= dot + beside - 30, where); // hardly over the picture
+    else assert.ok(x <= dot && x + w >= dot, where); // right under its dot
+  }
 });

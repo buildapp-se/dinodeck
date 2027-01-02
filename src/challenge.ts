@@ -5,6 +5,7 @@ import { BABIES } from './babies.ts';
 import { FOOD_SIGNS, SHOWS } from './clues.ts';
 import { dietName, num, periodName } from './text.ts';
 import { midMya } from './timeline.ts';
+import { CLAIMS, claim } from './know.ts';
 
 /** small = 3 to 5 years, mid = 6 to 7, big = 8 to 10. */
 export type Level = 'small' | 'mid' | 'big';
@@ -38,6 +39,9 @@ export type Rung = (typeof RUNGS)[number];
 /** A round without a miss goes one up, one with three questions missed or more goes one down. */
 export const nextRung = (rung: Rung, missed: number): Rung => Math.min(5, Math.max(0, rung + (missed === 0 ? 1 : missed > 2 ? -1 : 0))) as Rung;
 
+/** A round with at most one question missed gives the card a silver edge, at every age: whoever taps without looking hardly ever gets there. */
+export const shines = (missed: number): boolean => missed < 2;
+
 /** So many of one animal in a row, drawn to the same scale as the other rows. */
 export interface Row { id: string; n: number }
 
@@ -69,7 +73,8 @@ export type Proof =
   | { trio: { id: string; food?: Diet; note?: L; baby?: true; points?: true }[] }
   | { rows: Row[] }
   | { times: string[] }
-  | { know: string };
+  /** What is known about the animal, and what is a guess: the answers, sorted. */
+  | { know: string; sure: L[]; guess: L[] };
 
 export interface Question {
   kind: Kind;
@@ -269,8 +274,9 @@ function measure({ rand, open, step, wrongs }: Deal): Question | null {
 }
 
 /** One factor is missing: how many nests? */
-function missing({ rand, wrongs }: Deal): Question {
-  const [a, b] = [int(rand, 3, 9), int(rand, 4, 9)];
+function missing({ rand, rung, wrongs }: Deal): Question {
+  const a = int(rand, 3, rung > 4 ? 12 : 9); // the tables up to 12 at the top, under 100: that is as far as the numbers are read
+  const b = int(rand, 4, a > 11 ? 8 : 9);
   const c = a * b;
   return build(rand, {
     kind: 'missing', key: `times ${[a, b].sort().join(' ')}`, prompt: { sv: `${c} ägg ligger i bon, ${b} i varje. Hur många bon är det?`, en: `${c} eggs lie in nests, ${b} in each. How many nests are there?` },
@@ -280,8 +286,29 @@ function missing({ rand, wrongs }: Deal): Question {
   }, text(String(a)), wrongOnes(rand, a, [a - 1, a + 1, a + 2, a - 2], wrongs).map((w) => text(String(w), { sv: `Räkna ${b}, ${2 * b}, ${3 * b} och så vidare, tills du når ${c}.`, en: `Count ${b}, ${2 * b}, ${3 * b} and so on until you reach ${c}.` })));
 }
 
+/** Two rows of animals, and how much longer the longest is: only on the top rung. */
+function compare({ rand, open, wrongs }: Deal): Question | null {
+  const pool = measurable(rand, open);
+  const [n, m] = shuffle(rand, [2, 3, 4]) as [number, number, number];
+  // Under 100 m together, and near enough in length to be seen in the same picture and not be told at a glance.
+  const [a, b] = one(rand, pool.flatMap((x) => pool.filter((y) => y !== x && n * x.lengthM > m * y.lengthM + 2 && n * x.lengthM <= 2 * m * y.lengthM && n * x.lengthM < 60).map((y) => [x, y] as const))) ?? [];
+  if (!a || !b) return null;
+  const [x, y] = [n * a.lengthM, m * b.lengthM];
+  const rows = shuffle(rand, [{ id: a.id, n }, { id: b.id, n: m }]);
+  const [p, q] = rows.map((r) => [r.n, r.id === a.id ? a : b] as const) as [readonly [number, Dino], readonly [number, Dino]];
+  return build(rand, {
+    kind: 'steps', key: pairKey(a, b), ask: [[numberLine(p[0]), name(p[1]), 'and', numberLine(q[0]), name(q[1])], ['how-much-longer-row']], said: [...sumSaid(n, 'times', a.lengthM, x), ...sumSaid(m, 'times', b.lengthM, y), ...sumSaid(x, 'minus', y, x - y)],
+    prompt: { sv: `En rad med ${p[0]} ${p[1].name} och en rad med ${q[0]} ${q[1].name}. Hur mycket längre är den längsta raden?`, en: `One row of ${p[0]} ${p[1].name} and one row of ${q[0]} ${q[1].name}. How much longer is the longest row?` },
+    why: { sv: `${n} × ${a.lengthM} = ${x} och ${m} × ${b.lengthM} = ${y}. Raden med ${a.name} är ungefär ${x - y} meter längre.`, en: `${n} × ${a.lengthM} = ${x} and ${m} × ${b.lengthM} = ${y}. The row of ${a.name} is about ${x - y} metres longer.` },
+    second: { sv: `Raderna är ${x} och ${y} meter. Hur mycket skiljer det?`, en: `The rows are ${x} and ${y} metres. How far apart are they?` }, show: { rows: rows.map(({ id }) => ({ id, n: 1 })) }, proof: { rows }, // one of each to ask with: the rows are the answer, and too small beside the number keys on a phone
+  }, { text: metres(x - y) }, wrongOnes(rand, x - y, [x, y, x - y + 1, x - y - 1, Math.abs(a.lengthM - b.lengthM)], wrongs).map((w) => ({ text: metres(w), clue: { sv: `Räkna ut hur lång varje rad är: ${n} × ${a.lengthM} och ${m} × ${b.lengthM}.`, en: `Work out how long each row is: ${n} × ${a.lengthM} and ${m} × ${b.lengthM}.` } })));
+}
+
 /** Two sums after each other: some of the eggs have hatched, or another animal joins the row. */
-function steps({ rand, open, wrongs }: Deal): Question {
+function steps(deal: Deal): Question {
+  const { rand, open, rung, wrongs } = deal;
+  const compared = rung > 4 && rand() < 0.4 ? compare(deal) : null;
+  if (compared) return compared;
   const pool = measurable(rand, open);
   const n = int(rand, 2, 4);
   // Not too unlike each other: both have to be seen in the same picture, to scale.
@@ -503,11 +530,21 @@ function meaning({ rand, open, wrongs }: Deal): Question | null {
 const years = (l: Lang, mya: number): string => num(l, Math.round(mya));
 const placeIn = (l: Lang, d: string): string => (l === 'en' ? d.replace(/(the )?USA/gi, 'the USA').replace('The N', 'the N') : d);
 
-/** Do we know or do we guess? What fossils can tell (where, roughly when), what they cannot (the sound), and the colour, which is known for a few. */
+type Claimed = { text: L; clue: L };
+const WHERE: Claimed = { text: { sv: 'Var den har hittats', en: 'Where it was found' }, clue: { sv: 'Det vet de som grävde fram fossilen.', en: 'The people who dug up the fossils know that.' } };
+const WHEN: Claimed = { text: { sv: 'Ungefär när den levde', en: 'Roughly when it lived' }, clue: { sv: 'Det ser man på stenen runt fossilen.', en: 'The rock around the fossils shows that.' } };
+const SOUND: Claimed = { text: { sv: 'Hur den lät', en: 'What it sounded like' }, clue: { sv: 'Ljud blir inte kvar i sten.', en: 'Sounds do not stay behind in stone.' } };
+const COLOUR: L = { sv: 'Vilken färg den hade', en: 'What colour it was' };
+
+/** The other animals the claims about each one name. */
+const NAMED = new Map(Object.keys(CLAIMS).map((id) => {
+  const d = DINOS.find((x) => x.id === id)!;
+  return [id, DINOS.filter((x) => x !== d && ([0, 1] as const).some((i) => claim(d, i).clue.sv.includes(x.name)))] as const;
+}));
+
+/** Do we know or do we guess? Each card has its own of both (src/know.ts), and the colour is known for a few: what can be told is never the same things every time. */
 function know({ rand, open, seen, wrongs }: Deal): Question | null {
   const trace = (d: Dino): boolean => d.colour === 'known';
-  // The hollow crests of these two say something about the sound, so "sounds do not stay in stone" is not the whole truth.
-  const pool = open.filter((d) => !d.colourDisputed && d.id !== 'parasaurolophus' && d.id !== 'corythosaurus');
   const traced = seen.filter((d) => trace(d) && !d.colourDisputed);
   const plain = shuffle(rand, seen.filter((d) => !trace(d) && !d.colourDisputed)).slice(0, wrongs);
   const noTrace = (d: Dino): L => ({ sv: `Ingen har hittat färgspår hos ${d.name}.`, en: `Nobody has found traces of colour in ${d.name}.` });
@@ -515,40 +552,26 @@ function know({ rand, open, seen, wrongs }: Deal): Question | null {
     const d = one(rand, traced)!;
     return build(rand, {
       kind: 'know', key: `trace ${d.id}`, say: 'colour-trace', said: [[name(d)], [part(d, 'colour')]], prompt: { sv: 'Vems färg har forskare hittat spår av?', en: 'Whose colour have scientists found traces of?' },
-      why: { sv: `I fossil av ${d.name} finns spår av färg kvar. För de flesta djur är färgen en gissning.`, en: `Fossils of ${d.name} still hold traces of colour. For most animals the colour is a guess.` }, proof: { know: d.id },
+      why: { sv: `I fossil av ${d.name} finns spår av färg kvar. För de flesta djur är färgen en gissning.`, en: `Fossils of ${d.name} still hold traces of colour. For most animals the colour is a guess.` }, proof: { know: d.id, sure: [COLOUR, WHERE.text, WHEN.text], guess: [SOUND.text] },
     }, { dino: d.id }, plain.map((x) => ({ dino: x.id, clue: noTrace(x) })));
   }
-  const d = one(rand, pool);
+  // Not where a sentence names an animal the child has yet to win.
+  const d = one(rand, open.filter((x) => NAMED.get(x.id)?.every((y) => open.includes(y))));
   if (!d) return null;
-  const where: L = { sv: 'Var den har hittats', en: 'Where it was found' };
-  const when: L = { sv: 'Ungefär när den levde', en: 'Roughly when it lived' };
-  const sound: L = { sv: 'Hur den lät', en: 'What it sounded like' };
-  const colour: L = { sv: 'Vilken färg den hade', en: 'What colour it was' };
-  const known: Option[] = [
-    { text: where, clue: { sv: 'Det vet de som grävde fram fossilen.', en: 'The people who dug up the fossils know that.' } },
-    { text: when, clue: { sv: 'Det ser man på stenen runt fossilen.', en: 'The rock around the fossils shows that.' } },
-  ];
-  const soundGuess: Option = { text: sound, clue: { sv: 'Ljud blir inte kvar i sten.', en: 'Sounds do not stay behind in stone.' } };
-  // Where the colour is a guess, either question works; where it is known, only the sound is left to guess.
-  if (!trace(d) && rand() < 0.5) {
-    const right = one(rand, known)!;
-    return build(rand, {
-      kind: 'know', key: `know ${d.id}`, ask: [[name(d)], ['know-one']], said: [[name(d)], [part(d, right === known[0] ? 'place' : 'time')]], prompt: { sv: `Vet vi eller gissar vi? En sak vet forskare om ${d.name}. Vilken?`, en: `Do we know or guess? Scientists know one of these about ${d.name}. Which?` }, show: { animal: d.id },
-      why: right === known[0]
-        ? both((l) => l === 'sv' ? `Fossil av ${d.name} har hittats i ${d.found.sv}. Färgen och ljudet är gissningar.` : `Fossils of ${d.name} were found in ${placeIn(l, d.found.en)}. The colour and the sound are guesses.`)
-        : { sv: 'Stenen runt fossilen visar ungefär när djuret levde. Färgen och ljudet är gissningar.', en: 'The rock around the fossils shows roughly when it lived. The colour and the sound are guesses.' },
-      proof: { know: d.id },
-    }, right, [soundGuess, { text: colour, clue: noTrace(d) }]);
-  }
-  const guessColour = !trace(d) && rand() < 0.5;
-  const wrong = trace(d) ? [one(rand, known)!, { text: colour, clue: { sv: `Hos ${d.name} har forskare hittat spår av färg.`, en: `Scientists have found traces of colour in ${d.name}.` } }] : known;
+  const [fact, guess] = [claim(d, 0), claim(d, 1)];
+  const colour: Claimed = { text: COLOUR, clue: trace(d) ? { sv: `Hos ${d.name} har forskare hittat spår av färg.`, en: `Scientists have found traces of colour in ${d.name}.` } : noTrace(d) };
+  // The card's own first, then the ones that are the same for every animal.
+  const sure = [...(trace(d) ? shuffle(rand, [fact, colour]) : [fact]), ...shuffle(rand, [WHERE, WHEN])];
+  const guesses = [guess, ...shuffle(rand, trace(d) || d.colourDisputed ? [SOUND] : [SOUND, colour])];
+  const asksKnown = rand() < 0.5;
+  const [right, wrong] = asksKnown ? [sure[0]!, guesses.slice(0, wrongs)] : [guess, [sure[0]!, ...sure.slice(trace(d) ? 2 : 1)].slice(0, wrongs)];
+  const sides = (known: boolean): L[] => (known === asksKnown ? [right] : wrong.slice(0, 2)).map((o) => o.text); // two are what fits on a small phone
   return build(rand, {
-    kind: 'know', key: `guess ${d.id}`, ask: [[name(d)], ['know-guess']], said: guessColour ? [[name(d)], [part(d, 'colour')]] : [[name(d)], ['nobody-heard']], prompt: { sv: `Vet vi eller gissar vi? En sak om ${d.name} är en gissning. Vilken?`, en: `Do we know or guess? One of these is a guess about ${d.name}. Which?` }, show: { animal: d.id },
-    why: guessColour
-      ? { sv: `Ingen har hittat färgen hos ${d.name}. Bilden är målad efter djur vi känner till.`, en: `Nobody has found the colour of ${d.name}. The picture is painted after animals we know.` }
-      : { sv: `Ingen har hört ${d.name}. Ljud blir inte kvar i sten, så lätet är en gissning.`, en: `Nobody has ever heard ${d.name}. Sounds do not stay in stone, so its call is a guess.` },
-    proof: { know: d.id },
-  }, { text: guessColour ? colour : sound }, wrong);
+    kind: 'know', key: `${asksKnown ? 'know' : 'guess'} ${d.id}`, ask: [[name(d)], [asksKnown ? 'know-one' : 'know-guess']], show: { animal: d.id },
+    prompt: asksKnown ? { sv: `Vet vi eller gissar vi? En sak vet forskare om ${d.name}. Vilken?`, en: `Do we know or guess? Scientists know one of these about ${d.name}. Which?` }
+      : { sv: `Vet vi eller gissar vi? En sak om ${d.name} är en gissning. Vilken?`, en: `Do we know or guess? One of these is a guess about ${d.name}. Which?` },
+    why: right.clue, ...(right === colour && { said: [[name(d)], [part(d, 'colour')]] }), proof: { know: d.id, sure: sides(true), guess: sides(false) },
+  }, right, wrong);
 }
 
 /** Million years that must lie between two animals before the game says one came first: the dates are rounded. */
@@ -610,7 +633,7 @@ function meet({ rand, open }: Deal): Question | null {
 export const PLAN: Record<Level, readonly (readonly Kind[])[]> = {
   small: [['count', 'silhouette'], ['eats', 'dig', 'silhouette'], ['baby', 'dig', 'eats'], ['count', 'baby', 'eats'], ['add', 'dig', 'baby']],
   mid: [['silhouette', 'eats'], ['math', 'baby', 'size'], ['eats', 'size', 'baby'], ['math', 'odd', 'size'], ['math', 'silhouette', 'odd']],
-  big: [['diet', 'odd', 'size', 'period'], ['meaning', 'times', 'measure', 'odd'], ['first', 'know', 'times', 'meaning'], ['meet', 'measure', 'know', 'silhouette'], ['meet', 'first', 'know', 'measure']],
+  big: [['diet', 'odd', 'size', 'period'], ['meaning', 'times', 'measure', 'odd'], ['first', 'measure', 'meaning'], ['meet', 'measure', 'know', 'times', 'silhouette'], ['meet', 'first', 'measure']],
 };
 
 /** From rung 3 on. Every round has a few of the new kinds in it, later more of them. */
@@ -652,10 +675,13 @@ export const REMEMBERED = 40;
 
 /** Draws until the question is not among the last ones asked, and remembers it. When all are used up, the one asked longest ago comes back. */
 export function freshQuestion(asked: string[], draw: () => Question): Question {
+  // "Do we know or guess" has many cards to ask about, and would fill in wherever the others have run out: about every third round at most.
+  const soon = ({ kind }: Question): boolean => kind === 'know' && asked.slice(-14).some((key) => /^(know|guess|trace) /.test(key));
   let best = draw();
-  for (let tries = 0; tries < 60 && asked.includes(best.key); tries++) {
+  for (let tries = 0; tries < 60 && (asked.includes(best.key) || soon(best)); tries++) {
     const q = draw();
-    if (asked.lastIndexOf(q.key) < asked.lastIndexOf(best.key)) best = q;
+    if (soon(q)) continue;
+    if (soon(best) || asked.lastIndexOf(q.key) < asked.lastIndexOf(best.key)) best = q;
   }
   asked.push(best.key);
   if (asked.length > REMEMBERED) asked.shift();
