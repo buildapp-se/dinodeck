@@ -625,6 +625,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 .tray img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 /* An animal on its way from the tray, under the finger. */
+/* The hand that shows how (help in sceneView.ts). */
+.tip { position: fixed; left: 0; top: 0; z-index: 9; width: 84px; height: 64px; margin: -32px -42px; color: var(--ink); pointer-events: none; filter: drop-shadow(0 6px 6px rgb(46 42 32 / .4)); }
+.tip img { width: 100%; height: 100%; object-fit: contain; }
+.tip svg { position: absolute; left: 34px; top: 34px; width: 64px; height: 64px; }
 .ghost { position: fixed; left: 0; top: 0; z-index: 9; transform: translate(-50%, -50%) rotate(-3deg); pointer-events: none; filter: drop-shadow(0 10px 10px rgb(46 42 32 / .35)); }
 
 /* Paint: a sheet of paper, pans of paint under it (beside it on a wide screen), and one way on. */
@@ -774,12 +778,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-stage[data-bg='jurassic'] { --seam: url(/img/seam-jurassic.webp); --seam-2: url(/img/seam-jurassic-2.webp); --pool: url(/img/puddle-jurassic.webp); }
 .run-stage[data-bg='cretaceous'] { --mud: #5c4a36; --mud-2: #8a7355; --seam: url(/img/seam-cretaceous.webp); --seam-2: url(/img/seam-cretaceous-2.webp); --pool: url(/img/puddle-cretaceous.webp); }
 .run-shadow { position: absolute; left: 0; top: 0; width: calc(var(--w) * .8); height: calc(var(--w) * .09); border-radius: 50%; background: radial-gradient(closest-side, rgb(46 26 12 / .5), transparent); }
-.mud-on { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-@supports not ((mask-image: none) or (-webkit-mask-image: none)) { .mud-on { display: none; } }
-.mud-on i { position: absolute; aspect-ratio: 1.25; border-radius: 58% 42% 50% 50% / 46% 60% 40% 54%; background: radial-gradient(circle at 35% 30%, var(--mud-2, #7d5534), var(--mud, #55351d) 70%); opacity: 0; scale: .3; transition: scale 260ms var(--ease-out), opacity 120ms; }
-.mud-on i:nth-child(even) { rotate: 70deg; }
-.mud-on i.on { opacity: .94; scale: 1; }
-.mud-on.clean i { opacity: 0; scale: .5; transition: scale 400ms ease-in, opacity 400ms; }
 .bait { position: absolute; left: 0; top: 0; width: var(--food); height: var(--food); padding: calc(var(--food) * .13); object-fit: contain; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 3px var(--ochre), 0 4px 10px rgb(46 42 32 / .3); transform: translate(-50%, -50%); transition: scale 160ms ease-in, opacity 160ms; }
 .bait.eaten { scale: .25; opacity: 0; transition: scale 180ms ease-in, opacity 60ms 130ms; }
 /* A trail along a jump, and what the animal wears of it (runView.ts, dress). */
@@ -788,7 +786,19 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .charm svg, .worn svg { display: block; width: 100%; height: 100%; }
 .worn { position: absolute; inset: 0; pointer-events: none; }
 .worn i:not(:last-child) { animation: none !important; }
-.worn i { position: absolute; width: max(22px, 16%); aspect-ratio: 1; translate: -50% -78%; animation: star-in 400ms var(--ease-out); }
+.worn i { position: absolute; width: max(26px, 19%); aspect-ratio: 1; translate: -50% -78%; animation: star-in 400ms var(--ease-out); }
+.worn .fresh { animation: fresh 900ms var(--ease-out); z-index: 1; }
+@keyframes fresh { 30% { scale: 2.6; } 55% { scale: 2.2; } 70% { scale: 2.5; } }
+/* The next flower: an outline, filled from the left by each well-timed jump. */
+.goal { --fill: 0; position: absolute; right: 16px; top: 16px; width: clamp(60px, 15cqmin, 92px); aspect-ratio: 1; padding: 9px; border-radius: 50%; background: rgb(250 232 190 / .93); box-shadow: 0 2px 6px rgb(46 26 12 / .3); transition: opacity 300ms; }
+.goal.full { box-shadow: 0 0 0 4px #ffcf33, 0 0 22px 8px rgb(255 224 110 / .9); }
+.goal.gone { opacity: 0; }
+.run-stage:has(.goal) .run-hint { max-width: calc(100% - 176px); }
+.goal svg, .gift svg { display: block; width: 100%; height: 100%; }
+.goal i { position: absolute; inset: 9px; clip-path: inset(0 calc(100% * (1 - var(--fill))) 0 0); transition: clip-path 300ms; }
+.goal > svg, .next svg { --petal: transparent; overflow: visible; }
+.goal > svg *, .next svg * { stroke: #6b5a3c; stroke-opacity: 1; stroke-width: 1.4; stroke-dasharray: 3 2; fill: transparent; }
+.gift { position: absolute; left: 0; top: 0; z-index: 2; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 0 8px rgb(255 224 110)); }
 /* The golden piece, and the animal that got it. */
 .gold { background: radial-gradient(circle at 35% 30%, #fff8d2, #ffd23f 55%, #e39b12); box-shadow: 0 0 0 3px #fff8d2, 0 0 calc(var(--food) * .35) calc(var(--food) * .12) rgb(255 214 74 / .85); }
 .gold img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -815,12 +825,16 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end .clean-fact { margin-top: 4px; font-size: 1.05rem; font-weight: 500; line-height: 1.3; }
 /* A long sentence on a small phone. */
 @media (max-width: 380px), (max-height: 700px) { .run-end:has(.clean-fact) { padding: 8px 10px; } .run-end:has(.clean-fact) p:first-child { font-size: 1.1rem; } .run-end .clean-fact { margin-top: 2px; font-size: .95rem; line-height: 1.25; } .run-end:has(.clean-fact) div { margin-top: 9px; } .run-end:has(.clean-fact) .big { min-height: 52px; font-size: 1.15rem; } }
-.run-end .kept { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font-size: 1.05rem; }
+.run-end .kept { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; margin-top: 6px; font-size: 1.05rem; }
 .run-end .kept[hidden] { display: none; }
-.run-end .kept svg { flex: none; width: 34px; height: 34px; }
+.run-end .kept span { display: flex; gap: 3px; }
+.run-end .kept .next { animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 50% { scale: 1.14; } }
+.run-end .kept svg { display: block; flex: none; width: 42px; height: 42px; }
+@media (orientation: landscape) { .run-end .kept svg { width: 31px; height: 31px; } }
 /* A low stage: it steps forward, so that the panel never covers the flower it just got. */
 .runner, .run-shadow { transition: translate 320ms var(--ease-out); }
-@media (max-height: 700px) and (orientation: portrait) { .run-stage:has(.run-end.on .kept:not([hidden])) :is(.runner, .run-shadow) { translate: 0 36px; } .run-end .kept svg { width: 26px; height: 26px; } .run-end .kept { margin-top: 0; } }
+@media (max-height: 700px) and (orientation: portrait) { .run-stage:has(.run-end.on .kept:not([hidden])) :is(.runner, .run-shadow) { translate: 0 36px; } .run-end .kept svg { width: 30px; height: 30px; } .run-end .kept { margin-top: 0; } }
 .run-end .name { display: inline-block; max-width: 100%; }
 .run-end div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .run-end div[hidden] { display: none; }
@@ -1429,6 +1443,15 @@ li.beside { margin: 10px 0 10px -20px; }
   @media (max-height: 700px) { .scene .tray { grid-template-rows: 80px; } }
   @media (min-width: 700px) { .scene .tray { grid-template-rows: repeat(2,112px); gap: 12px; } .scene .tray button { width: 136px; height: 112px; } }
 }
+/* A wide screen: the tray stands beside the scene, which shows its whole painting, the top of the mountain too. The tools stand beside that top. */
+@media (orientation: landscape) {
+  .scene { display: grid; grid-template: "seg tray" auto "stage tray" minmax(0, 1fr) / minmax(0, 1fr) 212px; gap: 8px 12px; width: 100%; padding: 8px 12px; }
+  .scene .seg { grid-area: seg; }
+  .scene .stage { grid-area: stage; height: 100%; width: auto; max-width: 100%; max-height: none; aspect-ratio: 3 / 2; justify-self: center; }
+  .scene .tray { grid-area: tray; display: grid; grid-template-columns: repeat(2, 96px); grid-auto-rows: 80px; align-content: start; overflow: hidden auto; touch-action: pan-y; padding: 4px 4px 16px; mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 16px), transparent); }
+  .scene .tools { left: calc((100% - 212px) / 2 - 8%); top: 60px; }
+  .scene .stage.empty-stage::after { content: '→'; left: auto; right: 12px; bottom: 45%; }
+}
 /* A phone on its side: the nav becomes a rail on the left, the card is sized by height and the buttons stand beside it. */
 @media (orientation: landscape) and (max-height: 540px) {
   body { display: grid; grid-template: "nav view" minmax(0, 1fr) / auto minmax(0, 1fr); height: 100dvh; }
@@ -1442,12 +1465,6 @@ li.beside { margin: 10px 0 10px -20px; }
   #view:has(> .deck) { flex-direction: row; align-items: center; justify-content: center; gap: 24px; }
   .deck { flex: none; margin: 0; height: calc(100% - 48px); width: auto; aspect-ratio: 4 / 3; max-width: calc(100% - 136px); }
   .controls { flex-direction: column; gap: 14px; padding: 0; }
-  .scene { display: grid; grid-template: "seg tray" auto "stage tray" minmax(0, 1fr) / minmax(0, 1fr) 212px; gap: 8px 12px; width: 100%; padding: 8px 12px; }
-  .scene .seg { grid-area: seg; }
-  .scene .stage { grid-area: stage; height: 100%; width: auto; max-width: 100%; max-height: none; aspect-ratio: 3 / 2; justify-self: center; }
-  .scene .tray { grid-area: tray; display: grid; grid-template-columns: repeat(2, 96px); grid-auto-rows: 80px; align-content: start; overflow: hidden auto; touch-action: pan-y; padding: 4px 4px 16px; mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 16px), transparent); }
-  .scene .tools { left: calc((100% - 212px) / 2); top: 60px; }
-  .scene .stage.empty-stage::after { content: '→'; left: auto; right: 12px; bottom: 45%; }
   .strip { min-height: 0; }
   .mini-gaps, .mini-note { display: none; }
   .timeline { padding: 8px 0 0; }

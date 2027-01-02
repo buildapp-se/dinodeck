@@ -47,6 +47,8 @@ PROMPTS = {
     "meat": "Vem åt kött?",
     "dig": "Gräv fram djuret med fingret!",
     "torch": "Lys med fingret!",
+    "place": "Dra ut ett djur!",
+    "feed": "Ge djuret mat!",
     "something": "Något.",
     "which-missing": "Vilket tal fattas?",
     "how-long-all": "Hur lång blir hela raden?",

@@ -17,7 +17,7 @@ export interface BathContext extends GameContext {
 }
 
 /** The mud and the foam are drawn at this size (longest side) and stretched over the picture, so a turned screen changes nothing. */
-const SIZE = 640;
+export const SIZE = 640;
 /** How much of the animal is covered at the start. */
 const MUDDY: Record<Coat, number> = { brown: 0.7, red: 0.62, grey: 0.72, paint: 0.58 };
 /** Deep and thin, as red, green, blue. Paint comes in several pots. */
@@ -67,7 +67,7 @@ function hills(x: number, y: number): number {
 }
 
 /** Thick wet mud (or paint) over most of the animal, thickest low down and thin round the face, never twice in the same places. Lit from the upper left, like the paintings. */
-function mudCoat(g: CanvasRenderingContext2D, alpha: Uint8ClampedArray, face: Point, coat: Coat): Uint8Array {
+export function mudCoat(g: CanvasRenderingContext2D, alpha: Uint8ClampedArray, face: Point, coat: Coat): Uint8Array {
   const { width: w, height: h } = g.canvas;
   const [ox, oy] = [Math.floor(Math.random() * 900), Math.floor(Math.random() * 900)];
   const size = coat === 'paint' ? 7 : 6 + Math.random() * 4;
@@ -293,7 +293,8 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     const close = Math.hypot(touch.x - look.eye.x, (touch.y - look.eye.y) * look.ratio) < 0.26;
     const phase = bath?.phase ?? 'mud';
     Object.assign(aim, {
-      squint: now < happy || (rubbing && (close || phase === 'wet')) ? 1 : now % 3700 < 150 ? 1 : 0,
+      // Right over the eye of Mosasaurus the head ends: there is no skin to make an eyelid of.
+      squint: d.id === 'mosasaurus' ? 0 : now < happy || (rubbing && (close || phase === 'wet')) ? 1 : now % 3700 < 150 ? 1 : 0,
       nod: rubbing && close ? 0.025 * Math.sin(now / 110) : phase === 'foam' && rubbing ? 0.02 : 0,
       thrust: 0,
       lift: rubbing && touch.y > 0.68 ? 1 : 0,

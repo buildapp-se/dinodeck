@@ -141,6 +141,8 @@ PROMPTS: dict[str, dict[str, str]] = {
     "meat": {"en": "Who ate meat?"},
     "dig": {"en": "Dig out the animal with your finger!"},
     "torch": {"en": "Shine with your finger!"},
+    "place": {"en": "Drag an animal out!"},
+    "feed": {"en": "Give the animal some food!"},
     "something": {"en": "Something."},
     "which-missing": {"en": "Which number is missing?"},
     "how-long-all": {"en": "How long is the whole line?"},

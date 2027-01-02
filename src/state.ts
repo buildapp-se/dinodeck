@@ -135,6 +135,8 @@ export interface State {
   gold: string[];
   games: Record<string, Games>;
   later: Later;
+  /** What a hand has shown in the scene, once: how an animal and how food is dragged out. */
+  tips: Tip[];
 }
 
 export const TIMERS = [0, 10, 20, 30] as const;
@@ -190,11 +192,14 @@ export const onlyPlayed = (a: State, b: State): boolean => {
   return rest(a) === rest(b);
 };
 
+const TIPS = ['place', 'feed'] as const;
+export type Tip = (typeof TIPS)[number];
+
 export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater() };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater(), tips: [] };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -239,6 +244,7 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     gold: idList('gold'),
     games: parseGames(d.games),
     later,
+    tips: TIPS.filter((tip) => Array.isArray(d.tips) && d.tips.includes(tip)),
   };
 }
 
@@ -254,7 +260,7 @@ export function isBackup(raw: string): boolean {
 
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater() };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater(), tips: [] };
 }
 
 /** A save file takes the place of the collection. What only a grown-up may change stays as it is on this device: play time and "all cards open". */

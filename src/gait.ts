@@ -8,19 +8,43 @@ const M = 0.12;
 const HEAD = `precision mediump float; varying vec2 v; uniform sampler2D t, m, n;
 vec4 skin(sampler2D s, vec2 u) { vec2 on = step(vec2(0.), u) * step(u, vec2(1.)); return texture2D(s, u) * on.x * on.y; }
 `;
+/** How high a wing or a beak goes up and down, as a share of the height: less than M, or the tip is cut off. */
+const FLAP = 0.11;
+/** How high a foot is lifted, as a share of the height. */
+const LIFT = 0.04;
 const AT = `vec2 u = (v - .5) * ${(1 + 2 * M).toFixed(2)} + .5;`;
 
-// Every leg moves as one piece: `n` says which way each point swings, one leg against the next, and 0 halfway between two.
-const WALK = `${HEAD}uniform float a, much, flies, reach;
+// `n` says how each point of the picture swings: 1 in one foot, -1 in the next, and softly from one to the other through the body (legMap),
+// and how near us its leg is. What is seen at a place is the point that has swung there, so it is looked for from both sides: read
+// where it lands, a leg would be drawn twice. `m` is mud, and it lies from `mud` of the height and down.
+const WALK = `${HEAD}uniform float a, much, flies, reach, mud;
+vec2 off(float leg, float w) { return much * leg * vec2(reach * w * sin(a), ${LIFT} * max(0., w * cos(a))); }
+/** The point that is seen at u, and how surely it is that one. */
+vec3 swung(vec2 u, float leg, float w) {
+  vec2 q = u;
+  for (int i = 0; i < 7; i++) q = u + off(leg, i == 0 ? w : texture2D(n, q).r * 2. - 1.);
+  return vec3(q, 1. - smoothstep(.006, .015, distance(q, u + off(leg, texture2D(n, q).r * 2. - 1.))));
+}
 void main() {
   ${AT}
-  float leg = smoothstep(.56, .95, u.y) * (1. - flies);
-  float way = texture2D(n, u).r * 2. - 1.;
+  float leg = smoothstep(.5, .85, u.y) * (1. - flies);
   u.y += much * (1. - leg) * .012 * sin(a * 2. + u.x * 4.) * (1. - flies);
-  u.x += much * leg * reach * way * sin(a);
-  u.y += much * leg * .07 * max(0., way * cos(a));
-  u.y += much * flies * .2 * sin(a) * pow(abs(u.x - .5) * 2., 1.5);
-  gl_FragColor = skin(t, u);
+  u.y += much * flies * ${FLAP} * sin(a) * pow(abs(u.x - .5) * 2., 1.5);
+  vec3 p = vec3(u, 1.), q = p;
+  if (leg > 0.) { // the head, the back and the wings are not searched for: that is most of the picture
+    p = swung(u, leg, 1.);
+    q = swung(u, leg, -1.);
+    // From a far side the search can get lost in the air beside a thin shank: then from where we stand.
+    if (skin(t, p.xy).a * p.z < .5) p = swung(u, leg, 0.);
+  }
+  vec4 one = skin(t, p.xy) * p.z, other = skin(t, q.xy) * q.z;
+  // Where two legs cross, the nearer one is in front.
+  bool second = min(one.a, other.a) > .5 ? texture2D(n, q.xy).a > texture2D(n, p.xy).a : other.a > one.a;
+  vec4 c = second ? other : one;
+  vec2 at = second ? q.xy : p.xy;
+  vec4 on = skin(m, at) * c.a * smoothstep(mud - .06, mud + .06, at.y);
+  on.rgb *= .55 + .95 * dot(c.rgb, vec3(.33)); // the legs stay round under it
+  gl_FragColor = on + c * (1. - on.a);
 }`;
 
 // `m` is what lies on the animal: mud, foam, drops. It bends with the body under it.
@@ -102,14 +126,14 @@ function makeSkin(img: HTMLImageElement, frag: string, shown = 900): Skin | null
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c);
     },
     legs() {
-      const [w, h] = [72, Math.max(8, Math.round((72 * img.naturalHeight) / img.naturalWidth))];
-      const p = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d')!;
+      const [w, h] = [128, Math.max(8, Math.round((128 * img.naturalHeight) / img.naturalWidth))];
+      const p = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true })!;
       p.drawImage(img, 0, 0, w, h);
       const { data } = p.getImageData(0, 0, w, h);
-      const { way, reach } = legMap((x, y) => data[(y * w + x) * 4 + 3]! > 110, w, h);
+      const { way, near, reach } = legMap((x, y) => data[(y * w + x) * 4 + 3]! > 40, w, h);
       g.activeTexture(g.TEXTURE1);
       g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
-      g.texImage2D(g.TEXTURE_2D, 0, g.LUMINANCE, w, h, 0, g.LUMINANCE, g.UNSIGNED_BYTE, Uint8Array.from(way, (s) => 127.5 + 127.5 * s));
+      g.texImage2D(g.TEXTURE_2D, 0, g.LUMINANCE_ALPHA, w, h, 0, g.LUMINANCE_ALPHA, g.UNSIGNED_BYTE, Uint8Array.from({ length: 2 * w * h }, (_, i) => (i % 2 ? 255 * near[i >> 1]! : 127.5 + 127.5 * way[i >> 1]!)));
       return { way: (x, y) => way[Math.min(h - 1, Math.max(0, Math.floor(y * h))) * w + Math.min(w - 1, Math.max(0, Math.floor(x * w)))]!, reach };
     },
     draw: () => g.drawArrays(g.TRIANGLE_STRIP, 0, 4),
@@ -118,52 +142,60 @@ function makeSkin(img: HTMLImageElement, frag: string, shown = 900): Skin | null
   };
 }
 
-/** From here up, a column of picture is a leg or the body, not a foot. */
+/** From here down the picture is feet, and from there on a foot is stiff. */
 const FOOT = 0.82;
+const SOLE = 0.91;
 /**
- * Which leg each point belongs to, from the outline alone: every foot is followed upwards row by row. `way` is 1 and -1 for
- * one leg and the next, `reach` how far a foot can swing without going into its neighbour's space (shares of the width).
+ * How each point swings, from the outline alone: `way` is 1 in one foot and -1 in the next, and in between it changes as evenly as heat
+ * spreads through the body, so nothing that hangs together is ever torn. `near` is how low its foot stands, and so how near us it is.
+ * `reach` is how far a foot can swing without going into its neighbour's space (a share of the width).
  */
-export function legMap(solid: (x: number, y: number) => boolean, w: number, h: number): { way: Int8Array; reach: number } {
-  const own = new Int16Array(w * h).fill(-1);
-  const same: number[] = [];
-  const root = (i: number): number => (same[i] === i ? i : root(same[i]!));
-  const at: { sum: number; n: number }[] = [];
-  const nearest = (y: number, x: number): number => {
-    for (let d = 0; d < w; d++) for (const s of [x - d, x + d]) if (s >= 0 && s < w && own[y * w + s]! >= 0) return own[y * w + s]!;
-    return -1;
-  };
-  for (let y = h - 1; y >= 0; y--) for (let x = 0; x < w; x++) {
-    if (!solid(x, y)) continue;
-    let end = x;
-    while (end < w && solid(end, y)) end++;
-    const below = new Set<number>();
-    if (y < h - 1) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, end); i++) if (own[(y + 1) * w + i]! >= 0) below.add(own[(y + 1) * w + i]!);
-    const low = y >= FOOT * h;
-    // Toes that meet are one foot.
-    if (low) for (const b of below) same[root(b)] = root([...below][0]!);
-    if (low && !below.size) { same.push(same.length); at.push({ sum: 0, n: 0 }); below.add(same.length - 1); }
-    for (let i = x; i < end; i++) {
-      const id = low ? [...below][0]! : y < h - 1 ? nearest(y + 1, i) : -1;
-      own[y * w + i] = id;
-      if (low && id >= 0) { at[id]!.sum += i; at[id]!.n++; }
+export function legMap(solid: (x: number, y: number) => boolean, w: number, h: number): { way: Float32Array; near: Float32Array; reach: number } {
+  const full = Uint8Array.from({ length: w * h }, (_, i) => Number(solid(i % w, Math.floor(i / w))));
+  const top = Math.ceil(FOOT * h);
+  // The feet: what hangs together down there. Toes that meet are one foot.
+  const foot = new Int16Array(w * h).fill(-1);
+  const feet: { x: number; low: number }[] = [];
+  for (let start = top * w; start < w * h; start++) {
+    const todo = [start];
+    let [sum, n, low] = [0, 0, 0];
+    for (let i = todo.pop(); i !== undefined; i = todo.pop()) {
+      if (!full[i] || foot[i]! >= 0) continue;
+      foot[i] = feet.length;
+      const [x, y] = [i % w, Math.floor(i / w)];
+      sum += x;
+      n++;
+      low = Math.max(low, y);
+      for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) if (x + dx >= 0 && x + dx < w && y + dy >= top && y + dy < h) todo.push((y + dy) * w + x + dx);
     }
-    x = end;
+    if (n) feet.push({ x: sum / n, low: low / h });
   }
-  const feet = new Map<number, { sum: number; n: number }>();
-  at.forEach((a, i) => { const f = feet.get(root(i)) ?? { sum: 0, n: 0 }; feet.set(root(i), { sum: f.sum + a.sum, n: f.n + a.n }); });
-  const order = [...feet].map(([id, f]) => ({ id, x: f.sum / f.n })).sort((a, b) => a.x - b.x);
-  const gaps = order.slice(1).map((f, i) => (f.x - order[i]!.x) / w);
-  const signs = new Map(order.map((f, i) => [f.id, i % 2 ? -1 : 1]));
-  const way = new Int8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const id = nearest(y, x);
-    way[y * w + x] = id < 0 ? 0 : signs.get(root(id))!;
-  }
-  return { way, reach: Math.max(0.025, Math.min(0.07, 0.42 * Math.min(1, ...gaps))) };
+  const order = feet.map((f) => f.x).sort((a, b) => a - b);
+  const beside = (i: number) => [[i - 1, i % w > 0], [i + 1, i % w < w - 1], [i - w, i >= w], [i + w, i < w * (h - 1)]] as const;
+  /** From the feet through the whole body, and then to the air beside it. */
+  const spread = (value: (f: { x: number; low: number }) => number): Float32Array => {
+    const out = Float32Array.from(foot, (f) => (f < 0 ? 0 : value(feet[f]!)));
+    for (let n = 0; n < 300; n++) for (let i = w * h - 1; i >= 0.4 * h * w; i--) {
+      if (!full[i] || (foot[i]! >= 0 && i >= SOLE * h * w)) continue;
+      const x = i % w; // written out: this runs a million times
+      const [l, r, u, d] = [x && full[i - 1]!, x < w - 1 && full[i + 1]!, full[i - w]!, full[i + w] ?? 0];
+      const k = +l + +r + u + d;
+      if (k) out[i]! += 1.8 * (((l ? out[i - 1]! : 0) + (r ? out[i + 1]! : 0) + (u ? out[i - w]! : 0) + (d ? out[i + w]! : 0)) / k - out[i]!);
+    }
+    const known = Uint8Array.from(full);
+    const edge = [...full.keys()].filter((i) => full[i]);
+    for (const i of edge) for (const [j, ok] of beside(i)) if (ok && !known[j]) { known[j] = 1; out[j] = out[i]!; edge.push(j); }
+    return out;
+  };
+  const gaps = order.slice(1).map((x, i) => (x - order[i]!) / w);
+  return { way: spread((f) => (order.indexOf(f.x) % 2 ? -1 : 1)), near: spread((f) => f.low), reach: Math.max(0.025, Math.min(0.055, 0.42 * Math.min(1, ...gaps))) };
 }
 
-export interface Walker { canvas: HTMLCanvasElement; draw(phase: number, much: number): void; free(): void }
+export interface Walker { canvas: HTMLCanvasElement; draw(phase: number, much: number, mud?: number): void; /** What the mud looks like. */ coat(c: HTMLCanvasElement): void; free(): void }
+
+/** Where a point over the legs is while the picture is bent: the same as in WALK. Shares of the picture, as is what comes back: how far up it has gone. */
+export const risen = (p: { x: number; y: number }, phase: number, much: number, flies: boolean): number =>
+  much * (flies ? FLAP * Math.sin(phase) * Math.abs(p.x - 0.5) ** 1.5 * 2 ** 1.5 : 0.012 * Math.sin(phase * 2 + p.x * 4));
 
 /** `shown`: how wide the picture is on the screen, in px. */
 export function makeWalker(img: HTMLImageElement, flies: boolean, shown?: number): Walker | null {
@@ -174,7 +206,9 @@ export function makeWalker(img: HTMLImageElement, flies: boolean, shown?: number
   skin.set('reach', reach);
   return {
     canvas: skin.canvas,
-    draw(phase, much) {
+    coat: skin.coat,
+    draw(phase, much, mud = 2) {
+      skin.set('mud', mud);
       skin.set('a', phase);
       skin.set('much', much);
       skin.draw();
