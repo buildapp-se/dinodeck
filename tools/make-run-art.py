@@ -7,7 +7,7 @@
     uv run tools/make-run-art.py
 
 Writes public/img/brook-<period>.webp (seen from the lake in the painting down to the bottom edge) public/img/log.webp
-and public/img/insects.webp.
+public/img/insects.webp and public/img/puddle-<period>.webp.
 """
 import math
 import random
@@ -233,6 +233,32 @@ def insects():
     sheet.save(IMG / "insects.webp", quality=82)
 
 
+def puddle(period, mud):
+    rnd = random.Random(9)
+    w, h = 640, 130
+    cx, cy = w / 2, h / 2
+    grow = lambda q: [(cx + q * (w / 2 - 14) * (1 + 0.05 * math.sin(3 * a) + 0.03 * math.sin(7 * a + 1)) * math.cos(a) * 0.93, cy + q * (h / 2 - 8) * (1 + 0.1 * math.sin(2 * a + 1) + 0.05 * math.sin(5 * a)) * math.sin(a) * 0.88) for a in (k * math.pi / 60 for k in range(120))]
+    art = Image.new("RGB", (w, h), mud)
+    d = ImageDraw.Draw(art, "RGBA")
+    for _ in range(700):  # darkest at the far edge, the sky low in the middle
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h)
+        lit = 0.72 + 0.4 * y / h + rnd.uniform(-0.1, 0.1)
+        strokes(d, rnd, arc(x, y, rnd.uniform(40, 130), rnd.uniform(-2, 2)), rnd.uniform(4, 9), tuple(min(255, int(c * lit)) for c in mud), 150, 6)
+    for _ in range(34):
+        x, y = rnd.gauss(cx - 50, 110), rnd.gauss(h * 0.45, 12)
+        strokes(d, rnd, arc(x, y, rnd.uniform(40, 130), rnd.choice((-2, 2))), rnd.uniform(2, 6), tuple((c + 2 * v) // 3 for c, v in zip(mud, (226, 226, 214))), 105, 6)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    rim = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(rim).polygon(grow(1), fill=205)
+    out.paste(Image.new("RGB", (w, h), tuple(int(c * 0.5) for c in mud)), (0, 0), rim.filter(ImageFilter.GaussianBlur(5)))
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).polygon(grow(0.93), fill=255)
+    out.paste(art, (0, 0), mask.filter(ImageFilter.GaussianBlur(1.6)))
+    out.save(IMG / f"puddle-{period}.webp", quality=76)
+
+
+for p, mud in (("triassic", (134, 62, 34)), ("jurassic", (108, 72, 42)), ("cretaceous", (112, 92, 68))):
+    puddle(p, mud)
 for p in TUFTS:
     brook(p)
 log()

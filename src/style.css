@@ -681,9 +681,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes tap-ring { 0%, 42% { transform: scale(.3); opacity: 0; } 50% { transform: scale(.7); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
 .spark { position: absolute; aspect-ratio: 1; background: #ffd23f; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: drop 700ms both; }
 /* Each landscape has its own mud. */
-.run-stage[data-bg='triassic'] { --mud: #93401f; --mud-2: #b45a32; --seam: url(/img/seam-triassic.webp); }
-.run-stage[data-bg='jurassic'] { --seam: url(/img/seam-jurassic.webp); }
-.run-stage[data-bg='cretaceous'] { --mud: #59636b; --mud-2: #7b868c; --seam: url(/img/seam-cretaceous.webp); }
+.run-stage[data-bg='triassic'] { --mud: #93401f; --mud-2: #b45a32; --seam: url(/img/seam-triassic.webp); --pool: url(/img/puddle-triassic.webp); }
+.run-stage[data-bg='jurassic'] { --seam: url(/img/seam-jurassic.webp); --pool: url(/img/puddle-jurassic.webp); }
+.run-stage[data-bg='cretaceous'] { --mud: #5c4a36; --mud-2: #8a7355; --seam: url(/img/seam-cretaceous.webp); --pool: url(/img/puddle-cretaceous.webp); }
 .run-shadow { position: absolute; left: 0; top: 0; width: calc(var(--w) * .8); height: calc(var(--w) * .09); border-radius: 50%; background: radial-gradient(closest-side, rgb(46 26 12 / .5), transparent); }
 .mud-on { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @supports not ((mask-image: none) or (-webkit-mask-image: none)) { .mud-on { display: none; } }
@@ -702,7 +702,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-mouth.gone { animation: none; }
 @keyframes mouth { 50% { scale: .82; } }
 @media (prefers-reduced-motion: reduce) { .run-mouth { animation: none; } }
-.puddle { position: absolute; left: 0; top: 0; width: var(--puddle); height: calc(var(--puddle) * .17); border-radius: 46% 54% 38% 62% / 58% 44% 56% 42%; transform: translate(-50%, -35%); background: radial-gradient(ellipse 22% 16% at 30% 34%, rgb(255 240 215 / .75), transparent), radial-gradient(ellipse 12% 10% at 66% 28%, rgb(255 240 215 / .5), transparent), var(--mud, #6b4527); box-shadow: 0 0 0 2px var(--mud-2, #8a6040), 0 0 10px 4px rgb(80 46 22 / .45); transition: opacity 300ms; }
+.puddle { position: absolute; left: 0; top: 0; width: calc(var(--puddle) * 1.06); height: calc(var(--puddle) * .2); transform: translate(-50%, -38%); background: var(--pool) 0 0 / 100% 100%; transition: opacity 300ms; }
 .gone { opacity: 0; transition: opacity 300ms; }
 .dust, .drop { position: absolute; aspect-ratio: 1; border-radius: 50%; margin-top: -4px; animation: puff 550ms ease-out both; }
 .dust { background: radial-gradient(closest-side, rgb(255 240 212 / .85), rgb(240 212 168 / .55) 60%, transparent); }
