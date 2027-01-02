@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import type { Period } from './dinos.ts';
 import { LANDS } from './landscape.ts';
-import { afloat, berth, clearest, crowded, depthAt, frameOf, inTheWay, moor, overlap, ownSize, scaled, tiny, type Area } from './spots.ts';
+import { homeOf, type Home } from './faces.ts';
+import { afloat, berth, clearest, crowded, depthAt, dry, frameOf, inTheWay, makeRoom, moor, overlap, ownSize, scaled, tiny, toolSpot, type Area } from './spots.ts';
 import { MAX_SIZE, MIN_SIZE } from './state.ts';
 
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -56,12 +58,12 @@ test('berth: twelve animals one after another stand apart, whole on the screen a
   for (const [w, h, strip] of SCREENS) for (const bg of Object.keys(LANDS) as Period[]) for (let seed = 0; seed < 8; seed++) {
     const f = frameOf(w, h);
     const rnd = seeded(seed);
-    const all: { x: number; y: number; size: number; ratio: number }[] = [];
+    const all: { x: number; y: number; size: number; ratio: number; home: Home }[] = [];
     const box = (o: (typeof all)[number]): Area => ({ left: f.left + (o.x - o.size / 2) * f.worldWidth, top: f.top + o.y * f.worldHeight - (o.size * f.worldWidth * o.ratio) / 2, width: o.size * f.worldWidth, height: o.size * f.worldWidth * o.ratio });
     for (let i = 0; i < 12; i++) {
       const home = i % 6 === 4 ? 'air' : i % 6 === 5 ? 'water' : 'ground';
       const ratio = 0.5 + 0.5 * rnd();
-      const spot = { ...berth(f, bg, { home, size: ownSize(f, 1 + 20 * rnd()) * crowded(12), ratio }, all, rnd), ratio };
+      const spot = { ...berth(f, bg, { home, size: ownSize(f, 1 + 20 * rnd()) * crowded(12), ratio }, all, rnd), ratio, home } as const;
       const b = box(spot);
       const where = `${w}x${h} ${bg} ${seed}: ${home} ${i} ${JSON.stringify(b)}`;
       assert.ok(b.left >= (home === 'ground' ? 5 : strip - 1) && b.left + b.width <= w, where);
@@ -81,15 +83,66 @@ test('berth: the first animals stand in front, beside each other, and clearest f
   for (const [w, h] of [[377, 560], [960, 640]] as const) for (let seed = 0; seed < 20; seed++) {
     const f = frameOf(w, h);
     const rnd = seeded(seed);
-    const all: { x: number; y: number; size: number; ratio: number }[] = [];
+    const all: { x: number; y: number; size: number; ratio: number; home: Home }[] = [];
     const feet = (o: (typeof all)[number]): number => f.top + o.y * f.worldHeight + (o.size * f.worldWidth * o.ratio) / 2;
     const ground = f.top + LANDS.cretaceous.water[3] * f.worldHeight;
-    all.push({ ...berth(f, 'cretaceous', { home: 'ground', size: ownSize(f, 9), ratio: 0.6 }, all, rnd), ratio: 0.6 });
-    all.push({ ...berth(f, 'cretaceous', { home: 'ground', size: ownSize(f, 4), ratio: 0.6 }, all, rnd), ratio: 0.6 });
+    all.push({ ...berth(f, 'cretaceous', { home: 'ground', size: ownSize(f, 9), ratio: 0.6 }, all, rnd), ratio: 0.6, home: 'ground' });
+    all.push({ ...berth(f, 'cretaceous', { home: 'ground', size: ownSize(f, 4), ratio: 0.6 }, all, rnd), ratio: 0.6, home: 'ground' });
     assert.ok(feet(all[0]!) > (ground + h) / 2, `${w} ${seed}: in the near half, ${feet(all[0]!)}`);
     assert.ok(overlap(...(all.map((o) => ({ left: o.x - o.size / 2, top: (o.y * f.worldHeight) / f.worldWidth - (o.size * o.ratio) / 2, width: o.size, height: o.size * o.ratio })) as [Area, Area])) < 0.1, `${w} ${seed}`);
   }
   const box = (x: number): Area => ({ left: x, top: 0, width: 10, height: 10 });
   assert.equal(clearest([0, 5, 30], box, [box(0)]), 30);
   assert.equal(clearest([0, 5], box, [box(0)]), 5, 'the least covered');
+});
+
+/** Height as a share of the width, from the file's own header. */
+const ratioOf = (id: string): number => { const b = readFileSync(`public/img/${id}.webp`); return (b.readUIntLE(27, 3) + 1) / (b.readUIntLE(24, 3) + 1); };
+const RATIOS = new Map(DINOS.map((d) => [d.id, ratioOf(d.id)]));
+
+test('twelve animals tapped in any order, three swimmers in every other scene: the new ones and the swimmers are seen', () => {
+  const news: number[] = [], seas: number[] = [], ends: number[] = [];
+  for (const [w, h] of SCREENS) for (const bg of Object.keys(LANDS) as Period[]) for (let seed = 0; seed < 25; seed++) {
+    const f = frameOf(w, h);
+    const rnd = seeded(seed * 77 + 3);
+    const all: { home: Home; x: number; y: number; size: number; ratio: number }[] = [];
+    const tall = (o: { size: number; ratio: number }): number => (o.size * o.ratio * f.worldWidth) / f.worldHeight;
+    const box = (o: (typeof all)[number]): Area => ({ left: o.x - o.size / 2, top: o.y - tall(o) / 2, width: o.size, height: o.home === 'water' ? dry(tall(o), o.size) : tall(o), air: o.home === 'air' });
+    const near = (a: Area): number => (a.air ? 9 : a.top + a.height);
+    const seen = (o: (typeof all)[number]): number => {
+      const [b, before] = [box(o), all.filter((i) => i !== o).map(box).filter((a) => near(a) > near(box(o)))];
+      const spots = Array.from({ length: 400 }, (_, i) => [b.left + (((i % 20) + 0.5) / 20) * b.width, b.top + ((Math.floor(i / 20) + 0.5) / 20) * b.height] as const);
+      return spots.filter(([x, y]) => !before.some((a) => x > a.left && x < a.left + a.width && y > a.top && y < a.top + a.height)).length / 400;
+    };
+    const order = [...DINOS].map((d) => ({ d, r: rnd() })).sort((a, b) => a.r - b.r).map((o) => o.d).slice(0, 12);
+    if (seed % 2) order.splice(6, 3, ...DINOS.filter((d) => ['mosasaurus', 'plesiosaurus', 'archelon'].includes(d.id)));
+    order.forEach((d, n) => {
+      const was = all.map(tall);
+      const k = crowded(n + 1) / crowded(n);
+      all.forEach((o, i) => { o.size = scaled(f, o.size, k); if (o.home === 'ground') o.y += (was[i]! - tall(o)) / 2; if (o.home === 'water') o.y = afloat(bg, tall(o)); });
+      const [home, ratio] = [homeOf(d), RATIOS.get(d.id)!];
+      const o = { home, ratio, ...berth(f, bg, { home, size: scaled(f, ownSize(f, d.lengthM), crowded(n + 1)), ratio }, all, rnd) };
+      all.push(o);
+      if (home === 'water') { const sea = all.filter((i) => i.home === 'water'); makeRoom(f, bg, sea.map(box), all.filter((i) => i.home !== 'water').map(box)).forEach((x, i) => { sea[i]!.x = x; }); }
+      news.push(seen(o));
+      for (const s of all) if (s.home === 'water') seas.push(seen(s));
+    });
+    ends.push(...all.map(seen));
+  }
+  /** So much is seen of all but the worst `share` of them. Boxes: of the animals themselves more shows, and a new one stands in front of all at first (sceneView.ts). */
+  const but = (share: number, a: number[]): number => a.sort((x, y) => x - y)[Math.floor(share * a.length)]!;
+  assert.ok(but(0.03, news) > 0.5, `new ones: ${but(0.03, news)}`);
+  assert.ok(but(0.1, seas) > 0.6, `swimmers: ${but(0.1, seas)}`);
+  assert.ok(but(0.05, ends) > 0.55, `at the end: ${but(0.05, ends)}`);
+});
+
+test('toolSpot: never on the food, off the chosen animal and the others when it can, and it stays where it is for a trifle', () => {
+  const [size, home, foods] = [{ left: 0, top: 0, width: 212, height: 56 }, { left: 82, top: 8 }, { left: 8, top: 140, width: 52, height: 170 }];
+  const box = (left: number, top: number, width: number, height: number): Area => ({ left, top, width, height });
+  const at = (chosen: Area, others: Area[], now?: { left: number; top: number }) => toolSpot(377, 448, size, home, chosen, others, [foods], now);
+  assert.deepEqual(at(box(100, 300, 120, 80), []), home);
+  const [high, low] = [box(100, 5, 200, 130), box(90, 330, 200, 90)];
+  const spot = at(high, [low]);
+  for (const a of [high, low, foods]) assert.equal(overlap({ ...size, ...spot }, a), 0, JSON.stringify(spot));
+  assert.deepEqual(at(box(100, 300, 120, 80), [], { left: 82, top: 200 }), { left: 82, top: 200 });
 });

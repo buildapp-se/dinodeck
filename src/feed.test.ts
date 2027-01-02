@@ -29,6 +29,8 @@ test('pickEater: the nearest that eats it, never a busy one', () => {
   assert.equal(pickEater(items, new Set([near]), 'meat', food, DINOS), far);
   assert.equal(pickEater(items, new Set([near, far]), 'meat', food, DINOS), undefined);
   assert.equal(pickEater(items, new Set(), 'fish', food, DINOS), undefined);
+  const fed = new Map([[near, 2], [far, 1]]);
+  assert.equal(pickEater(items, new Set(), 'meat', food, DINOS, (i) => i, (i) => fed.get(i) ?? 0), far, 'the hungriest before the nearest');
   // The scene is wider than high: 0.2 across is further than 0.25 down.
   assert.equal(pickEater([at('velociraptor', 0.7, 0.8), at('allosaurus', 0.5, 0.55)], new Set(), 'meat', food, DINOS)!.id, 'allosaurus');
 });

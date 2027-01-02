@@ -13,12 +13,12 @@ export const eats = (d: Pick<Dino, 'diet' | 'group'>, food: Food): boolean =>
 
 interface Point { x: number; y: number }
 
-/** The nearest animal in the scene that eats this and is not busy. `where`: a strolling animal is not at its own place. */
-export function pickEater(items: readonly SceneItem[], busy: ReadonlySet<SceneItem>, food: Food, at: Point, dinos: readonly Dino[], where: (i: SceneItem) => Point = (i) => i): SceneItem | undefined {
+/** Of the animals in the scene that eat this and are not busy, the one that has waited longest for food (`fed`: when it last got some), and of those the nearest. `where`: a strolling animal is not at its own place. */
+export function pickEater(items: readonly SceneItem[], busy: ReadonlySet<SceneItem>, food: Food, at: Point, dinos: readonly Dino[], where: (i: SceneItem) => Point = (i) => i, fed: (i: SceneItem) => number = () => 0): SceneItem | undefined {
   const far = (i: SceneItem): number => Math.hypot((where(i).x - at.x) * 1.5, where(i).y - at.y); // the scene is 3:2
   return items
     .filter((i) => !busy.has(i) && dinos.some((d) => d.id === i.id && eats(d, food)))
-    .reduce<SceneItem | undefined>((best, i) => (best && far(best) <= far(i) ? best : i), undefined);
+    .reduce<SceneItem | undefined>((best, i) => (best && (fed(best) - fed(i) || far(best) - far(i)) <= 0 ? best : i), undefined);
 }
 
 /** An animal that comes walking when nobody in the scene eats this: on land before the sea's, then one from the scene's own period. */
