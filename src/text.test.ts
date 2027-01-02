@@ -46,7 +46,7 @@ test('every animal has sources that say what they back, never Wikipedia alone, a
     for (const part of ['facts', 'food'] as const) assert.ok(parts.includes(part), `${d.id}: nothing backs ${part}`);
     if (d.colour !== 'guess') assert.ok(parts.includes('colour'), `${d.id}: nothing backs the colour`);
     assert.equal(new Set(list.map((x) => x.url)).size, list.length, d.id);
-    assert.ok(list.some((x) => x.label.sv !== 'Wikipedia'), `${d.id}: rests on Wikipedia alone`);
+    assert.ok(list.some((x) => !x.label.sv.startsWith('Wikipedia')), `${d.id}: rests on Wikipedia alone`);
     for (const x of list) {
       assert.match(x.url, /^https:\/\//, d.id);
       assert.doesNotMatch(x.label.en, /m\.fl|undefined/, d.id);

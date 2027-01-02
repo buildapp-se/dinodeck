@@ -94,7 +94,7 @@ export const SOUND_KIND: Record<string, Kind> = {
   shonisaurus: 'water',
   cryolophosaurus: 'mouth',
   anurognathus: 'mouth',
-  liopleurodon: 'ear',
+  liopleurodon: 'water',
   amargasaurus: 'ear',
   ouranosaurus: 'nose',
   deinocheirus: 'throat',
