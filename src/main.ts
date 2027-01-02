@@ -35,7 +35,7 @@ import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
-import { artSrc, babySrc, roarSrc } from './cute.ts';
+import { artSrc, babySrc, clueHtml, roarSrc } from './cute.ts';
 import { capital, colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
@@ -288,6 +288,9 @@ function sourcesHtml(d: Dino): string {
   return `<details class="more source"><summary>${t(l, 'sources')} (${sources.length})</summary><ul>${sources.map(line).join('')}${note ? `<li>${note[l]}</li>` : ''}</ul></details>`;
 }
 
+/** What the card will do if it is let go now (deck.ts). */
+const cue = (what: 'save' | 'skip'): string => `<span class="cue cue-${what}" aria-hidden="true">${icon(what === 'save' ? 'heart' : 'forward')}</span>`;
+
 function buildCard(d: Dino, depth: number): HTMLElement {
   const l = lang();
   const card = document.createElement('article');
@@ -307,14 +310,14 @@ function buildCard(d: Dino, depth: number): HTMLElement {
           <h2 lang="la">${d.name}</h2>
           <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
         </div>
-        <span class="cue cue-skip" aria-hidden="true">→</span>
       </div>
       <div class="face back hint-back">
         <h3>${t(l, 'aHint')}</h3>
-        <div class="loupe" data-land="${landOf(d)}"><img src="img/close/${d.id}.webp" alt=""></div>
+        <div class="loupe" data-land="${landOf(d)}">${clueHtml(d.id, state.cute)}</div>
         <p>${t(l, 'winToSee')}${hasLine('clue') ? ` ${readLine('clue')}` : ''}</p>
         <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
-      </div>`;
+      </div>
+      ${cue('skip')}`;
     showFace(card, false);
     return card;
   }
@@ -335,13 +338,12 @@ function buildCard(d: Dino, depth: number): HTMLElement {
         <a class="bath-link" href="#/bada/${d.id}" aria-label="${t(l, 'bath')}">${icon('shower')}</a>
       </div>
       </div>
-      <span class="cue cue-save" aria-hidden="true">♥</span>
-      <span class="cue cue-skip" aria-hidden="true">→</span>
     </div>
     <div class="face back">
       <div class="scroll">${introHtml(d, scaleHtml(d))}${didYouKnow(l, d)}${soundHtml(d)}</div>
       <a class="read-more" href="#/dino/${d.id}">${t(l, 'readMore')} ${icon('forward')}</a>
-    </div>`;
+    </div>
+    ${cue('save')}${cue('skip')}`;
   showFace(card, false);
   fitScale(card, d);
   return card;
@@ -406,6 +408,9 @@ function wantMe(card: HTMLElement): void {
   for (const win of card.querySelectorAll('.win')) win.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 800, delay: 250 });
 }
 
+/** The card the last swipe or heart made a favourite: the button back to it shows a heart until another card is turned. */
+let justSaved = '';
+
 const handlers: DragHandlers = {
   tap(at) {
     const card = topCard();
@@ -440,10 +445,12 @@ const handlers: DragHandlers = {
   },
   swipe(dir) {
     markOnboarded();
+    justSaved = '';
     const id = queue[0];
     const d = id ? byId.get(id) : undefined;
     if (dir > 0 && id && d && isOpen(d) && !state.favorites.includes(id)) {
       update(() => { if (!state.favorites.includes(id)) state.favorites = [...state.favorites, id]; });
+      justSaved = id;
       renderNav();
     }
     queue = advance(queue);
@@ -583,6 +590,8 @@ function showHeart(): void {
   const save = view.querySelector('#save');
   save?.classList.toggle('on', saved);
   save?.setAttribute('aria-pressed', String(saved));
+  save?.classList.toggle('undo', saved && id === justSaved);
+  view.querySelector('#prev')?.classList.toggle('saved', !!justSaved && queue.at(-1) === justSaved && state.favorites.includes(justSaved));
 }
 
 /** A card that is swiped away goes last, so the one before is the last of the deck. It comes back in from the left. */

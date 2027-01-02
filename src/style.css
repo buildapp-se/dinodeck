@@ -154,8 +154,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   opacity: 0;
   pointer-events: none;
 }
-.cue-save { left: 20px; color: var(--heart); }
-.cue-skip { right: 20px; color: var(--muted); }
+.cue svg { width: 62%; height: 62%; }
+.cue-save { left: 38%; color: var(--heart); } /* towards the middle of the screen as the card leaves it */
+.cue-save svg { fill: currentColor; }
+.cue-skip { left: 62%; background: var(--forest); color: var(--card); }
 /* A card just won carries a NY badge until it has been turned over. */
 .card .badge.new { position: absolute; top: 14px; right: 14px; padding: 5px 12px; border-radius: var(--r-pill); background: var(--heart); color: var(--card); font-size: .9rem; font-weight: 800; letter-spacing: .05em; rotate: 8deg; box-shadow: var(--shadow-btn); animation: star-in .45s var(--ease-out) both; }
 
@@ -225,6 +227,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* Every button gives under the finger, and springs back as smoothly as it went down. */
 :is(.round, .chip, .big, .tile, .tray button, .seg button, .row, .paint button) { transition: transform var(--t-tap) var(--ease-out), background-color 160ms; }
 :is(.chip, .big, .tile, .tray button, .seg button, .row, .paint button):not(:disabled):active { transform: scale(.96); }
+/* A card just saved with a swipe: the way back to it carries its heart, and there the lit heart asks to be seen. */
+#prev { position: relative; }
+#prev b { position: absolute; top: -8px; right: -8px; display: none; width: 30px; height: 30px; padding: 5px; border-radius: 50%; background: var(--card); color: var(--heart); box-shadow: var(--shadow-btn); animation: star-in 360ms var(--ease-out); }
+#prev b svg { display: block; width: 20px; height: 20px; fill: currentColor; }
+#prev.saved b { display: block; }
+#save.undo { animation: hint-pulse 900ms ease-in-out 2; }
 
 /* Favourites */
 .grid {
@@ -930,7 +938,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .loupe[data-land='cretaceous'] { --glass: #e9ebc9; }
 .loupe[data-land='sea'] { --glass: #bfe3ea; }
 .loupe::before { content: ''; position: absolute; z-index: -2; left: 88%; top: 92%; width: 30%; height: 11%; border-radius: 4px 12px 12px 4px; background: #a8742c; box-shadow: inset 0 -5px 0 rgb(46 26 12 / .25); transform: rotate(45deg); transform-origin: 0 50%; }
-.loupe img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.loupe > img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.peek { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.peek img { position: absolute; left: 50%; top: 50%; max-width: none; }
 
 /* A picture beside its words: what the sound came from. */
 .know li.beside { margin: 10px 0 10px -20px; }
