@@ -111,6 +111,8 @@ export const UI = {
   leafStays: { sv: 'Bladet följer med till scenen!', en: 'The leaf joins the scene!' },
   isFull: { sv: 'är mätt!', en: 'is full!' },
   bath: { sv: 'Bada', en: 'Bath' },
+  dragOut: { sv: 'Dra ut ett djur!', en: 'Drag an animal out!' },
+  feedIt: { sv: 'Ge djuret mat!', en: 'Give the animal some food!' },
   rub: { sv: 'Gnugga', en: 'Rub' },
   rinse: { sv: 'Skölj', en: 'Rinse' },
   dry: { sv: 'Torka', en: 'Dry' },

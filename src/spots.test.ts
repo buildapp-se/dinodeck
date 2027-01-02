@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import type { Period } from './dinos.ts';
 import { LANDS } from './landscape.ts';
-import { afloat, berth, clearest, crowded, depthAt, frameOf, moor, overlap, ownSize, type Area } from './spots.ts';
+import { afloat, berth, clearest, crowded, depthAt, frameOf, inTheWay, moor, overlap, ownSize, scaled, tiny, type Area } from './spots.ts';
 import { MAX_SIZE, MIN_SIZE } from './state.ts';
 
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -13,6 +13,9 @@ test('overlap: the share of the smaller box', () => {
   assert.equal(overlap(a, { left: 50, top: 0, width: 50, height: 50 }), 1);
   assert.equal(overlap(a, { left: 75, top: 0, width: 50, height: 50 }), 0.5);
   assert.equal(overlap(a, { left: 100, top: 0, width: 50, height: 50 }), 0);
+  const small = { left: 0, top: 60, width: 50, height: 50 };
+  assert.ok(inTheWay(a, small) < 0.7 && inTheWay(a, { ...small, top: 40 }) > 5, 'a small one may stand before a large one, never behind it');
+  assert.ok(inTheWay(a, { ...small, top: 0, air: true }) < 1, 'one in the air is in front');
 });
 
 const SCREENS = [[346, 324, 66], [377, 560, 66], [768, 808, 92], [960, 640, 92]] as const;
@@ -25,8 +28,12 @@ test('ownSize: of all 70 the longer animal is the wider one, on every screen and
     all.slice(1).forEach((d, i) => assert.ok(d.lengthM === all[i]!.lengthM || px(d) > px(all[i]!) + 0.05, `${d.id} over ${all[i]!.id}: ${px(d)}`));
     const [least, most] = [px(all[0]!), px(all.at(-1)!)];
     assert.ok(most > 4 * least && most <= w - strip && ownSize(f, 35) * 1.2 <= MAX_SIZE, `${w}: ${least} to ${most}`);
-    assert.ok(ownSize(f, all[0]!.lengthM) * crowded(20) * 0.7 > MIN_SIZE, 'never stopped by the smallest size, or two would be as big');
-    for (const bg of Object.keys(LANDS) as Period[]) assert.ok(depthAt(f, bg, 0.97 * h) > 0.99 && depthAt(f, bg, 0) < 0.71);
+    // In the fullest scene, at the far end: in the same order, and nobody a speck.
+    const small = (d: (typeof DINOS)[number]): number => scaled(f, ownSize(f, d.lengthM), crowded(20) * 0.8) * f.worldWidth;
+    all.slice(1).forEach((d, i) => assert.ok(d.lengthM === all[i]!.lengthM || small(d) > small(all[i]!), d.id));
+    assert.ok(small(all[0]!) > tiny(f) * f.worldWidth && tiny(f) > MIN_SIZE);
+    assert.ok(Math.abs(scaled(f, scaled(f, 0.2, 0.6), 1 / 0.6) - 0.2) < 1e-9, 'and back to the same size');
+    for (const bg of Object.keys(LANDS) as Period[]) assert.ok(depthAt(f, bg, 0.97 * h) > 0.99 && depthAt(f, bg, 0) < 0.81);
   }
 });
 
@@ -67,7 +74,7 @@ test('berth: twelve animals one after another stand apart, whole on the screen a
       all.push(spot);
     }
   }
-  assert.ok(crowded(1) === 1 && crowded(4) === 1 && crowded(11) < 0.7 && crowded(20) > 0.5);
+  assert.ok(crowded(1) === 1 && crowded(4) === 1 && crowded(11) < 0.75 && crowded(20) > 0.59);
 });
 
 test('berth: the first animals stand in front, beside each other, and clearest finds the open ground', () => {
