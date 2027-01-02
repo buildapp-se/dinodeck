@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mock, test, type TestContext } from 'node:test';
 
-import { renderBath } from './bathView.ts';
+import { bathFrame, renderBath } from './bathView.ts';
 import { DINOS } from './catalog.ts';
 
 /** Just enough of a page for the bath. `paper`: what a canvas draws with, null in a browser without one. */
@@ -26,7 +26,7 @@ function page(ctx: TestContext, paper: (canvas: object) => unknown) {
   set('ResizeObserver', class { constructor(f: () => void) { at.resized = f; } observe() {} disconnect() { at.watching = false; } });
   set('requestAnimationFrame', () => { throw new Error('no loop here'); });
 
-  renderBath({ innerHTML: '', querySelector: part } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() { at.roars++; }, chime() {}, hush() { at.hushed++; }, say() {} });
+  renderBath({ innerHTML: '', querySelector: part } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() { at.roars++; }, chime() {}, hush() { at.hushed++; }, say() {}, read: (text) => text });
   const load = async (): Promise<void> => { part('.bath .art img').dispatchEvent(new Event('load')); await new Promise((r) => setImmediate(r)); };
   return { at, part, load };
 }
@@ -36,8 +36,10 @@ test('without a canvas the animal is clean at once, the end panel survives hamme
   await load();
   mock.timers.tick(900);
   assert.equal(at.roars, 1);
+  assert.doesNotMatch(part('p').innerHTML, /är ren!/, 'first the animal alone');
+  mock.timers.tick(1200);
   assert.match(part('p').innerHTML, /är ren!/);
-  assert.match((part('.clean-fact') as unknown as { textContent: string }).textContent, /^Avtryck i sten visar små fjäll/);
+  assert.match(part('.clean-fact').innerHTML, /^(Avtryck i sten visar|Armarna var korta|Tänderna kunde bli)/);
   const stopped = (): boolean => { const e = new Event('click', { cancelable: true }); part('.run-end').dispatchEvent(e); return e.defaultPrevented; };
   at.clock += 300;
   assert.equal(stopped(), true, 'still hammering');
@@ -49,6 +51,17 @@ test('without a canvas the animal is clean at once, the end panel survives hamme
   at.resized();
   assert.equal(at.hushed, quiet + 1);
   assert.equal(at.watching, false);
+});
+
+test('bathFrame: neither the button nor the end panel covers the animal, on any screen, whatever its shape', () => {
+  for (const [w, h] of [[336, 470], [369, 690], [776, 1060], [1200, 590], [620, 290]] as const) for (const ratio of [0.43, 0.7, 1.06]) for (const panel of [0, 190]) {
+    const f = bathFrame(w, h, ratio, panel);
+    const name = `${w}x${h} ${ratio} ${panel}`;
+    const feet = 0.92 * h - f.lift;
+    assert.ok(feet - f.width * ratio >= 10 && f.width <= w - f.side, name);
+    if (h >= 400) assert.ok(h - feet >= (panel ? panel + 12 : 68), `${name}: ${h - feet} under the feet`);
+    else if (panel) assert.ok(f.side >= 270, name);
+  }
 });
 
 test('a hand that stays when the other lifts goes on washing, and a painting that comes after the bath is no error', async (ctx) => {

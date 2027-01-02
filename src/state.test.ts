@@ -21,7 +21,7 @@ test('parseState survives junk and sets unknown ids aside', () => {
     favorites: ['triceratops'],
     won: ['spinosaurus'],
     seen: ['spinosaurus'],
-    scene: { bg: 'jurassic', items: [{ id: 'triceratops', x: 1, y: 0.7, size: 0.12, flip: false }] },
+    scene: { bg: 'jurassic', items: [{ id: 'triceratops', x: 1, y: 0.7, size: 0.01, flip: false }] },
     unlockAll: false,
     muted: true,
     cute: false,

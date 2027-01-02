@@ -77,10 +77,22 @@ export function quiet(): void {
   cut?.();
 }
 
+/** Where one sentence of a clip begins and ends, in seconds, and which word it starts with. Null when the clip does not say it. */
+export function stretch(clip: { text: string; words: readonly (readonly number[])[] }, sentence: string): { from: number; to: number; first: number } | null {
+  const at = clip.text.indexOf(sentence);
+  if (at < 0) return null;
+  const first = clip.text.slice(0, at).split(' ').length - 1;
+  const last = first + sentence.split(' ').length - 1;
+  if (!clip.words[last]) return null;
+  const [before, after] = [clip.words[first - 1]?.[1] ?? 0, clip.words[last + 1]?.[0] ?? Infinity];
+  const [starts, ends] = [clip.words[first]![0]!, clip.words[last]![1]!];
+  return { from: Math.max((before + starts) / 2, starts - 0.1), to: Math.min((ends + after) / 2, ends + 0.25), first }; // a little air, never the word beside
+}
+
 /** Plays one sound, cutting off the one before it. Has to be called from a tap: browsers allow no sound before one.
  *  `onStart` gets a clock once the sound starts: seconds into it, or null once it has ended or been cut off.
- *  `onEnd` comes when it has been heard to the end, never when it was cut off. */
-export function play(url: string, onStart?: (elapsed: () => number | null) => void, onEnd?: () => void): void {
+ *  `onEnd` comes when it has been heard to the end, never when it was cut off. `part`: only from there to there, in seconds. */
+export function play(url: string, onStart?: (elapsed: () => number | null) => void, onEnd?: () => void, part?: { from: number; to: number }): void {
   const audio = audioCtx();
   if (!audio) return;
   // The last tap wins: stop now, and a slower sound that finishes loading later stays quiet.
@@ -96,8 +108,9 @@ export function play(url: string, onStart?: (elapsed: () => number | null) => vo
       volume = audio.createGain();
       source.connect(volume).connect(audio.destination);
       source.onended = () => { if (playing === source) { playing = undefined; onEnd?.(); } };
-      source.start();
-      const t0 = audio.currentTime;
+      if (part) source.start(0, part.from, part.to - part.from);
+      else source.start();
+      const t0 = audio.currentTime - (part?.from ?? 0);
       onStart?.(() => (playing === source ? audio.currentTime - t0 : null));
     })
     // No sound this time (offline before the files were saved, say). The card works without it, so nothing is shown.

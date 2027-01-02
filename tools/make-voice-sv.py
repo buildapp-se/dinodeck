@@ -47,6 +47,8 @@ PROMPTS = {
     "meat": "Vem åt kött?",
     "dig": "Gräv fram djuret med fingret!",
     "torch": "Lys med fingret!",
+    "flap": "Tryck så flaxar jag!",
+    "flap-twice": "Flaxa en gång till i luften!",
     "who-animal": "Vilket djur är det?",
     "odd": "Vilken är inte en dinosaurie?",
     "sum": "Hur mycket blir det?",

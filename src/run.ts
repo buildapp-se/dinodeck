@@ -31,31 +31,40 @@ const MUD_H = 0.12;
 const LOG_MS = 260;
 const LOG_H = 0.2;
 /** How high over the mouth of one on the ground a piece hangs. */
-export const heightOf = (i: Pick<Item, 'kind'>): number => (i.kind === 'gold' ? GOLD : i.kind === 'top' ? TOP : i.kind === 'high' ? HIGH : 0);
+export const heightOf = (i: Pick<Item, 'kind' | 'high'>): number => (i.kind === 'trail' ? i.high! : i.kind === 'gold' ? GOLD : i.kind === 'top' ? TOP : i.kind === 'high' ? HIGH : 0);
 /** The golden piece hangs over what is in the way. It is not needed: only a jump that is at its top just there gets it. */
 const GOLD = 1.05;
 const GOLD_H = 0.88;
 const GOLD_MS = 45;
 /** And only one that was waited for: a press this soon after another is hammering. */
 const NEAT_MS = 700;
-const GAP: readonly [number, number] = [2100, 2700];
+/** A trail hangs along one jump (or a double one), and this much of it is a whole one: for the child who wants more than food. Nothing is lost without it. */
+const TRAIL = [0.2, 0.35, 0.5, 0.65, 0.8] as const;
+export const WHOLE = 4;
+const TRAIL_MS = 90;
+const TRAIL_H = 0.3;
+/** Ms between two things, at least and at most, and at most in a run that has a trail as well: it must not be longer for that. */
+const GAP = [2100, 2700, 2300] as const;
 const AHEAD_MS = 8000;
 const BEHIND_MS = 4000;
 
-export type Kind = 'low' | 'high' | 'top' | 'mud' | 'log' | 'river' | 'gold';
+export type Kind = 'low' | 'high' | 'top' | 'mud' | 'log' | 'river' | 'gold' | 'trail';
 const isFood = (i: Item): boolean => i.kind === 'low' || i.kind === 'high' || i.kind === 'top';
-/** What there is in a run besides food and puddles. `friend` runs along, `double`: one more jump in the air. */
-export interface Extras { log?: boolean; river?: boolean; double?: boolean; friend?: boolean }
+/** What there is in a run besides food and puddles. `friend` runs along, `double`: one more jump in the air, `trail`: golden flowers along a jump. */
+export interface Extras { trail?: boolean; log?: boolean; river?: boolean; double?: boolean; friend?: boolean }
 /** The first runs: each has one new thing. Then they are mixed, always with a friend or a jump in the air. */
-const FIRST: readonly Extras[] = [{}, { log: true }, { friend: true, log: true }, { river: true }, { double: true, friend: true }];
+const FIRST: readonly Extras[] = [{}, { trail: true }, { trail: true, log: true }, { trail: true, friend: true, log: true }, { trail: true, river: true }, { trail: true, double: true, friend: true }];
 export function planRun(n: number, rnd: () => number): Extras {
   const double = rnd() < 0.5;
-  return FIRST[n] ?? { log: n % 2 === 0, river: n % 2 === 1, double, friend: !double || rnd() < 0.5 };
+  return FIRST[n] ?? { trail: true, log: n % 2 === 0, river: n % 2 === 1, double, friend: !double || rnd() < 0.5 };
 }
 export interface Item {
   kind: Kind;
   /** When it reaches the animal, in ms of running. Times and not pixels, so a turned screen changes nothing. */
   at: number;
+  /** For a piece of a trail: its height over the mouth, and the trail it belongs to. */
+  high?: number;
+  set?: number;
   done?: true;
   /** Food that went by uneaten. */
   lost?: true;
@@ -82,9 +91,24 @@ export interface Run {
   clock: number;
   pressed: number;
   neat: boolean;
+  /** The trail it last caught something of, and how much. */
+  trail: { set: number; got: number };
   /** Ms of running before and after the mouth in which food is caught: the view sets it to what touches the head in the picture. */
   near: readonly [number, number];
   random: () => number;
+}
+
+/** When the pieces of a trail come, counted from its middle, and how high they hang: as the animal itself jumps. */
+function arc(run: Run): { off: number; high: number }[] {
+  const ghost: Run = { ...run, h: 0, v: 0, twice: false, doubled: false, clock: 0, pressed: -NEAT_MS };
+  const path: number[] = [];
+  jump(ghost);
+  for (let ms = 0; ghost.h > 0 || ghost.v > 0; ms += 10) {
+    path.push(ghost.h);
+    if (run.has.double && ms === 380) jump(ghost);
+    fall(ghost, 10);
+  }
+  return TRAIL.map((t) => ({ off: (t - 0.5) * path.length * 10, high: path[Math.round(t * path.length)]! }));
 }
 
 /** Adds what comes next. Dealt from a bag with one thing in the way in it: mostly high food for one who jumps, mostly low for one who only watches, so that run ends too. */
@@ -100,9 +124,16 @@ function fill(run: Run): void {
       if (run.items.length === 2) run.bag = [...(log || river ? run.bag.filter((k) => k !== block) : run.bag), ...(log ? ['log' as const] : river ? ['river' as const] : double ? ['top' as const] : [])];
       // And what is in the way comes before the last piece, with its gold over it.
       if (run.items.length === 2 && run.bag[0] === block) run.bag.splice(2, 0, run.bag.shift()!);
+      if (run.items.length === 2 && run.has.trail) run.bag.splice(2, 0, 'trail'); // one in a run, or it gets long
     }
     const kind = run.bag.pop()!;
-    const gap = GAP[0] + run.random() * (GAP[1] - GAP[0]) + (kind === 'river' || last.kind === 'river' ? RIVER_MS / 2 - 150 : 0);
+    const gap = GAP[0] + run.random() * ((run.has.trail ? GAP[2] : GAP[1]) - GAP[0]) + (kind === 'river' || last.kind === 'river' ? RIVER_MS / 2 - 150 : 0);
+    if (kind === 'trail') {
+      const pieces = arc(run);
+      const at = last.at + gap - pieces[0]!.off;
+      run.items.push(...pieces.map(({ off, high }): Item => ({ kind, at: at + off, high, set: at })));
+      continue;
+    }
     run.items.push({ kind, at: last.at + gap });
     if (kind === 'mud' || kind === 'log' || kind === 'river') run.items.push({ kind: 'gold', at: last.at + gap });
   }
@@ -110,7 +141,7 @@ function fill(run: Run): void {
 
 /** The first piece is eaten just by running: that shows what the game is about. The second hangs high: there the jump is taught. */
 export function newRun(flies: boolean, random: () => number, has: Extras = {}): Run {
-  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, missed: 0, jumped: false, items: [{ kind: 'low', at: 2200 }, { kind: 'high', at: 4600 }], bag: [], has, twice: false, doubled: false, flies, clock: 0, pressed: -NEAT_MS, neat: false, near: [160, 160], random };
+  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, missed: 0, jumped: false, items: [{ kind: 'low', at: 2200 }, { kind: 'high', at: 4600 }], bag: [], has, twice: false, doubled: false, flies, clock: 0, pressed: -NEAT_MS, neat: false, trail: { set: 0, got: 0 }, near: [160, 160], random };
   fill(run);
   return run;
 }
@@ -129,6 +160,13 @@ export function jump(run: Run): boolean {
   return true;
 }
 
+/** Somebody along the way stands halfway between two things, near `at`: never behind a bite. */
+export function gapNear(run: Run, at: number): number {
+  const ats = run.items.filter((i) => i.kind !== 'gold').map((i) => i.at);
+  const mids = ats.slice(1).flatMap((b, i) => (b - ats[i]! > 1500 ? [(b + ats[i]!) / 2] : []));
+  return mids.sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0] ?? at;
+}
+
 /** In the water, or over it. */
 export const overRiver = (run: Run): boolean => run.items.some((i) => i.kind === 'river' && Math.abs(i.at - run.now) < RIVER_MS / 2);
 
@@ -142,19 +180,22 @@ export function lesson(run: Run): { item: Item; left: number } | null {
 /** The puddles and logs it has got over since `before`, with dry feet and without touching. */
 export const cleared = (run: Run, before: number): Item[] => run.items.filter((i) => (i.kind === 'mud' || i.kind === 'log') && !i.done && i.at + MUD_MS > before && i.at + MUD_MS <= run.now);
 
+function fall(run: Run, dt: number): void {
+  if (run.h <= 0 && run.v <= 0) return;
+  const g = (run.flies ? 0.5 : 1) * (8 / JUMP_MS ** 2); // wings glide down
+  run.h += run.v * dt - (g * dt * dt) / 2;
+  run.v -= g * dt;
+  const most = run.has.double ? CEILING : 1;
+  if (run.h >= most) Object.assign(run, { h: most, v: Math.min(0, run.v) });
+  if (run.h <= 0) Object.assign(run, { h: 0, v: 0, twice: false });
+}
+
 /** Moves on by `dt` ms and says what the animal met. `pace` slows the running, never the fall. */
 export function step(run: Run, dt: number, pace = 1): Item[] {
   dt = Math.min(50, Math.max(0, dt)); // a tab that was hidden goes on where it was
   run.now += dt * pace;
   run.clock += dt;
-  if (run.h > 0 || run.v > 0) {
-    const g = (run.flies ? 0.5 : 1) * (8 / JUMP_MS ** 2); // wings glide down
-    run.h += run.v * dt - (g * dt * dt) / 2;
-    run.v -= g * dt;
-    const most = run.has.double ? CEILING : 1;
-    if (run.h >= most) Object.assign(run, { h: most, v: Math.min(0, run.v) });
-    if (run.h <= 0) Object.assign(run, { h: 0, v: 0, twice: false });
-  }
+  fall(run, dt);
   run.items = run.items.filter((i) => i.at > run.now - BEHIND_MS);
   fill(run);
   if (run.eaten >= GOAL) return [];
@@ -163,6 +204,7 @@ export function step(run: Run, dt: number, pace = 1): Item[] {
   const away = (i: Item): number => Math.abs(i.at - run.now);
   const met = run.items.filter((i) => !i.done && (
     i.kind === 'gold' ? run.neat && away(i) <= GOLD_MS && run.h > GOLD_H
+    : i.kind === 'trail' ? away(i) <= TRAIL_MS && Math.abs(run.h - i.high!) < TRAIL_H
     : i.kind === 'mud' ? away(i) <= MUD_MS && run.h < MUD_H
     : i.kind === 'river' ? away(i) < RIVER_MS / 2 && run.h < MUD_H
     : i.kind === 'log' ? i.at - run.now < LOG_MS && run.now < i.at && run.h < LOG_H && run.v <= 0
@@ -177,6 +219,7 @@ export function step(run: Run, dt: number, pace = 1): Item[] {
 function take(run: Run, item: Item): void {
   item.done = true;
   if (isFood(item)) run.eaten++;
+  if (item.kind === 'trail') run.trail = { set: item.set!, got: run.trail.set === item.set ? run.trail.got + 1 : 1 };
 }
 
 /** Without motion (the device asks for that): one tap, one piece, and the run stands just before the next. */

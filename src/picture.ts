@@ -35,6 +35,15 @@ function shapeOf(img: HTMLImageElement): { alpha: Uint8ClampedArray; w: number }
   return s;
 }
 
+/** The height of the animal's back, neck or head at `x` across its picture, both 0 to 1 from the top left. */
+export function topOf(img: HTMLImageElement, x: number): number {
+  const { alpha, w } = shapeOf(img);
+  const col = Math.min(w - 1, Math.max(0, Math.floor(x * w)));
+  const rows = alpha.length / w;
+  for (let row = 0; row < rows; row++) if (alpha[row * w + col]! > 128) return row / rows;
+  return 1;
+}
+
 /** True when a press lands on the animal itself, not on the empty part of its picture. Reads padding and place from the style, so moving the picture moves this too. `flip`: the picture is turned the other way. */
 export function onAnimal(img: HTMLImageElement, clientX: number, clientY: number, { flip = false, slack = SLACK } = {}): boolean {
   const box = img.getBoundingClientRect();

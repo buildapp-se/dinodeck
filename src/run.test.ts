@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
 import { eats } from './feed.ts';
-import { CEILING, GOAL, HIGH, JUMP_MS, REACH, RIVER_MS, TOP, canRun, cleared, foodFor, hopTo, jump, lesson, newRun, overRiver, planRun, step, type Extras, type Run } from './run.ts';
+import { CEILING, GOAL, HIGH, JUMP_MS, REACH, RIVER_MS, TOP, WHOLE, canRun, cleared, foodFor, gapNear, hopTo, jump, lesson, newRun, overRiver, planRun, step, type Extras, type Run } from './run.ts';
 import { runFrame } from './runView.ts';
 
 /** Seeded, so a failing course can be run again. */
@@ -134,11 +134,11 @@ test('the golden piece: one in every run, for the jump that is at its top just t
 
 test('planRun: one new thing in each of the first runs, and it comes right after the first jump', () => {
   assert.deepEqual(EXTRAS[0], {});
-  for (let n = 1; n < 5; n++) {
+  for (let n = 1; n < 6; n++) {
     const before = Object.keys(Object.assign({}, ...EXTRAS.slice(0, n)));
     assert.equal(Object.keys(EXTRAS[n]!).filter((k) => !before.includes(k)).length, 1, `run ${n}`);
   }
-  for (const e of EXTRAS.slice(5)) assert.ok((e.log || e.river) && (e.double || e.friend));
+  for (const e of EXTRAS.slice(6)) assert.ok(e.trail && (e.log || e.river) && (e.double || e.friend));
   for (let seed = 0; seed < 30; seed++) assert.deepEqual([{ log: true }, { river: true }, { double: true }].map((has) => newRun(false, seeded(seed), has).items[2]!.kind), ['log', 'river', 'top']);
 });
 
@@ -164,6 +164,38 @@ test('a log is hopped over by itself, a river gets the feet wet once, and a seco
   while (twice.h > 0) { step(twice, 16); high = Math.max(high, twice.h); }
   assert.ok(high > TOP && high <= CEILING, String(high));
   assert.ok(jump(twice), 'on the ground again');
+});
+
+test('a trail hangs where the animal jumps: a jump a little early or late gets all of it, none at all costs nothing, and there is one in every run but the first', () => {
+  for (const flies of [false, true]) for (const double of [false, true]) {
+    const caught = (off: number): number => {
+      const run = newRun(flies, seeded(3), { trail: true, double });
+      while (!run.items.some((i) => i.kind === 'trail')) step(run, 16);
+      Object.assign(run, { h: 0, v: 0, eaten: 0, missed: 0 });
+      const pieces = run.items.filter((i) => i.kind === 'trail');
+      assert.equal(pieces.length, 5);
+      // The jump as it was drawn: from a fifth of it before the first piece.
+      const start = pieces[0]!.at - (pieces[4]!.at - pieces[0]!.at) / 3 + off;
+      let [second, got] = [false, 0];
+      Object.assign(run, { items: [...pieces, { kind: 'low', at: 90_000 }], now: start - 200 });
+      while (run.now < pieces[4]!.at + 300) {
+        if (run.now >= start && run.now < start + 16) jump(run);
+        if (double && !second && run.now >= start + 380) { second = true; jump(run); }
+        got += step(run, 16).filter((i) => i.kind === 'trail').length;
+      }
+      assert.deepEqual([run.trail.got, run.eaten, run.missed], [got, 0, 0]);
+      return got;
+    };
+    for (const off of [-100, 0, 100]) assert.ok(caught(off) >= WHOLE, `${flies} ${double} ${off}: ${caught(off)}`);
+    assert.equal(caught(1e6), 0);
+  }
+  for (let seed = 0; seed < 60; seed++) {
+    const run = newRun(false, seeded(seed), EXTRAS[seed % EXTRAS.length]!);
+    while (run.now < 6000) step(run, 16);
+    assert.equal(new Set([...run.items].filter((i) => i.kind === 'trail').map((i) => i.set)).size <= 1, true);
+    const at = gapNear(run, 8600);
+    assert.ok(run.items.every((i) => Math.abs(i.at - at) > 700), 'nobody stands behind a bite');
+  }
 });
 
 test('the course: time to land and jump again between any two, food in every three', () => {

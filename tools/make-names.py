@@ -141,6 +141,8 @@ PROMPTS: dict[str, dict[str, str]] = {
     "meat": {"en": "Who ate meat?"},
     "dig": {"en": "Dig out the animal with your finger!"},
     "torch": {"en": "Shine with your finger!"},
+    "flap": {"en": "Tap and I flap!"},
+    "flap-twice": {"en": "Flap once more in the air!"},
     "what-eat": {"en": "What did it eat?"},
     "when-live": {"en": "When did it live?"},
     "what-name-means": {"en": "What does the name mean?"},

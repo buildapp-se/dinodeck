@@ -29,7 +29,7 @@ test('a press held down counts once, and a child who hammers on does not press t
   set('HTMLImageElement', class {});
 
   let bites = 0;
-  renderRun({ innerHTML: '', querySelector: part, querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() {}, chime() { bites++; }, say() {}, others: [], art: () => '' });
+  renderRun({ innerHTML: '', querySelector: part, querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() {}, chime() { bites++; }, say() {}, read: (text) => text, others: [], art: () => '' });
   const tap = part('.run-tap');
   const press = (held: number): void => {
     tap.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0 }));

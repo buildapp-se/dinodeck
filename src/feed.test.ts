@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
 import { FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall } from './feed.ts';
-import { startSize } from './sceneView.ts';
+import { frameOf, ownSize } from './spots.ts';
 
 const dino = (id: string) => DINOS.find((d) => d.id === id)!;
 const at = (id: string, x: number, y = 0.7) => ({ id, x, y, size: 0.3, flip: false });
@@ -84,7 +84,7 @@ test('standAt puts the snout at the food, whichever way the animal faces, and a 
 test('fitNew: a new animal shows from head to feet on a wide, low stage', () => {
   const bottom = 1 - 110 / 600;
   for (const [id, ratio] of [['diplodocus', 0.6], ['brachiosaurus', 1.3], ['velociraptor', 0.7]] as const) {
-    const size = startSize(dino(id));
+    const size = 2 * ownSize(frameOf(600, 400), dino(id).lengthM);
     const now = fitNew(wide, { y: 0.7, size }, ratio);
     const h = tall(wide, now.size, ratio);
     assert.ok(now.y + h / 2 <= bottom && now.y - h / 2 >= 110 / 600, id);
