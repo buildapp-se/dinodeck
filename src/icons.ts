@@ -3,6 +3,7 @@ const paths = {
   challenge: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
   scene: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
   timeline: '<path d="M2.5 12h2M7.5 12h3M13.5 12h3M19.5 12h2"/><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/>',
+  album: '<path d="M12 6.5C10 5 7 4.5 2.5 4.5v13.5c4.5 0 7.5.5 9.5 2 2-1.5 5-2 9.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20"/><path d="M6 9h2.5v4H6zM15.5 9H18v4h-2.5z"/>',
   heart: '<path d="M12 20.5s-8-4.8-8-11A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9c0 6.2-8 11-8 11z"/>',
   settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
@@ -32,6 +33,7 @@ const paths = {
   forward: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   hand: '<path d="M8.5 11.5V4.8a1.8 1.8 0 0 1 3.6 0v5.4l5.1 1.1a2.6 2.6 0 0 1 2 3l-.7 3.9a4 4 0 0 1-3.9 3.3h-2.8a4 4 0 0 1-3-1.4l-4.2-5a1.7 1.7 0 0 1 2.5-2.3z" fill="#fffaf0"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+  erase: '<path d="M9 5h11.5v14H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 } as const;
 

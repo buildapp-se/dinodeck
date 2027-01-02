@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, shuffle, swapQuestion, type Kind, type Level, type Option, type Question, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, nextRung, shuffle, swapQuestion, type Kind, type Level, type Option, type Question, type Rand, type Rung } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 import { existsSync } from 'node:fs';
@@ -25,13 +25,13 @@ const ids = (dinos: readonly Dino[]): string[] => dinos.map((d) => d.id);
 const COLLECTIONS = [8, 30, 70].map((n) => DINOS.slice(0, n));
 
 /** Every question of many rounds, as the game draws them: step by step, never the same kind twice in a row, none of the last ten again. */
-function play(level: Level, open: readonly Dino[], rounds: number, later = true, withImage = ids(open)): { q: Question; step: number; where: string }[] {
+function play(level: Level, open: readonly Dino[], rounds: number, later = true, withImage = ids(open), rung: Rung = 0): { q: Question; step: number; where: string }[] {
   const out: { q: Question; step: number; where: string }[] = [];
   const asked: string[] = [];
   let last: Kind | undefined;
   for (let seed = 1; seed <= rounds; seed++) for (let step = 0; step < WINS_NEEDED; step++) {
     const rand = seeded(seed * 10 + step);
-    const q = freshQuestion(asked, () => drawQuestion(level, rand, open, withImage, step, later, last));
+    const q = freshQuestion(asked, () => drawQuestion(level, rand, open, withImage, step, later, last, undefined, rung));
     last = q.kind;
     out.push({ q, step, where: `${level}, ${open.length} cards, seed ${seed}, step ${step}, ${q.kind}: ${q.prompt.sv}` });
   }
@@ -84,10 +84,12 @@ function trueOptions(q: Question): number[] {
 test('every question, on every level and with every size of collection, has exactly one right answer and is about the child\'s own cards', () => {
   for (const level of LEVELS) for (const open of COLLECTIONS) for (const later of [false, true]) {
     const mine = new Set(ids(open));
-    for (const { q, where } of play(level, open, 400, later)) {
-      assert.equal(q.options.length, 3, where);
-      assert.equal(new Set(q.options.map(key)).size, 3, `${where}: the same answer twice`);
-      assert.equal(new Set(q.options.map((o) => ('dino' in o ? o.dino : o.text.en))).size, 3, `${where}: the same answer twice in English`);
+    for (const rung of level === 'big' ? [0, 1, 2] as const : [0] as const) for (const { q, where } of play(level, open, 400, later, ids(open), rung)) {
+      const n = q.options.length;
+      assert.ok(n === 3 || (rung && n === 4), where);
+      assert.equal(!!q.typed, rung === 2 && (q.kind === 'times' || q.kind === 'measure'), where);
+      assert.equal(new Set(q.options.map(key)).size, n, `${where}: the same answer twice`);
+      assert.equal(new Set(q.options.map((o) => ('dino' in o ? o.dino : o.text.en))).size, n, `${where}: the same answer twice in English`);
       assert.deepEqual(trueOptions(q), [q.answer], `${where} ${q.options.map(key).join(' | ')}`);
       // No locked animal anywhere: not asked about, not shown, not named in a clue or an explanation.
       const said = JSON.stringify(q);
@@ -117,7 +119,8 @@ test('the share of each kind: 8 to 10 is about knowing and reasoning, half of th
     const all = play(level, open, 1500);
     const share = (...kinds: Kind[]): number => all.filter(({ q }) => kinds.includes(q.kind)).length / all.length;
     if (process.env.SHARES) console.log(level, open.length, [...new Set(PLAN[level].flat())].map((k) => [k, share(k)] as const).sort((a, b) => b[1] - a[1]).map(([k, s]) => `${k} ${Math.round(100 * s)}`).join(', '));
-    for (const kind of new Set(PLAN[level].flat())) assert.ok(share(kind) > 0.02, `${level} ${open.length}: ${kind} is almost never asked`);
+    // No two of the first eight cards have shapes that are hard to tell apart.
+    for (const kind of new Set(PLAN[level].flat())) if (!(level === 'big' && open.length === 8 && kind === 'silhouette')) assert.ok(share(kind) > 0.02, `${level} ${open.length}: ${kind} is almost never asked`);
     if (level !== 'big') continue;
     assert.ok(share('silhouette') < 0.1, `dark shapes ${share('silhouette')}`);
     assert.ok(share('measure') >= share('times'), `measures ${share('measure')}, bare ${share('times')}`);
@@ -162,6 +165,7 @@ test('time and size questions keep a clear margin, and "they may have met" needs
     const others = q.options.filter((o) => o !== right);
     if (q.kind === 'size') for (const o of others) {
       assert.ok(get(key(right)).lengthM >= (level === 'big' ? 1.25 : 1.5) * get(key(o)).lengthM, where);
+      if (level === 'big') assert.ok(get(key(right)).lengthM <= 2 * get(key(o)).lengthM, `${where}: seen at a glance`);
       assert.ok(!get(key(o)).wingspan && !get(key(right)).wingspan, `${where}: a wingspan is no length`);
     }
     if (q.kind === 'first') for (const o of others) assert.ok(get(key(right)).toMya - get(key(o)).fromMya >= 5, where);
@@ -282,6 +286,44 @@ test('the questions are fair: no dinosaur asked for among other animals, no inse
     const clues = q.options.flatMap((o) => (o.clue ? [o.clue.sv] : []));
     if (level === 'big' && new Set(clues).size < 2) assert.ok(q.second && !clues.includes(q.second.sv), `${where}: the same clue twice`);
   }
+});
+
+test('from 8 years a dark shape always stands beside its look-alike, and with the first eight cards it is not asked for', () => {
+  for (const open of COLLECTIONS) for (const rung of [0, 1] as const) {
+    const shapes = play('big', open, 600, true, ids(open), rung).filter(({ q }) => q.kind === 'silhouette');
+    assert.equal(shapes.length > 0, open.length > 8);
+    for (const { q, where } of shapes) assert.ok(LOOKALIKES.some((g) => q.options.filter((o) => g.includes(key(o))).length > 1 && g.includes(key(q.options[q.answer]!))), where);
+  }
+});
+
+test('the rounds get harder one step at a time: after one without a miss up, after three missed down, and within the ends', () => {
+  assert.deepEqual([0, 1, 2, 3, 5].map((missed) => nextRung(1, missed)), [2, 1, 1, 0, 0]);
+  assert.deepEqual([nextRung(2, 0), nextRung(0, 5)], [2, 0]);
+  const share = (rung: Rung): number => { const all = play('big', COLLECTIONS[1]!, 300, true, ids(COLLECTIONS[1]!), rung); return all.filter(({ q }) => q.options.length === 4).length / all.length; };
+  assert.equal(share(0), 0);
+  assert.ok(share(1) > 0.5, `four answers in ${share(1)}`);
+});
+
+/** Lines for the explanations from 8 years, written down to be recorded, 2027-01-02. Take a key away when its clip is here. */
+const WHY_TO_RECORD = ['number-30', 'number-40', 'number-50', 'number-60', 'number-70', 'number-80', 'divided', 'nobody-heard'];
+test('the explanation from 8 years is read from clips there are, about the animals it names, or waits for a line that is written down', () => {
+  const used = new Set<string>();
+  const silent = new Set<Kind>();
+  for (const open of COLLECTIONS) for (const rung of [0, 1, 2] as const) for (const { q, where } of play('big', open, 400, true, ids(open), rung)) {
+    if (!q.said) { silent.add(q.kind); continue; }
+    for (const line of q.said.flat()) {
+      used.add(line);
+      const about = /^(?:name|read)\/([a-z-]+?)(?:-(?:time|food|place|colour))?$/.exec(line)?.[1];
+      if (about) assert.ok(q.why.sv.includes(get(about).name) || q.kind === 'meet' || q.kind === 'know', `${where}: ${line}`);
+    }
+  }
+  // What a name means has no clip; the longest and the one that is no dinosaur are said as for 6 to 7 (challengeView.ts).
+  assert.deepEqual([...silent].sort(), ['meaning', 'odd', 'size']);
+  for (const line of used) {
+    const file = line.startsWith('name/') ? `${line.slice(5)}-say-sv` : line.startsWith('read/') ? `read/${line.slice(5)}-en` : `prompt-${line}-en`;
+    assert.ok(WHY_TO_RECORD.includes(line) || line === 'number-over-99' || existsSync(`public/audio/${file}.mp3`), line);
+  }
+  for (const line of WHY_TO_RECORD) assert.ok(used.has(line), `${line} is never said`);
 });
 
 /** Lines written down to be recorded, 2027-01-02. Take a key away when its clip is here. */
