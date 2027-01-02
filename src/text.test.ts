@@ -235,3 +235,7 @@ test('animals said to weigh the same are drawn with the same number of things', 
   }
   assert.equal(heavyRow({ weightKg: 3.4 }).count, heavyRow({ weightKg: 3.5 }).count);
 });
+
+test('the line on how parent mode opens names the button, where main.ts draws it', () => {
+  for (const line of Object.values(UI.holdHow)) assert.match(line, /knappen|the button/);
+});

@@ -76,8 +76,8 @@ const AGES: Record<Level, string[]> = { small: ['3', '4', '5'], mid: ['6', '7'],
 // Rows of five, as on a hand: a row that breaks wherever the button ends cannot be counted at a glance.
 const dots = (n: number): string => (n > 5 ? `${'●'.repeat(5)}<br>${'●'.repeat(Math.min(5, n - 5))}` : '●'.repeat(n));
 const sayBtn = (key: string, l: Lang): string => `<button type="button" class="say-btn" data-sound="prompt-${key}-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button>`;
-/** `back`: stars of questions that come back later in the round, drawn as waiting. */
-const stars = (count: number, l: Lang, back = 0): string => `<div class="progress" role="img" aria-label="${count} ${l === 'sv' ? 'av' : 'of'} ${WINS_NEEDED}">${Array.from({ length: WINS_NEEDED }, (_, i) => `<span class="${i < count ? 'on' : i < count + back ? 'back' : ''}">${icon('challenge')}</span>`).join('')}</div>`;
+/** `back`: stars of questions that come back later in the round, drawn half full. */
+const stars = (count: number, l: Lang, back = 0): string => `<div class="progress" role="img" aria-label="${count} ${l === 'sv' ? 'av' : 'of'} ${WINS_NEEDED}">${Array.from({ length: WINS_NEEDED }, (_, i) => `<span class="${i < count ? 'on' : i < count + back ? 'back' : ''}">${icon('challenge').repeat(i >= count && i < count + back ? 2 : 1)}</span>`).join('')}</div>`;
 
 /** How many missed questions come back later in the round, as a new chance with the answers in another order. Guessing takes longer, nothing is ever lost.
  *  The youngest get at most two, so their round stays short. A limit for all, so that every round ends. */
@@ -323,7 +323,8 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const herdHtml = ({ a, b, minus, ids }: Herd): string => {
     const all = minus ? a : a + b;
     const up = all < 5 ? 2 : all < 10 ? 3 : all < 13 ? 4 : 5; // columns on an upright screen: as large as they can be and still fit
-    return `<div class="flock" data-count><div style="--gone:${minus ? b : 0};--up:${up};--up-rows:${Math.ceil(all / up)};--wide:${Math.min(10, all)};--wide-rows:${Math.ceil(all / 10)}">${Array.from({ length: all }, (_, i) => {
+    const tall = all < 7 ? 2 : all < 13 ? 3 : 4; // and on a tablet held upright
+    return `<div class="flock" data-count><div style="--gone:${minus ? b : 0};--up:${up};--up-rows:${Math.ceil(all / up)};--tall:${tall};--tall-rows:${Math.ceil(all / tall)};--wide:${Math.min(5, all)};--wide-rows:${Math.ceil(all / 5)}">${Array.from({ length: all }, (_, i) => {
       const gone = minus && i >= a - b;
       const img = pic(ids[!minus && i >= a ? 1 : 0]);
       return gone ? `<i class="walked" style="--nr:${a - 1 - i}">${img}${img}</i>` : `<i>${img}</i>`;
@@ -357,12 +358,12 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const [meetFrom, meetTo] = [Math.min(...shown.map((d) => d.fromMya)), Math.max(...shown.map((d) => d.toMya))];
     const near = shown.length > 1 && meetFrom > meetTo;
     const room = (from - to) * 0.3;
-    const [start, end] = near ? [from + room, to - room] : [START_MYA, 54]; // a strip after the asteroid, so the last animals do not stand on the edge
+    const [start, end] = near ? [from + room, Math.max(BOUNDS.cretaceous[1], to - room)] : [START_MYA, 54]; // a strip after the asteroid, so the last animals do not stand on the edge
     const pct = (mya: number): number => Math.min(100, Math.max(0, (100 * (start - mya)) / (start - end)));
     const span = (d: Dino): string => near && d.fromMya !== d.toMya ? `${num(l, d.fromMya)} ${l === 'sv' ? 'till' : 'to'} ${num(l, d.toMya)}` : num(l, Math.round(midMya(d)));
     return `<div class="times-fig"${near ? '' : ` style="--after:${100 - pct(BOUNDS.cretaceous[1])}%"`}>${(Object.keys(BOUNDS) as Period[]).filter((p) => BOUNDS[p][0] > end && BOUNDS[p][1] < start).map((p) => `<div class="era" data-bg="${p}" style="left:${pct(BOUNDS[p][0])}%;width:${pct(BOUNDS[p][1]) - pct(BOUNDS[p][0])}%"><b>${periodName(l, p)}</b></div>`).join('')}${near ? '' : `<div class="era after" style="left:${pct(BOUNDS.cretaceous[1])}%;right:0"><b aria-hidden="true">☄️</b><span>${l === 'sv' ? 'Asteroiden' : 'Asteroid'}</span></div>`}${near ? `<div class="together" style="left:${pct(meetFrom)}%;width:${pct(meetTo) - pct(meetFrom)}%"></div>` : ''}${shown.map((d) => {
       const at = pct(midMya(d));
-      return `<div class="life${near ? ' mid' : at > 50 ? ' late' : ''}" data-id="${d.id}" data-era="${d.period}" style="--at:${at}%">${pic(d.id)}<i style="left:min(${pct(d.fromMya)}%, 100% - 12px);width:${pct(d.toMya) - pct(d.fromMya)}%"></i><p><span lang="la">${d.name}</span><br>${l === 'sv' ? 'för ' : ''}${span(d)} ${t(l, 'mya')}</p></div>`;
+      return `<div class="life${near ? ' mid' : at > 50 ? ' late' : ''}" data-id="${d.id}" data-era="${d.period}" style="--at:${at}%">${pic(d.id)}<i style="left:min(${pct(d.fromMya)}%, 100% - 12px);width:${pct(d.toMya) - pct(d.fromMya)}%"></i><p><span lang="la">${d.name}</span> <br>${l === 'sv' ? 'för ' : ''}${span(d)} ${t(l, 'mya')}</p></div>`;
     }).join('')}</div>`;
   };
 
@@ -469,7 +470,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   let backs = 0;
   let last: Question | undefined;
   /** The stars, and the card being played for at the end of the row. */
-  const top = (): string => `<div class="quiz-top">${stars(right, l, waiting.length)}<span class="goal prize ${prizeClass(ctx)}" aria-hidden="true">${ctx.artHtml(ctx.target)}</span></div>`;
+  const top = (): string => `<div class="quiz-top">${stars(right, l, waiting.length)}<span class="played-for prize ${prizeClass(ctx)}" aria-hidden="true">${ctx.artHtml(ctx.target)}</span></div>`;
 
   const ask = (): void => {
     if (gone()) return;

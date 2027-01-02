@@ -194,7 +194,7 @@ export const UI = {
   parent: { sv: 'Föräldraläge', en: 'Parent mode' },
   holdHint: { sv: 'Håll in i 3 sekunder', en: 'Hold for 3 seconds' },
   holdPrint: { sv: 'För vuxna: håll in i 3 sekunder, så skrivs scenen ut att färglägga.', en: 'For grown-ups: hold for 3 seconds to print the scene to colour in.' },
-  holdHow: { sv: 'För vuxna: håll knappen längst upp till höger intryckt i 3 sekunder, så öppnas föräldraläget.', en: 'For grown-ups: hold the button at the top right for 3 seconds to open parent mode.' },
+  holdHow: { sv: 'För vuxna: håll knappen intryckt i 3 sekunder, så öppnas föräldraläget.', en: 'For grown-ups: hold the button for 3 seconds to open parent mode.' },
   unlockAll: { sv: 'Alla kort öppna', en: 'All cards open' },
   soundOn: { sv: 'Ljud', en: 'Sound' },
   cute: { sv: 'Söta dinosaurier', en: 'Cute dinosaurs' },
