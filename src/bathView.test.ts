@@ -37,7 +37,7 @@ test('without a canvas the animal is clean at once, the end panel survives hamme
   mock.timers.tick(900);
   assert.equal(at.roars, 1);
   assert.match(part('p').innerHTML, /är ren!/);
-  assert.match((part('.clean-fact') as unknown as { textContent: string }).textContent, /^Avtryck av huden visar små fjäll/);
+  assert.match((part('.clean-fact') as unknown as { textContent: string }).textContent, /^Avtryck i sten visar små fjäll/);
   const stopped = (): boolean => { const e = new Event('click', { cancelable: true }); part('.run-end').dispatchEvent(e); return e.defaultPrevented; };
   at.clock += 300;
   assert.equal(stopped(), true, 'still hammering');
