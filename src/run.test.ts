@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
 import { eats } from './feed.ts';
-import { GOAL, HIGH, JUMP_MS, REACH, canRun, cleared, foodFor, hopTo, jump, lesson, newRun, step, type Run } from './run.ts';
+import { CEILING, GOAL, HIGH, JUMP_MS, REACH, RIVER_MS, TOP, canRun, cleared, foodFor, hopTo, jump, lesson, newRun, overRiver, planRun, step, type Extras, type Run } from './run.ts';
 import { runFrame } from './runView.ts';
 
 /** Seeded, so a failing course can be run again. */
@@ -57,13 +57,13 @@ function play(run: Run, player: boolean): { s: number; mud: number; missed: numb
   let [ms, mud] = [0, 0];
   const seen = new Map(run.items.map((i) => [i.at, i]));
   while (run.eaten < GOAL && ms < 200_000) {
-    if (player && run.items.some((i) => !i.done && i.kind !== 'low' && i.at > run.now && i.at - run.now < JUMP_MS / 2)) jump(run);
+    if (player && run.items.some((i) => !i.done && !['low', 'river'].includes(i.kind) && i.at > run.now && i.at - run.now < JUMP_MS / 2)) jump(run);
     mud += step(run, 16).filter((i) => i.kind === 'mud').length;
     for (const i of run.items) seen.set(i.at, i);
     ms += 16;
   }
   assert.equal(run.eaten, GOAL);
-  return { s: ms / 1000, mud, missed: [...seen.values()].filter((i) => i.kind !== 'mud' && !i.done && i.at < run.now - 500).length };
+  return { s: ms / 1000, mud, missed: [...seen.values()].filter((i) => ['low', 'high', 'top'].includes(i.kind) && !i.done && i.at < run.now - 500).length };
 }
 
 test('food is caught from the first touch of the head until it has passed it, not only on the mouth', () => {
@@ -76,15 +76,61 @@ test('food is caught from the first touch of the head until it has passed it, no
   }
 });
 
-test('1 000 courses: all of it can be reached, and the run ends without a single tap too', () => {
+const EXTRAS: readonly Extras[] = Array.from({ length: 12 }, (_, n) => planRun(n, seeded(n)));
+
+test('1 000 courses: all of it can be reached with single jumps, and the run ends without a single tap too, whatever is new in it', () => {
   for (let seed = 0; seed < 1000; seed++) for (const flies of [false, true]) {
-    const good = play(newRun(flies, seeded(seed)), true);
+    const has = EXTRAS[seed % EXTRAS.length]!;
+    const good = play(newRun(flies, seeded(seed), has), true);
     assert.equal(good.missed, 0, `seed ${seed}`);
     assert.equal(good.mud, 0, `seed ${seed}: clean when it jumps the puddles`);
-    assert.ok(good.s > 16 && good.s < 30, `seed ${seed}: ${good.s} s`);
-    const still = play(newRun(flies, seeded(seed)), false);
-    assert.ok(still.s < 62, `seed ${seed}: ${still.s} s without a tap`);
+    assert.ok(good.s > 15 && good.s < 31, `seed ${seed}: ${good.s} s`);
+    const still = play(newRun(flies, seeded(seed), has), false);
+    assert.ok(still.s < 64, `seed ${seed}: ${still.s} s without a tap`);
   }
+});
+
+test('a child who only hammers is helped: no run takes much longer than a good one', () => {
+  for (let seed = 0; seed < 300; seed++) for (const flies of [false, true]) {
+    const run = newRun(flies, seeded(seed), EXTRAS[seed % EXTRAS.length]!);
+    let ms = 0;
+    while (run.eaten < GOAL) { if (ms % 192 === 0) jump(run); step(run, 16); ms += 16; }
+    assert.ok(ms < 32_000, `seed ${seed} ${flies}: ${ms}`);
+  }
+});
+
+test('planRun: one new thing in each of the first runs, and it comes right after the first jump', () => {
+  assert.deepEqual(EXTRAS[0], {});
+  for (let n = 1; n < 5; n++) {
+    const before = Object.keys(Object.assign({}, ...EXTRAS.slice(0, n)));
+    assert.equal(Object.keys(EXTRAS[n]!).filter((k) => !before.includes(k)).length, 1, `run ${n}`);
+  }
+  for (const e of EXTRAS.slice(5)) assert.ok((e.log || e.river) && (e.double || e.friend));
+  for (let seed = 0; seed < 30; seed++) assert.deepEqual([{ log: true }, { river: true }, { double: true }].map((has) => newRun(false, seeded(seed), has).items[2]!.kind), ['log', 'river', 'top']);
+});
+
+test('a log is hopped over by itself, a river gets the feet wet once, and a second jump in the air goes higher, once', () => {
+  const at = (kind: 'log' | 'river', has: Extras = {}): Run => Object.assign(newRun(false, seeded(1), has), { now: 5000, items: [{ kind, at: 6000 }, { kind: 'low', at: 20_000 }] });
+  const run = at('log');
+  let [met, top, over] = [0, 0, 1];
+  while (run.now < 7000) { met += step(run, 16).length; top = Math.max(top, run.h); if (Math.abs(run.now - 6000) < 60) over = Math.min(over, run.h); }
+  assert.ok(met === 1 && run.h === 0 && top < 0.6 && over > 0.2, `${met} ${top} ${over}`);
+
+  const wet = at('river');
+  let [splashes, ms] = [0, 0];
+  while (wet.now < 7500) { splashes += step(wet, 16).length; if (overRiver(wet)) ms += 16; }
+  assert.equal(splashes, 1);
+  assert.ok(Math.abs(ms - RIVER_MS) < 40);
+
+  const twice = newRun(false, seeded(1), { double: true });
+  jump(twice);
+  for (let i = 0; i < 20; i++) step(twice, 16);
+  assert.ok(jump(twice));
+  assert.equal(jump(twice), false, 'not a third time');
+  let high = 0;
+  while (twice.h > 0) { step(twice, 16); high = Math.max(high, twice.h); }
+  assert.ok(high > TOP && high <= CEILING, String(high));
+  assert.ok(jump(twice), 'on the ground again');
 });
 
 test('the course: time to land and jump again between any two, food in every three', () => {
@@ -129,12 +175,12 @@ test('without motion: one tap, one piece, and the next one always lies ahead', (
 
 test('runFrame: head and feet inside the stage at the top of a jump, and the high food clear of the mouth, for every shape', () => {
   for (const [w, h] of [[296, 380], [369, 610], [748, 318], [1200, 560]] as const) for (const ratio of [0.25, 0.6, 1.5, 2.5]) for (const y of [0.02, 0.5, 0.9]) {
-    const f = runFrame(w, h, { ratio, mouth: { x: 0, y } });
+    const f = runFrame(w, h, { ratio, mouth: { x: 0, y }, eye: { x: 0.1, y } });
     const name = `${w}x${h} ${ratio} ${y}`;
-    assert.ok(f.ground < h && f.ground - f.height - f.jump > 0, name);
+    assert.ok(f.ground < h && f.ground - f.height - CEILING * f.jump > 0, name);
     assert.ok(f.left >= 0 && f.left + f.width < w * 0.6, name);
     const high = f.mouthY - HIGH * f.jump;
-    assert.ok(high - f.food / 2 > 0, `${name}: high food in the picture`);
+    assert.ok(f.mouthY - TOP * f.jump - f.food / 2 > 0, `${name}: high food in the picture`);
     assert.ok(f.mouthY - high > f.food, `${name}: it does not touch a mouth on the ground`);
     assert.ok((w - f.mouthX) / f.speed > 1100, `${name}: seen in time`);
   }
