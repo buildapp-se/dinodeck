@@ -114,6 +114,7 @@ const ASKED: [Lang, string, string | number][] = [
   ['sv', 'äter kött', 'tyrannosaurus-rex'], ['sv', 'som åt växter', 'triceratops'], ['sv', 'teresinosaurus', 'therizinosaurus'], ['sv', 'tyranosorus', 'tyrannosaurus-rex'],
   ['sv', 'tirex', 'tyrannosaurus-rex'], ['sv', 'velosiraptor', 'velociraptor'], ['sv', 'diplodokus', 'diplodocus'], ['sv', 'steggosaurus', 'stegosaurus'],
   ['sv', 'triseratops', 'triceratops'], ['sv', 'arkeopterix', 'archaeopteryx'], ['sv', 'parasarolofus', 'parasaurolophus'], ['sv', 'dinosaurier i Kina', 'velociraptor'],
+  ['sv', 'rövare', 3], ['sv', 'rovare', 3], ['sv', 'kung', 'tyrannosaurus-rex'], ['sv', 'rövare kina', 'velociraptor'], ['en', 'thief', 4], ['en', 'king', 'tyrannosaurus-rex'],
   ['sv', 'flygödla från USA', 'pteranodon'], ['sv', 'argentina', 'giganotosaurus'], ['sv', 'sydamerika', 'giganotosaurus'], ['sv', 'afrika', 'spinosaurus'],
   ['sv', 'långhals', 10], ['sv', 'lång hals', 10], ['sv', 'långhalls', 10], ['sv', 'störst i kina', 'shunosaurus'], ['sv', 'hund', 0], ['sv', 'xyzxyz', 0],
   ['en', 'pterodactyl', 'pteranodon'], ['en', 'brontosaurus', 'apatosaurus'], ['en', 'china', 'velociraptor'], ['en', 'eats meat', 'tyrannosaurus-rex'],
@@ -134,6 +135,7 @@ test('ordinary words find the animals meant: other names, as it sounds, countrie
 test('a search that finds nothing has the nearest animals to offer, and none for what is like nothing', () => {
   const near = (q: string, lang: Lang = 'sv'): string[] => nearest(DINOS, q, lang).map((d) => d.id);
   assert.equal(near('stegosaurus krita')[0], 'stegosaurus');
-  assert.ok(near('megalodon').length > 0 && near('megalodon').length <= 3);
-  for (const q of ['xyzxyz', 'hund', '.', '']) assert.deepEqual(near(q), [], q);
+  assert.equal(near('brontosor')[0], 'apatosaurus');
+  assert.equal(near('velosirapen')[0], 'velociraptor');
+  for (const q of ['xyzxyz', 'hund', '.', '', 'zzzz', 'Sverige', 'Norge', 'giraff', 'kattunge', 'elefant', 'mamut', 'megalodon']) assert.deepEqual(near(q), [], q);
 });
