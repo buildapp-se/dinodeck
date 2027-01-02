@@ -26,6 +26,21 @@ export function inTheWay(a: Area, b: Area): number {
   return hidden * (1 + 5 * hidden) + 0.3 * overlap(a, b);
 }
 
+/** How far outside a box a point lies. */
+const beside = (a: Area, x: number, y: number): number => Math.hypot(Math.max(a.left - x, 0, x - a.left - a.width), Math.max(a.top - y, 0, y - a.top - a.height));
+/** In px: as far beside the chosen animal as fingers land that mean it. */
+const AWAY = 40;
+/**
+ * Which of `boxes` two fingers take hold of: the `chosen` one, in a crowd too, or else the one nearest to the middle between them. The chosen one lets go
+ * only when that middle lies well off it and on somebody else, `seen`: then the child pinches another animal. -1 when there are none.
+ */
+export function pinchOf(boxes: readonly Area[], x: number, y: number, chosen: number, seen: number): number {
+  if (chosen >= 0 && (seen < 0 || beside(boxes[chosen]!, x, y) < AWAY)) return chosen;
+  if (seen >= 0) return seen;
+  const far = boxes.map((b) => 1e4 * beside(b, x, y) + Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y)); // in two boxes: the one with the nearer middle
+  return far.indexOf(Math.min(...far));
+}
+
 /** Of many random places, the one that covers the animals already there the least. `dear`: what else a place costs, as so much cover. */
 export function freest<T>(place: () => T, area: (spot: T) => Area, taken: readonly Area[], tries = 80, dear: (spot: T) => number = () => 0, cover = overlap): { spot: T; covers: number } {
   let best: { spot: T; covers: number } | undefined;
@@ -60,9 +75,8 @@ export function toolSpot(w: number, h: number, size: { width: number; height: nu
   return places[costs.indexOf(Math.min(...costs))]!;
 }
 
-/** The strip along the left edge that the food buttons cover, in pixels, and how far up and down from the middle they reach. */
+/** The strip along the left edge that the food buttons cover, in pixels. No animal is put there, above or below them either: it looks squeezed in. */
 export const foodStrip = (shown: number): number => (shown >= 700 ? 92 : 66);
-const foodReach = (shown: number): number => (shown >= 700 ? 130 : 92);
 
 /** The longest animal, in metres: as wide as the screen has room for. */
 const LONGEST = 35;
@@ -161,8 +175,6 @@ export function berth(f: StageFrame, bg: Period, who: { home: Home; size: number
   const at = (k: number): number => scaled(f, who.size, k) * f.worldWidth;
   const sky = h > 320 ? 70 : 8; // under the tools of the chosen animal
   const { near, far } = groundOf(f, bg);
-  /** The food buttons stand in the way at their own height only. */
-  const leftAt = (top: number): number => (top > h / 2 + foodReach(w) ? 6 : strip);
 
   const place = (): { x: number; y: number; width: number } => {
     if (who.home === 'air') {
@@ -179,7 +191,7 @@ export function berth(f: StageFrame, bg: Period, who: { home: Home; size: number
     const feet = Math.max(between(far, near), own * who.ratio + 6);
     const width = at(depthAt(f, bg, feet));
     const y = feet - (width * who.ratio) / 2;
-    return { x: between(leftAt(y - (width * who.ratio) / 2) + width / 2, w - 6 - width / 2), y, width };
+    return { x: between(strip + width / 2, w - 6 - width / 2), y, width };
   };
   const area = (o: { x: number; y: number; width: number; ratio: number; home: Home }): Area => {
     const high = (o.width * o.ratio) / f.worldHeight;
@@ -191,7 +203,7 @@ export function berth(f: StageFrame, bg: Period, who: { home: Home; size: number
   if (first && who.home === 'ground') {
     const width = Math.min(own * NEARER, 0.94 * (w - strip), (0.9 * h) / who.ratio);
     const y = near - (width * who.ratio) / 2;
-    const [from, to] = [leftAt(y - (width * who.ratio) / 2) + width / 2, w - 6 - width / 2];
+    const [from, to] = [strip + width / 2, w - 6 - width / 2];
     // From the middle outwards: of two as free, the one nearer the middle.
     spot = clearest([0.5, 0.35, 0.65, 0.2, 0.8, 0, 1].map((k) => ({ x: from + k * (to - from), y, width })), mine, taken);
   } else {

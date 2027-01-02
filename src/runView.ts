@@ -3,13 +3,12 @@ import { burstHtml } from './challengeView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import type { Look } from './feed.ts';
 import { gameFact } from './bathFact.ts';
-import { SIZE, mudCoat } from './bathView.ts';
-import { MOST_WORN, charmOf, charmSvg, charmsOn, petalOf } from './charms.ts';
+import { MOST, MOST_WORN, buddyOf, charmOf, charmSvg, charmsOn, giftSvg, petalOf } from './charms.ts';
 import { homeOf } from './faces.ts';
 import { makeWalker, risen, type Walker } from './gait.ts';
 import { both, guardEnd } from './guard.ts';
 import { icon } from './icons.ts';
-import { FILL, GOAL, HIGH, RIVER_MS, WHOLE, cleared, foodFor, fuller, gapNear, heightOf, hopTo, jump, lesson, newRun, overRiver, planRun, step, timed, type Item } from './run.ts';
+import { FILL, GOAL, HIGH, RIVER_MS, WHOLE, cleared, foodFor, fuller, gapNear, heightOf, hopTo, hurry, jump, lesson, newRun, overRiver, planRun, step, timed, type Item } from './run.ts';
 import { lookOf } from './sceneView.ts';
 import { wakeSound } from './sound.ts';
 import type { Games } from './state.ts';
@@ -43,6 +42,8 @@ export interface RunContext extends GameContext {
   /** The child's other land animals from the same time: they stand along the way. */
   others: readonly string[];
   art(id: string): string;
+  /** Who to run with once this one has everything a run can give. */
+  next(): Dino | undefined;
 }
 
 /** Everything the size of the stage and the shape of the animal decide, in px (`speed` in px per ms). */
@@ -66,6 +67,7 @@ export function runFrame(w: number, h: number, look: Look) {
 
 /** Each puddle takes the mud this much higher up the animal, from its feet. */
 const MUD = [1.2, 0.68, 0.52, 0.38] as const;
+const STAYS = { flower: 'flowerStays', leaf: 'leafStays', butterfly: 'butterflyStays', dragonfly: 'dragonflyStays' } as const;
 /** How long a flower is on its way: to the one that is filled, and from there to the animal. */
 const GIFT_MS = 620;
 /** The landscape and the next stretch of it, over and over: no mountain is seen twice at once. */
@@ -115,6 +117,9 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const { runs, charms, petals } = ctx.past();
   const plan = planRun(runs, Math.random);
   const charm = charmSvg(d);
+  /** It has all its flowers and its insect: nothing more to fill. */
+  const complete = charms >= MOST;
+  const prize = giftSvg(d, charms);
   const has = calm() ? { friend: !!plan.friend } : plan;
   const along = shuffle(Math.random, ctx.others);
   const mate = has.friend ? along.pop() ?? d.id : null;
@@ -141,7 +146,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
           <i class="run-mouth"></i>
           <div class="friends"></div>
           <span class="tap-hand" hidden>${icon('hand')}</span>
-          ${calm() ? '' : `<div class="goal" style="--petal:${petalOf(charms)};--fill:${petals / FILL}">${charm}<i>${charm}</i></div>`}
+          ${calm() || complete ? '' : `<div class="goal" style="--petal:${petalOf(charms)};--fill:${petals / FILL}">${prize}<i>${prize}</i></div>`}
         </div>
         <button type="button" class="run-tap" aria-label="${t(l, flies ? 'flap' : 'jump')}"></button>
         <p class="run-hint" aria-hidden="true">${t(l, flies ? (has.double ? 'flapTwice' : 'tapToFlap') : has.double ? 'tapTwice' : 'tapToJump')}</p>
@@ -203,6 +208,13 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   let full = -1;
   let bite = 0;
   let puff = 0;
+  /** Something still moves until then, in ms since it was full. */
+  let lively = 0;
+  let looping = false;
+  const roll = (): void => { if (!looping) { looping = true; requestAnimationFrame(tick); } };
+  const stir = (ms: number): void => { lively = Math.max(lively, full + ms); roll(); };
+  /** The insects fly no higher than this (px): the end panel would hide them. */
+  let roof = 16;
   let last = 0;
 
   const fit = (): void => {
@@ -216,7 +228,28 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     s.setProperty('--puddle', `${f.speed * 900}px`);
     s.setProperty('--river', `${f.speed * RIVER_MS}px`);
     s.setProperty('--tile', `${1.5 * stage.clientHeight}px`);
+    stage.classList.toggle('low', low());
+    if (tap.hidden) makeRoom();
     draw();
+  };
+
+  /** Too low for a panel over the animal. */
+  const low = (): boolean => stage.clientHeight < 400 && stage.clientWidth > 560;
+  /** How wide the part of the stage is that the animal has to itself in the end. */
+  const room = (): number => stage.clientWidth - (low() ? 360 : 0);
+  /** Nothing of the animal under the end panel: it steps forward, and is a little smaller where that is not enough. */
+  const makeRoom = (): void => {
+    const s = stage.style;
+    if (low()) return; // there the panel stands beside it
+    // Where it stands at rest, not where it is seen: it may still be on its way down. A flower sits 78 % over its place (.worn i).
+    const top = f.ground - f.height + Math.min(0, ...[...wornOn.children].map((e) => (e as HTMLElement).offsetTop - 0.78 * (e as HTMLElement).offsetHeight));
+    const under = end.offsetTop + end.offsetHeight + 8;
+    const down = Math.min(0.08 * stage.clientHeight, Math.max(0, under - top));
+    s.setProperty('--down', `${down}px`);
+    s.setProperty('--small', String(Math.min(1, (f.ground + down - under) / (f.ground - top))));
+    roof = under + 0.5 * f.food;
+    if (calm()) draw();
+    else if (joined.length) stir(1500);
   };
 
   /** Little bits that fly and are gone: dust, drops of mud. */
@@ -239,13 +272,14 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
 
   /** What it has caught hangs in a row from its head along its neck and back. */
   const dress = (n = charms): void => {
+    n = Math.min(MOST_WORN, n);
     if (n && img.naturalWidth) wornOn.innerHTML = charmsOn(img, look, n).map(({ x, y, petal }) => `<i style="left:${100 * x}%;top:${100 * y}%;--petal:${petal}">${charm}</i>`).join('');
   };
   /** A flower on its way over the stage, between the middles of two things. */
-  const send = (from: Element, to: Element, petal: string, then: () => void): void => {
+  const send = (from: Element, to: Element, petal: string, then: () => void, svg = charm): void => {
     const box = stage.getBoundingClientRect();
     const [a, b] = [from, to].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, size: r.width }; }) as [{ x: number; y: number; size: number }, { x: number; y: number; size: number }];
-    const gift = Object.assign(document.createElement('i'), { className: 'gift', innerHTML: charm });
+    const gift = Object.assign(document.createElement('i'), { className: 'gift', innerHTML: svg });
     gift.style.setProperty('--petal', petal);
     stage.append(gift);
     const big = Math.max(a.size, b.size, 64) * 1.25;
@@ -259,10 +293,10 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   let filled = petals;
   const bloomed = (): boolean => filled >= FILL;
   const fillUp = (n: number): void => {
-    if (!n || bloomed()) return;
+    if (!n || bloomed() || complete) return;
     filled = Math.min(FILL, filled + n);
     const now = filled;
-    if (bloomed()) ctx.keep({ charms: Math.min(MOST_WORN, charms + 1), petals: 0 });
+    if (bloomed()) ctx.keep({ charms: charms + 1, petals: 0 });
     if (!goal || calm()) return;
     send(mouth, goal, '#ffcf33', () => {
       goal.style.setProperty('--fill', String(now / FILL));
@@ -275,10 +309,13 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   /** A high bite is golden, and an insect comes along for the rest of the way. */
   const join = (): void => {
     if (!calm()) spray('spark', f.mouthX, 9);
-    if (joined.length >= INSECTS) return;
-    const kind = d.period === 'cretaceous' ? 'butterfly' : 'dragonfly';
-    friends.insertAdjacentHTML('beforeend', `<span class="${kind}"><i class="wings" style="background-position-x:${(joined.length / (INSECTS - 1)) * 100}%"></i><svg viewBox="0 0 40 40"><path d="${BODY[kind]}"/></svg></span>`);
-    joined.push({ el: friends.lastElementChild as HTMLElement, x: f.mouthX + f.food, y: f.mouthY - HIGH * f.jump });
+    if (joined.length < INSECTS) fly(complete ? joined.length - 1 : joined.length, f.mouthX + f.food, f.mouthY - HIGH * f.jump);
+  };
+  /** `n`: which wings. The last ones are those of the insect the animal keeps. */
+  const fly = (n: number, x: number, y: number): void => {
+    const kind = buddyOf(d);
+    friends.insertAdjacentHTML('beforeend', `<span class="${kind}${n === INSECTS - 1 ? ' buddy' : ''}"><i class="wings" style="background-position-x:${(n / (INSECTS - 1)) * 100}%"></i><svg viewBox="0 0 40 40"><path d="${BODY[kind]}"/></svg></span>`);
+    joined.push({ el: friends.lastElementChild as HTMLElement, x, y });
   };
 
   const draw = (): void => {
@@ -342,12 +379,13 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     if (bite > 0) tilt += 5 * Math.sin((Math.PI * bite) / 180);
     const swell = 1 + JOY * Math.sin((Math.PI * Math.min(joy, JOY_MS)) / JOY_MS);
     const squash = calm() ? 0 : landed < LAND_MS ? 0.13 * Math.sin((Math.PI * landed) / LAND_MS) : up ? -0.05 : going * 0.025 * Math.cos(2 * beat);
-    const x = f.left + (full < 0 ? 0 : ease(full / STOP_MS) * ((stage.clientWidth - f.width) / 2 - f.left));
+    const x = f.left + (full < 0 ? 0 : ease(full / STOP_MS) * ((room() - f.width) / 2 - f.left));
     joined.forEach((who, i) => {
       // Over the back, each a little late after the animal.
-      const to = { x: x + f.width * (0.24 + 0.19 * i), y: Math.max(16, f.ground - f.height * (1.1 + 0.2 * (i % 2)) - run.h * f.jump * 0.7) };
-      who.x += (to.x - who.x) * 0.08;
-      who.y += (to.y - who.y) * 0.08;
+      const to = { x: x + f.width * (0.24 + 0.19 * i), y: Math.max(roof + 0.4 * f.food * (i % 2), f.ground - f.height * (1.1 + 0.2 * (i % 2)) - run.h * f.jump * 0.7) };
+      const k = calm() ? 1 : 0.08;
+      who.x += (to.x - who.x) * k;
+      who.y += (to.y - who.y) * k;
       who.el.style.translate = `${who.x}px ${who.y}px`;
     });
     const [phase, much] = flies ? [ran / 230, Math.max(0.35, going)] : [beat, up ? 0.5 : going];
@@ -383,14 +421,14 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     const still = calm();
     const after = (ms: number, what: () => void): void => void setTimeout(() => { if (stage.isConnected) what(); }, ms);
     // Nothing well timed in this run: a third comes flying all the same, once the animal stands still.
-    const extra = fuller(petals, filled - petals) - filled;
+    const extra = complete ? 0 : fuller(petals, filled - petals) - filled;
     const blooms = filled + extra >= FILL;
-    ctx.keep({ runs: runs + 1, petals: blooms ? 0 : filled + extra, charms: Math.min(MOST_WORN, charms + (blooms ? 1 : 0)) });
+    ctx.keep({ runs: runs + 1, petals: blooms ? 0 : filled + extra, charms: charms + (blooms ? 1 : 0) });
     if (extra) after(still ? 0 : STOP_MS, () => fillUp(extra));
     for (const [item, el] of els) if (!item.done || item.kind === 'river') { el.classList.add('gone'); nears.get(item)?.classList.add('gone'); }
     hint.remove();
     after(still ? 0 : STOP_MS, () => {
-      if (puddles) spray('drop', f.left + (stage.clientWidth - f.width) / 2 + f.width / 2, 12);
+      if (puddles) spray('drop', f.left + (room() - f.width) / 2 + f.width / 2, 12);
       if (!still) {
         if (flip < Infinity) rock.animate([0, 0.25, 0.5, 0.75, 1].map((p) => ({ transform: `translateY(${-50 - 130 * p * (1 - p)}%) rotate(${-360 * p}deg) translateY(50%)` })), { duration: 760, composite: 'add' });
         else rock.animate(['none', 'translateY(-14%) rotate(-7deg)', 'translateY(-16%) rotate(7deg)', 'translateY(-8%) rotate(-6deg)', 'none'].map((transform) => ({ transform })), { duration: 480, composite: 'add' });
@@ -401,6 +439,13 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     const fills = extra ? GIFT_MS + 300 : 0;
     const late = still ? 0 : fills + (blooms ? 1500 : 0);
     if (blooms) after(still ? 0 : STOP_MS + 500 + fills, () => {
+      if (charms === MOST_WORN) {
+        if (!goal || calm()) { fly(INSECTS - 1, 0, 0); return draw(); }
+        stir(4000);
+        goal.classList.add('gone');
+        send(goal, mouth, '', () => { fly(INSECTS - 1, snout.x, snout.y); ctx.chime('right', FILL); }, prize);
+        return;
+      }
       dress(Math.min(MOST_WORN, charms + 1));
       const fresh = wornOn.lastElementChild as HTMLElement | null;
       if (!fresh || !goal || calm()) return;
@@ -423,13 +468,15 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       fact.innerHTML = ctx.read(gameFact('moves', d, l, runs));
       tell();
       // What it has, and how much of the next one.
-      const has = Math.min(MOST_WORN, charms + (blooms ? 1 : 0));
+      const has = charms + (blooms ? 1 : 0);
+      const [coming, next] = [giftSvg(d, has), has < MOST || blooms ? undefined : ctx.next()];
       const kept = end.querySelector<HTMLElement>('.kept')!;
-      kept.innerHTML = `<span>${Array.from({ length: has }, (_, i) => charmSvg(d, petalOf(i))).join('')}${has < MOST_WORN ? `<i class="next" style="--petal:${petalOf(has)};--fill:${blooms ? 0 : filled / FILL}">${charm}<i>${charm}</i></i>` : ''}</span>${blooms ? t(l, charmOf(d) === 'flower' ? 'flowerStays' : 'leafStays') : ''}`;
+      kept.innerHTML = `<span>${Array.from({ length: has }, (_, i) => giftSvg(d, i, petalOf(i))).join('')}${has < MOST ? `<i class="next" style="--petal:${petalOf(has)};--fill:${blooms ? 0 : filled / FILL}">${coming}<i>${coming}</i></i>` : ''}</span>${blooms ? t(l, STAYS[charms < MOST_WORN ? charmOf(d) : buddyOf(d)]) : ''}${next ? `<a class="chip" href="#/spring/${next.id}" aria-label="${t(l, 'run')} ${next.name}"><img src="${ctx.art(next.id)}" alt="">${icon('run')}</a>` : ''}`;
       kept.hidden = false;
       goal?.classList.add('gone');
       end.querySelector('div')!.hidden = false;
       tap.hidden = true;
+      makeRoom();
       end.querySelector<HTMLElement>('.again')!.focus({ preventScroll: true });
     });
   };
@@ -479,6 +526,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   };
 
   const tick = (now: number): void => {
+    looping = false;
     if (!stage.isConnected) return;
     const dt = last ? Math.min(50, now - last) : 0;
     last = now;
@@ -498,7 +546,8 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       if (waiting) waited += dt;
       glee = Math.max(0, glee - dt);
       const happy = 1 + GLEE * Math.min(1, glee / 300);
-      const pace = full >= 0 ? 1 - ease(full / STOP_MS) : ease((ran - START_MS) / 500) * (waiting ? 0.06 : happy);
+      const pace = full >= 0 ? 1 - ease(full / STOP_MS) : ease((ran - START_MS) / 500) * (waiting ? 0.06 : Math.max(happy, hurry(run)));
+      stage.classList.toggle('fast', full < 0 && hurry(run) > 1);
       const before = run.now;
       const air = run.h > 0;
       const met = step(run, dt, pace);
@@ -510,14 +559,14 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       if (well) {
         joy = 0;
         spray('spark', f.mouthX, 16);
-        ctx.chime('right', Math.min(FILL, filled));
+        ctx.chime('right', Math.min(FILL, run.streak - 1)); // higher for each in a row
         fillUp(well);
       }
       met.forEach(meet);
       if (full < 0 && cleared(run, before).length) { glee = GLEE_MS; spray('spark', f.left + f.width * 0.5, 12); }
       draw();
     }
-    if (full < 0 || (!calm() && (full < STOP_MS + (puddles ? 900 : 200) || run.h > 0))) requestAnimationFrame(tick);
+    if (full < 0 || (!calm() && (full < Math.max(lively, STOP_MS + (puddles ? 900 : 200)) || run.h > 0))) roll();
   };
 
   let pressed = 0;
@@ -552,16 +601,22 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   document.addEventListener('keydown', onKey);
   end.querySelector('.again')!.addEventListener('click', () => { ctx.quiet(); renderRun(view, ctx); });
 
-  /** The mud of the bath, ready for the first puddle. */
+  /** The mud of this landscape, all over: the walker lays it from the feet up, with a soft, crooked edge. Here it only gets its lighter and darker spots. */
   const soil = (): void => {
-    const w = Math.round(SIZE / Math.max(1, look.ratio));
-    const h = Math.round(w * look.ratio);
-    const g = walker && Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
+    const g = walker && Object.assign(document.createElement('canvas'), { width: 128, height: 128 }).getContext('2d');
     if (!g) return;
-    // A little over the edge, where it is lit: the shader keeps it on the animal. And none so high up that it is never seen: it takes time.
-    for (const [x, y] of [[-5, 0], [5, 0], [0, -5], [0, 5]] as const) g.drawImage(img, x, y, w, h);
-    g.clearRect(0, 0, w, h * (MUD[3] - 0.07));
-    mudCoat(g, g.getImageData(0, 0, w, h).data, { x: look.mouth.x * w, y: look.mouth.y * h }, d.period === 'triassic' ? 'red' : 'brown');
+    const css = getComputedStyle(stage);
+    const [deep, thin] = ['--mud', '--mud-2'].map((v) => css.getPropertyValue(v).trim()) as [string, string];
+    g.fillStyle = deep;
+    g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) {
+      const [x, y, r] = [128 * Math.random(), 128 * Math.random(), 5 + 12 * Math.random()];
+      const spot = g.createRadialGradient(x, y, 0, x, y, r);
+      spot.addColorStop(0, `${thin}b0`);
+      spot.addColorStop(1, `${thin}00`);
+      g.fillStyle = spot;
+      g.fillRect(0, 0, 128, 128);
+    }
     walker!.coat(g.canvas);
   };
   img.addEventListener('load', () => {
@@ -597,6 +652,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   watch.observe(stage);
   if (calm()) run.now = run.items[0]!.at - 900;
   fit();
+  if (complete) fly(INSECTS - 1, 0, 0.3 * stage.clientHeight);
   tap.focus({ preventScroll: true });
-  requestAnimationFrame(tick);
+  roll();
 }

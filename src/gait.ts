@@ -42,9 +42,11 @@ void main() {
   bool second = min(one.a, other.a) > .5 ? texture2D(n, q.xy).a > texture2D(n, p.xy).a : other.a > one.a;
   vec4 c = second ? other : one;
   vec2 at = second ? q.xy : p.xy;
-  vec4 on = skin(m, at) * c.a * smoothstep(mud - .06, mud + .06, at.y);
-  on.rgb *= .55 + .95 * dot(c.rgb, vec3(.33)); // the legs stay round under it
-  gl_FragColor = on + c * (1. - on.a);
+  // Mixed in, not laid on top: on top the picture's own pale rim shines through round the legs. And with a crooked edge.
+  float rim = mud + .024 * sin(at.x * 23. + 2. * sin(at.y * 9.)) + .016 * sin(at.x * 57. + 3. * sin(at.y * 21.));
+  vec4 on = skin(m, at);
+  float round = .5 + dot(c.rgb, vec3(.33)) / max(c.a, .01); // the legs keep their light and shade under it
+  gl_FragColor = vec4(mix(c.rgb, on.rgb * round * c.a, .93 * on.a * smoothstep(rim - .035, rim + .035, at.y)), c.a);
 }`;
 
 // `m` is what lies on the animal: mud, foam, drops. It bends with the body under it.

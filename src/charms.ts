@@ -16,6 +16,20 @@ export const petalOf = (n: number): string => PETALS[n] ?? '#ffcf33';
 /** Without a colour of its own it takes --petal from the page. */
 export const charmSvg = (d: Pick<Dino, 'period'>, petal = 'var(--petal)'): string => `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 40 40">${CHARM[charmOf(d)].replace('var(--petal)', petal)}</svg>`;
 
+/** And once it has a flower of each colour: an insect, which goes with the animal from then on. */
+export const MOST = MOST_WORN + 1;
+export const buddyOf = (d: Pick<Dino, 'period'>): 'butterfly' | 'dragonfly' => (d.period === 'cretaceous' ? 'butterfly' : 'dragonfly');
+const BUDDY = {
+  butterfly: '<g fill="#b07cc4" stroke="#3a2440" stroke-width="1.500" stroke-linejoin="round"><path d="M20 19Q15 5 4 4 0 14 7 20q6 3 13 1zM20 19Q25 5 36 4q4 10-3 16-6 3-13 1z"/><path d="M19 21Q9 21 7 27q0 8 6 8 6-2 7-12zM21 21q10 0 12 6 0 8-6 8-6-2-7-12z"/></g><path d="M20 12v19M20 12q-1-5-4-6M20 12q1-5 4-6" fill="none" stroke="#3a2440" stroke-width="2" stroke-linecap="round"/>',
+  dragonfly: '<g fill="#c9a2dc" stroke="#3a2440" stroke-width="1.300" stroke-linejoin="round"><path d="M20 15Q10 6 3 8q-3 5 4 7 7 2 13 2zM20 15Q30 6 37 8q3 5-4 7-7 2-13 2z"/><path d="M20 18Q9 18 4 23q-1 5 5 4 7-2 11-7zM20 18q11 0 16 5 1 5-5 4-7-2-11-7z"/></g><path d="M20 13v24" fill="none" stroke="#6b5138" stroke-width="2.800" stroke-linecap="round"/><circle cx="20" cy="10" r="3.400" fill="#6b5138"/>',
+};
+/** The nth thing it gets, from 0. */
+export const giftSvg = (d: Pick<Dino, 'period'>, n: number, petal?: string): string => (n < MOST_WORN ? charmSvg(d, petal) : `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 40 40">${BUDDY[buddyOf(d)]}</svg>`);
+
+/** Who to run with when this one has it all: the one that is nearest to having it too, from the same time when there is a choice. */
+export const nextToRun = <T extends Pick<Dino, 'id' | 'period'>>(d: Pick<Dino, 'id' | 'period'>, all: readonly T[], has: (id: string) => number): T | undefined =>
+  all.filter((x) => x.id !== d.id && has(x.id) < MOST).sort((a, b) => has(b.id) - has(a.id) || Number(b.period === d.period) - Number(a.period === d.period))[0];
+
 /** They hang in a row from its head along its neck and back: the middle of each in x and the line of the back there, as shares of the picture. */
 export const charmsOn = (img: HTMLImageElement, look: Look, n: number): { x: number; y: number; petal: string }[] =>
   PETALS.slice(0, n).map((petal, i) => { const x = Math.min(0.9, look.eye.x + 0.1 + 0.12 * i); return { x, y: topOf(img, x), petal }; });
@@ -44,11 +58,13 @@ async function paint(img: HTMLImageElement, d: Dino, n: number, look: Look): Pro
   if (!g) throw new Error('No canvas');
   g.drawImage(img, 0, 0);
   const size = 0.19 * canvas.width; // as .worn i in style.css
-  for (const { x, y, petal } of charmsOn(img, look, n)) {
+  const draw = async (svg: string, x: number, y: number, size: number): Promise<void> => {
     const one = new Image();
-    one.src = `data:image/svg+xml,${encodeURIComponent(charmSvg(d, petal))}`;
+    one.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
     await one.decode();
-    g.drawImage(one, x * canvas.width - size / 2, Math.max(0, y * canvas.height - 0.78 * size), size, size); // whole, also on the very top of the picture
-  }
+    g.drawImage(one, x * canvas.width - size / 2, Math.max(0, y * canvas.height - size), size, size); // whole, also on the very top of the picture
+  };
+  for (const { x, y, petal } of charmsOn(img, look, n)) await draw(charmSvg(d, petal), x, y + (0.22 * size) / canvas.height, size);
+  if (n >= MOST) await draw(giftSvg(d, MOST_WORN), 0.85, topOf(img, 0.85) - (1.1 * size) / canvas.height, 1.35 * size); // in the air over its tail
   return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(URL.createObjectURL(blob)) : fail(new Error('No picture'))), 'image/webp', 0.9));
 }

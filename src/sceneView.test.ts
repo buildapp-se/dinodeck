@@ -53,7 +53,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const element = () => Object.assign(new EventTarget(), {
     style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {}, remove() {} }, isConnected: true, hidden: false, textContent: '', src: '',
     parentElement: undefined as unknown, querySelector: (): unknown => undefined,
-    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, before() {}, querySelectorAll: () => [], setPointerCapture() {}, remove() {}, animate() {},
+    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, closest: () => null, cloneNode: (): unknown => element(), removeAttribute() {}, append(el: never) { items.push(el); }, before() {}, querySelectorAll: () => [], setPointerCapture() {}, remove() {}, animate() {},
   });
   let keys = 0;
   let left = (): void => {};
@@ -63,7 +63,8 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   set('matchMedia', () => ({ matches: true }));
   set('ResizeObserver', class { constructor(fn: () => void) { left = fn; } observe() {} disconnect() {} });
 
-  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.undo-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element(), '.scene': element() };
+  const shelf = () => Object.assign(element(), { getBoundingClientRect: () => ({ ...box, top: 210, right: 300, bottom: 290 }) });
+  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.undo-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element(), '.scene': element(), '.shelf': shelf() };
   const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
   const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, (_, i) => ({ id: i ? 'triceratops' : 'stegosaurus', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
   renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, charms: () => 0, tips: ['place', 'feed'], sayName() {}, tell: () => false, say() {}, save() {}, print() {}, roar() {}, chime() {}, hush() {} });
@@ -193,6 +194,14 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   for (const i of later.items) assert.ok(i.y + (i.size * 300) / 200 / 2 <= 1 && !i.unfitted, JSON.stringify(i));
   leave();
 
+  // Nothing here is the child's own doing: the scene takes the animal's time. Once something is, the child's landscape stands.
+  for (const [items, bg] of [[[], 'cretaceous'], [[{ ...home, guest: true as const }], 'cretaceous'], [[{ ...home }], 'jurassic']] as const) {
+    const scene: Scene = { bg: 'jurassic', items: [...items] };
+    show(scene, 'triceratops');
+    assert.equal(scene.bg, bg);
+    leave();
+  }
+
   // One card after another: not all in one heap.
   const heap: Scene = { bg: 'jurassic', items: [] };
   for (const id of ['triceratops', 'velociraptor', 'ankylosaurus']) { show(heap, id); leave(); }
@@ -207,10 +216,11 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   leave();
 
   // Two fingers make it larger on the spot, and the one left behind neither drags nor roars. In the air it falls to the ground.
-  const two = Object.fromEntries(Object.keys(parts).map((k) => [k, element()]));
+  const two = Object.fromEntries(Object.keys(parts).map((k) => [k, k === '.shelf' ? shelf() : element()]));
   const big = { ...home };
   const roars: string[] = [];
-  renderScene({ innerHTML: '', querySelector: (s: string) => two[s], querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: { bg: 'jurassic', items: [big] }, painted: new Set(), art: (id) => id, showMine() {}, charms: () => 0, tips: ['place', 'feed'], sayName() {}, tell: () => false, say() {}, save() {}, print() {}, roar(id) { roars.push(id); }, chime() {}, hush() {} });
+  const held2: Scene = { bg: 'jurassic', items: [big] };
+  renderScene({ innerHTML: '', querySelector: (s: string) => two[s], querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: held2, painted: new Set(), art: (id) => id, showMine() {}, charms: () => 0, tips: ['place', 'feed'], sayName() {}, tell: () => false, say() {}, save() {}, print() {}, roar(id) { roars.push(id); }, chime() {}, hush() {} });
   const own2 = items.at(-1)!;
   const touch = (type: string, pointerId: number, clientX: number, clientY: number, on = [two['.stage']!, own2]): void => on.forEach((e) => e.dispatchEvent(Object.assign(new Event(type), { pointerType: 'touch', isPrimary: pointerId === 1, clientX, clientY, pointerId })));
   const feet = big.y + (big.size * 0.6 * 1.5) / 2;
@@ -228,6 +238,14 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   touch('pointermove', 1, 140, 20);
   touch('pointerup', 1, 140, 20);
   assert.ok(Math.abs(big.y + (big.size * 0.6 * 1.5) / 2 - 0.54) < 1e-9, `on the ground: ${big.y}`);
+  // Back to the tray: gone, and Undo puts it where it stood.
+  const spot = { x: big.x, y: big.y };
+  touch('pointerdown', 1, 140, 140);
+  touch('pointermove', 1, 150, 250);
+  touch('pointerup', 1, 150, 250);
+  assert.equal(held2.items.length, 0);
+  two['.undo-note']!.dispatchEvent(new Event('click'));
+  assert.deepEqual([held2.items.length, big.x, big.y], [1, spot.x, spot.y]);
   two['.stage']!.isConnected = false;
   left();
 
@@ -235,7 +253,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   set('matchMedia', () => ({ matches: false }));
   ctx.mock.timers.enable({ apis: ['setTimeout'] });
   // Its own stage: the scenes above still listen to the shared one.
-  const own3 = Object.fromEntries(Object.keys(parts).map((k) => [k, element()]));
+  const own3 = Object.fromEntries(Object.keys(parts).map((k) => [k, k === '.shelf' ? shelf() : element()]));
   const beef = Object.assign(element(), { dataset: { food: 'meat' } });
   const three: Scene = { bg: 'jurassic', items: [{ ...home, x: 0.3 }, { ...home, id: 'triceratops', x: 0.5 }, { ...home, id: 'stegosaurus', x: 0.9, flip: true }] };
   const told: string[] = [];
@@ -259,7 +277,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   assert.equal(told.at(-1), 'hush', 'no thunder follows the child out');
 
   // Nobody here eats meat: the nearest sniffs at it and says no, and only then somebody comes who does.
-  const own4 = Object.fromEntries(Object.keys(parts).map((k) => [k, element()]));
+  const own4 = Object.fromEntries(Object.keys(parts).map((k) => [k, k === '.shelf' ? shelf() : element()]));
   const plain: Scene = { bg: 'jurassic', items: [{ ...home, id: 'triceratops', x: 0.3 }, { ...home, id: 'stegosaurus', x: 0.7 }] };
   const steak4 = Object.assign(element(), { dataset: { food: 'meat' } });
   renderScene({ innerHTML: '', querySelector: (s: string) => own4[s] ?? (s.startsWith('[data-add') ? element() : undefined), querySelectorAll: (s: string) => (s === '[data-food]' ? [steak4] : []) } as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: plain, visit: true, painted: new Set(), art: (id) => id, showMine() {}, charms: () => 0, tips: ['place', 'feed'], sayName() {}, tell: () => false, say() {}, save() {}, print() {}, roar() {}, chime() {}, hush() {} });
@@ -276,7 +294,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   left();
 
   // Two pieces dropped on the same animal: the second waits for it, whoever else stands near and eats meat.
-  const own5 = Object.fromEntries(Object.keys(parts).map((k) => [k, element()]));
+  const own5 = Object.fromEntries(Object.keys(parts).map((k) => [k, k === '.shelf' ? shelf() : element()]));
   const pair: Scene = { bg: 'jurassic', items: [{ ...home, x: 0.35 }, { ...home, id: 'allosaurus', x: 0.6 }] };
   const steak5 = Object.assign(element(), { dataset: { food: 'meat' } });
   steak5.querySelector = () => ({ cloneNode: element });
@@ -294,7 +312,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   left();
 
   // A sea animal held up in the sky and let go: back in the water with a splash, wherever the finger was.
-  const own6 = Object.fromEntries(Object.keys(parts).map((k) => [k, element()]));
+  const own6 = Object.fromEntries(Object.keys(parts).map((k) => [k, k === '.shelf' ? shelf() : element()]));
   const diver = { ...home, id: 'mosasaurus' };
   const heard: string[] = [];
   renderScene({ innerHTML: '', querySelector: (s: string) => own6[s], querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: { bg: 'jurassic', items: [diver] }, painted: new Set(), art: (id) => id, showMine() {}, charms: () => 0, tips: ['place', 'feed'], sayName() {}, tell: () => false, say() {}, save() {}, print() {}, roar() {}, chime(kind) { heard.push(kind); }, hush() {} });

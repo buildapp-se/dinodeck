@@ -1,5 +1,6 @@
 import type { Dino, Period } from './dinos.ts';
 import type { StageFrame } from './sceneView.ts';
+import { foodStrip } from './spots.ts';
 import type { SceneItem } from './state.ts';
 
 /** How far from its own place an animal strolls, as a fraction of the scene's width. */
@@ -26,7 +27,8 @@ export const shownWidth = (f: StageFrame): number => 1 + (2 * f.left) / f.worldW
 export function strollTo(f: StageFrame, home: Pick<SceneItem, 'x' | 'size'>, from: number, random: () => number): number {
   const shown = shownWidth(f);
   const reach = Math.max(0.485 * shown - home.size / 2, 0.15 * shown); // a little air to the edge, // one wider than the screen still gets a few steps
-  const lo = Math.max(home.x - ROAM, Math.min(home.x, 0.5 - reach));
+  const beside = (foodStrip(f.worldWidth + 2 * f.left) - f.left) / f.worldWidth + home.size / 2; // the food buttons
+  const lo = Math.max(home.x - ROAM, Math.min(home.x, Math.max(0.5 - reach, Math.min(beside, 0.45 + reach))));
   const hi = Math.min(home.x + ROAM, Math.max(home.x, 0.5 + reach));
   const to = lo + random() * (hi - lo);
   if (Math.abs(to - from) >= ROAM / 4) return to;

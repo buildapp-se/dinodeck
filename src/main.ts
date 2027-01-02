@@ -27,6 +27,7 @@ import type { Level } from './challenge.ts';
 import { newGate, tryGate } from './gate.ts';
 import { attachHold, renderParent } from './parentView.ts';
 import { canRun } from './run.ts';
+import { nextToRun } from './charms.ts';
 import { renderRun, type GameContext } from './runView.ts';
 import { renderScene } from './sceneView.ts';
 import { PAINT_KEY, paintStore } from './paint.ts';
@@ -1198,7 +1199,7 @@ function render(visit = true): void {
   else if (dino) renderChallenge(dino.id);
   else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
   else if (toPaint) renderChallenge(toPaint.id);
-  else if (toRun && isOpen(toRun)) renderRun(view, { ...gameWith(toRun), chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say, others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
+  else if (toRun && isOpen(toRun)) renderRun(view, { ...gameWith(toRun), chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say, others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute), next: () => nextToRun(toRun, DINOS.filter((d) => isOpen(d) && canRun(d)), (id) => state.games[id]?.charms ?? 0) });
   else if (toRun) renderChallenge(toRun.id);
   else if (toBath && isOpen(toBath)) renderBath(view, { ...gameWith(toBath), chime: (kind) => { if (!state.muted) chime(kind); }, hush, say });
   else if (toBath) renderChallenge(toBath.id);
