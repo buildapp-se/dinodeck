@@ -939,6 +939,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .detail .amount[data-of='wide'] svg { width: 22.5%; }
   .detail .related { display: flex; gap: 28px; }
   .related section { flex: 1; }
+  .related section:only-child { flex: 0 1 calc(50% - 14px); }
 }
 /* A computer or a tablet on its side: the painting and the reading to the left, the pictures to the right. */
 @media (min-width: 1000px) and (min-height: 600px) {

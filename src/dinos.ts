@@ -202,7 +202,7 @@ export const STARTERS: Dino[] = [
     },
     long: {
       sv: 'Brachiosaurus hade längre framben än bakben, så ryggen lutade nedåt som på en giraff. Därför heter den armödla. Forskare har räknat ut att en vuxen behövde 200 till 400 kilo mat om dagen.',
-      en: 'Brachiosaurus had longer front legs than back legs, so its back sloped down like a giraffe\'s. So its name means arm lizard. Scientists have worked out that an adult needed 200 to 400 kilos of food a day.',
+      en: 'Brachiosaurus had longer front legs than back legs, so its back sloped down like a giraffe\'s. This gave it the name arm lizard. Scientists have worked out that an adult needed 200 to 400 kilos of food a day.',
     },
     facts: [
       { sv: 'Ett ben i överarmen var så långt att forskaren som grävde fram det trodde att det var ett lårben.', en: 'One upper arm bone was so long that the scientist who dug it up thought it was a thigh bone.' },
@@ -380,7 +380,7 @@ export const STARTERS: Dino[] = [
         en: 'A neck bone from a Pteranodon has been found with a shark tooth wedged against it. A shark had bitten it.',
       },
       {
-        sv: 'Man har hittat ungefär 1 200 Pteranodon. Det är fler än av någon annan flygödla.',
+        sv: 'Man har hittat ungefär 1 200 Pteranodon. Det är fler än av någon annan flygödla.',
         en: 'About 1,200 Pteranodon have been found. That is more than of any other pterosaur.',
       },
       {

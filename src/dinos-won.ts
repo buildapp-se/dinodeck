@@ -191,7 +191,7 @@ export const WON: Dino[] = [
     lengthM: 7,
     heightM: 2,
     weightKg: 400,
-    sizeLike: { sv: 'Längre än en bil, tung som en häst', en: 'Longer than a car, as heavy as a horse' },
+    sizeLike: { sv: 'Längre än en bil, men lättare än en häst', en: 'Longer than a car, but lighter than a horse' },
     diet: 'carnivore',
     found: { sv: 'USA', en: 'USA' },
     short: {
@@ -951,7 +951,7 @@ export const WON: Dino[] = [
     lengthM: 3.5,
     heightM: 1.5,
     weightKg: 200,
-    sizeLike: { sv: 'Lång som en bil', en: 'As long as a car' },
+    sizeLike: { sv: 'Lång som en liten bil', en: 'As long as a small car' },
     diet: 'piscivore',
     found: { sv: 'England', en: 'England' },
     short: {
@@ -1176,7 +1176,7 @@ export const WON: Dino[] = [
     lengthM: 4.5,
     heightM: 2,
     weightKg: 1000,
-    sizeLike: { sv: 'Tung som en bil', en: 'As heavy as a car' },
+    sizeLike: { sv: 'Tung som en liten bil', en: 'As heavy as a small car' },
     diet: 'herbivore',
     found: { sv: 'Tanzania', en: 'Tanzania' },
     short: {
@@ -1192,7 +1192,7 @@ export const WON: Dino[] = [
         sv: 'Den kunde troligen snurra runt snabbt så att svansen pekade mot fienden.',
         en: 'It could probably spin round quickly so that its tail pointed at an attacker.',
       },
-      { sv: 'Över 1 200 ben från ungefär 50 djur har hittats.', en: 'More than 1,200 bones from about 50 animals have been found.' },
+      { sv: 'Över 1 200 ben från ungefär 50 djur har hittats.', en: 'More than 1,200 bones from about 50 animals have been found.' },
       {
         sv: 'Många ben förstördes i ett krig, men en del som man trodde var borta hittades senare i ett bortglömt skåp.',
         en: 'Many bones were destroyed in a war, but some that were thought lost were later found in a forgotten cabinet.',
@@ -1644,8 +1644,8 @@ export const WON: Dino[] = [
       en: 'A long-necked dinosaur with two rows of tall bony spines on its neck. All four legs carried its heavy body.',
     },
     long: {
-      sv: 'Amargasaurus var mindre än många andra långhalsar, och halsen var ganska kort. Huvudet hölls ofta nära marken. Hur taggarna såg ut utanpå är en gåta. Kanske var de hårda som horn, eller så band hud ihop dem till ett segel.',
-      en: 'Amargasaurus was smaller than many other long-necks, and its neck was fairly short. It often held its head near the ground. What the spines looked like on the outside is a puzzle. Maybe they were hard like horn, or maybe skin joined them into a sail.',
+      sv: 'Amargasaurus var mindre än många andra långhalsar, och halsen var ganska kort. Huvudet hölls ofta nära marken. Hur taggarna såg ut utanpå är en gåta. Kanske var de hårda som horn.',
+      en: 'Amargasaurus was smaller than many other long-necks, and its neck was fairly short. It often held its head near the ground. What the spines looked like on the outside is a puzzle. Maybe they were hard like horn.',
     },
     facts: [
       {
@@ -1738,7 +1738,7 @@ export const WON: Dino[] = [
       en: 'For almost 50 years scientists had only a pair of enormous arms and could not work out whose they were. When more of the skeleton was found they were surprised. It was not a terrifying hunter but a relative of the ostrich-like Gallimimus, only heavier and slower. Fish bones and scales were still in its belly.',
     },
     facts: [
-      { sv: 'Ett skelett hade över 1 400 stenar i magen. De hjälpte kanske till att mala maten.', en: 'One skeleton had more than 1,400 stones in its belly. They may have helped grind its food.' },
+      { sv: 'Ett skelett hade över 1 400 stenar i magen. De hjälpte kanske till att mala maten.', en: 'One skeleton had more than 1,400 stones in its belly. They may have helped grind its food.' },
       {
         sv: 'Armarna var ungefär 2,4 meter långa. Ställd på högkant hade en arm nått taket i många rum.',
         en: 'Its arms were about 2.4 metres long. Standing on end, one would reach the ceiling in many rooms.',
@@ -2555,7 +2555,7 @@ export const WON: Dino[] = [
     },
     facts: [
       { sv: 'Ett fossil visar en unge som fortfarande låg i sitt ägg.', en: 'One fossil shows a baby still inside its egg.' },
-      { sv: 'I underkäken satt ungefär 1 000 tänder. De var tunna som borsten på en borste.', en: 'Its lower jaw held about 1,000 teeth. They were as thin as the bristles of a brush.' },
+      { sv: 'I underkäken satt ungefär 1 000 tänder. De var tunna som borsten på en borste.', en: 'Its lower jaw held about 1,000 teeth. They were as thin as the bristles of a brush.' },
       {
         sv: 'Den svalde små stenar. De hjälpte nog till att krossa maten i magen.',
         en: 'It swallowed small stones. They probably helped crush the food in its belly.',

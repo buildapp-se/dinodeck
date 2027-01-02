@@ -9,7 +9,7 @@ export const CLOSER: Record<string, L> = {
   triceratops: { sv: 'Ser du de två röda fläckarna på kragen? Vad liknar de?', en: 'Can you see the two red spots on the frill? What do they look like?' },
   stegosaurus: { sv: 'Vilken form har plattorna? Leta efter den mörka kanten.', en: 'What shape are the plates? Look for the dark edge.' },
   brachiosaurus: { sv: 'Var sitter näsborren? Titta nära munnen.', en: 'Where is the nostril? Look close to the mouth.' },
-  velociraptor: { sv: 'En klo på foten pekar uppåt. Hittar du den?', en: 'One claw on the foot points up. Can you find it?' },
+  velociraptor: { sv: 'En klo på foten hålls uppe i luften. Hittar du den?', en: 'One claw on the foot is held up in the air. Can you find it?' },
   diplodocus: { sv: 'Följ svansen ut till spetsen. Ser du de små mörka taggarna?', en: 'Follow the tail to its tip. Can you see the small dark spikes?' },
   ankylosaurus: { sv: 'Hur många stora knölar har svansklubban?', en: 'How many big lumps does the tail club have?' },
   pteranodon: { sv: 'Kammen har två färger. Vilken är längst bak?', en: 'The crest has two colours. Which one is at the back?' },
