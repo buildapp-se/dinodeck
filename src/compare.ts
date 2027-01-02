@@ -26,13 +26,17 @@ const CAR: Omit<Thing, 'size'> = {
 export const LONG: readonly Thing[] = [
   { size: 12, name: { sv: ['en buss', 'bussar'], en: ['a bus', 'buses'] }, box: [120, 33], edge: 1, art: `<rect x="1" y="1" width="118" height="27" rx="4" fill="#2d6ca8"/><path d="M6 5h15v10H6zM24 5h15v10H24zM42 5h15v10H42zM60 5h15v10H60zM78 5h15v10H78zM97 5h17v19H97z" fill="#dcecee"/><path d="M1 19h94v3H1z" fill="#e3a43c"/>${wheel(26, 27, 5.5)}${wheel(88, 27, 5.5)}` },
   { size: 7.5, name: { sv: ['en brandbil', 'brandbilar'], en: ['a fire engine', 'fire engines'] }, box: [75, 28], edge: 1, art: `<path d="M1 6h48v17H1z" fill="#c2412d"/><path d="M50 4h16c5 0 7 5 8 11v8H50z" fill="#c2412d"/><path d="M54 7h11c3 0 4 3 5 7H54z" fill="#dcecee"/><path d="M4 9h12v9H4zM19 9h12v9H19zM34 9h12v9H34z" fill="#a33423"/><path d="M1 20h73v2.5H1z" fill="#f6eedc"/><path d="M3 1.5h44M3 4.5h44M7 1.5v3M14 1.5v3M21 1.5v3M28 1.5v3M35 1.5v3M42 1.5v3" stroke="#8a8f96" stroke-width="1.2"/><rect x="57" y="1" width="6" height="3" rx="1.2" fill="#2d6ca8"/>${wheel(14, 23, 4.5)}${wheel(62, 23, 4.5)}` },
+  { size: 6.6, name: { sv: ['en husbil', 'husbilar'], en: ['a motorhome', 'motorhomes'] }, box: [66, 29], edge: 1, art: `<path d="M1 3c0-1.5 1-2.5 2.5-2.500H50c3 0 5 2 5 5v2l3 1 5 6c1.5.5 2 2 2 4v5H1z" fill="#f6eedc" stroke="#b9ab8c"/><path d="M1 16h64v4H1z" fill="#2f7d4a"/><path d="M5 5h10v7H5zM29 5h10v7H29zM48 8.500h8l4 6H48z" fill="#9cc3cf"/><path d="M19 5h7v17h-7z" fill="#dccfae" stroke="#b9ab8c" stroke-width=".8"/>${wheel(13, 24, 4.5)}${wheel(54, 24, 4.5)}` },
   { size: 4.5, ...CAR },
   { size: 2, name: { sv: ['en säng', 'sängar'], en: ['a bed', 'beds'] }, box: [20, 7], edge: 0.5, art: '<g transform="translate(0 -2)"><path d="M.5 1.5h1.5v7.5H.5zM18 3h1.5v6H18z" fill="#8a5a12"/><path d="M2 5h16v2.5H2z" fill="#a8742c"/><rect x="2.3" y="2.6" width="4.5" height="2.4" rx="1.1" fill="#fff" stroke="#b9ab8c" stroke-width=".3"/><path d="M6.5 3.4h11.5V5.5H6.5z" fill="#c2412d"/></g>' },
   { size: 1.8, name: { sv: ['en cykel', 'cyklar'], en: ['a bike', 'bikes'] }, box: [18, 11], art: '<g fill="none" stroke="#2e2a20" stroke-width=".8"><circle cx="3.6" cy="7.4" r="3.1"/><circle cx="14.4" cy="7.4" r="3.1"/></g><path d="M3.6 7.4L6 3.2h6.4l-4 4.2zM6 3.2l2.4 4.2M14.4 7.4L12 1.5h-1.6M5 2h2.4" fill="none" stroke="#c2412d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>' },
   { size: 1.4, name: { sv: ['en kvast', 'kvastar'], en: ['a broom', 'brooms'] }, box: [14, 3], edge: 0.3, art: '<path d="M.3 1h10v1H.3z" fill="#a8742c"/><path d="M10 .9L13.7 0v3L10 2.1z" fill="#e3a43c"/><path d="M10 .8h.8v1.4H10z" fill="#c2412d"/>' },
+  { size: 0.68, name: { sv: ['ett tennisracket', 'tennisracketar'], en: ['a tennis racket', 'tennis rackets'] }, box: [68, 26], edge: 1, art: '<path d="M12 4v18M16 2v22M20 2v22M24 3v20M28 5v16M5 9h26M3 13h30M5 17h26" stroke="#b9ab8c" stroke-width=".7"/><ellipse cx="18" cy="13" rx="15.5" ry="11.5" fill="none" stroke="#c2412d" stroke-width="3"/><path d="M32 8l13 4v2l-13 4" fill="none" stroke="#c2412d" stroke-width="2.5"/><path d="M44 11h23v4H44z" fill="#2e2a20"/>' },
   { size: 0.5, name: { sv: ['en kudde', 'kuddar'], en: ['a pillow', 'pillows'] }, box: [50, 16], art: '<path d="M2 3c8-2 38-2 46 0 1 3 1 8 0 11-8 2-38 2-46 0-1-3-1-8 0-11z" fill="#8fb7d6" stroke="#2d6ca8" stroke-width="1.5"/>' },
   { size: 0.3, name: { sv: ['en linjal', 'linjaler'], en: ['a ruler', 'rulers'] }, box: [60, 9], art: '<rect x="1" y=".6" width="58" height="7.8" rx="1.5" fill="#c2412d" stroke="#7a2417" stroke-width="1.2"/><path d="M5 1.2v3.8M10 1.2v2.2M15 1.2v2.2M20 1.2v3.8M25 1.2v2.2M30 1.2v3.8M35 1.2v2.2M40 1.2v3.8M45 1.2v2.2M50 1.2v2.2M55 1.2v3.8" stroke="#fff" stroke-width="1"/>' },
-  { size: 0.2, name: { sv: ['en banan', 'bananer'], en: ['a banana', 'bananas'] }, box: [20, 7], art: '<path d="M1 1.5c3 3 13 3.5 17-.8l1.500.6C17 7.5 4.5 8 .5 2.8z" fill="#e9b62f" stroke="#8a5a12" stroke-width=".5"/>' },
+  { size: 0.225, name: { sv: ['en bilderbok', 'bilderböcker'], en: ['a picture book', 'picture books'] }, box: [22, 15], art: '<rect x=".3" y=".3" width="21.4" height="14.4" rx="1" fill="#2d6ca8"/><path d="M.3 1.300c0-.6.4-1 1-1H3v14.400H1.300c-.6 0-1-.4-1-1z" fill="#1e4c78"/><circle cx="12.5" cy="6" r="3.6" fill="#e9b62f"/><path d="M5 12h15" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>' },
+  { size: 0.2, name: { sv: ['en banan', 'bananer'], en: ['a banana', 'bananas'] }, box: [20, 7], art: '<path d="M1 1.5c3 3 13 3.5 17-.8l1.5.6C17 7.5 4.5 8 .5 2.8z" fill="#e9b62f" stroke="#8a5a12" stroke-width=".5"/>' },
+  { size: 0.175, name: { sv: ['en blyertspenna', 'blyertspennor'], en: ['a pencil', 'pencils'] }, box: [35, 3], art: '<path d="M0 .3h3v2.400H0z" fill="#e08a8a"/><path d="M3 .3h1.500v2.400H3z" fill="#8a8f96"/><path d="M4.5.3H30v2.400H4.500z" fill="#e3a43c"/><path d="M4.5 1.100H30v.8H4.500z" fill="#c98a1e"/><path d="M30 .3l5 1.2-5 1.200z" fill="#f0d3a0"/><path d="M33 1l2 .5-2 .5z" fill="#2e2a20"/>' },
 ];
 
 /** Heaviest first: a big African elephant (the same seven tonnes as in the cards' own texts), a car, a riding horse, a grown-up, a child of eight, a cat, a carton of milk, an egg, a mouse. */
@@ -50,26 +54,19 @@ export const HEAVY: readonly Thing[] = [
 
 export interface Row {
   thing: Thing;
-  /** Not whole only in a length, where the last thing is cut off at the end of the tape. */
   count: number;
 }
 
 /** No two cars are equally long: this much longer or shorter than `size` is still one of them. */
 const GIVE = 0.06;
 
-/**
- * A length as at most six things laid end to end that start and stop exactly where the animal does: the biggest that
- * comes out whole when each is at most a little longer or shorter than usual, or else one and a half of something, or
- * nearly two, with the last one cut.
- */
+/** A length as at most six things laid end to end that start and stop exactly where the animal does: the biggest that comes out whole when each is at most a little longer or shorter than usual. */
 export function lengthRow(metres: number): Row {
-  const rows = LONG.map((thing) => ({ thing, count: metres / thing.size })).filter((r) => r.count < 6.5);
-  const whole = rows.find(({ count }) => Math.round(count) > 0 && Math.abs(Math.round(count) / count - 1) <= GIVE);
-  if (whole) return { ...whole, count: Math.round(whole.count) };
-  const cut = (from: number, to: number): Row | undefined => rows.find(({ count }) => count > 1 && count % 1 >= from && count % 1 <= to);
-  const row = cut(0.4, 0.65) ?? cut(0.65, 1);
-  if (!row) throw new Error(`no row of things for ${metres} m`);
-  return row;
+  for (const thing of LONG) {
+    const count = Math.round(metres / thing.size);
+    if (count > 0 && count <= 6 && Math.abs((count * thing.size) / metres - 1) <= GIVE) return { thing, count };
+  }
+  throw new Error(`no row of things for ${metres} m`);
 }
 
 /** The biggest thing that gives a true row of at most `max`: within a tenth, or else the closest there is. */
@@ -81,16 +78,8 @@ export function rowOf(things: readonly Thing[], value: number, max: number): Row
   return rows.find((r) => r.off <= 0.1 + 1e-9) ?? rows.reduce((a, b) => (b.off < a.off ? b : a));
 }
 
-const WORDS: Record<Lang, readonly string[]> = { sv: ['', 'en', 'två', 'tre', 'fyra', 'fem'], en: ['', 'one', 'two', 'three', 'four', 'five'] };
-/** "en buss", "3 bussar", "en och en halv bil", "nästan 2 bananer". */
-export function rowName(lang: Lang, { thing, count }: Row): string {
-  const [one, many] = thing.name[lang];
-  if (count === 1) return one;
-  if (Number.isInteger(count)) return `${count}\u00a0${many}`;
-  const full = Math.floor(count);
-  if (count - full > 0.65) return `${lang === 'sv' ? 'nästan' : 'almost'} ${full + 1}\u00a0${many}`;
-  return lang === 'sv' ? `${WORDS.sv[full]} och en halv ${one.split(' ')[1]}` : `${WORDS.en[full]} and a half ${many}`;
-}
+/** "en buss", "3 bussar". */
+export const rowName = (lang: Lang, { thing, count }: Row): string => (count === 1 ? thing.name[lang][0] : `${count}\u00a0${thing.name[lang][1]}`);
 
 export const drawThing = ({ box: [w, h], edge = 0, art }: Thing): string => `<svg viewBox="${edge} 0 ${w - 2 * edge} ${h}">${art}</svg>`;
-export const drawRow = ({ thing, count }: Row): string => drawThing(thing).repeat(Math.ceil(count));
+export const drawRow = ({ thing, count }: Row): string => drawThing(thing).repeat(count);

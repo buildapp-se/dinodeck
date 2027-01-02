@@ -18,9 +18,12 @@ test('the biggest thing that fits is used, and is named in one or in many', () =
   const names = (m: number): string[] => [rowName('sv', lengthRow(m)), rowName('en', lengthRow(m))];
   assert.deepEqual(names(12), ['en buss', 'a bus']);
   assert.deepEqual(names(35), ['3\u00a0bussar', '3\u00a0buses']);
-  assert.deepEqual(names(6.5), ['en och en halv bil', 'one and a half cars']);
-  assert.deepEqual(names(0.35), ['nästan 2\u00a0bananer', 'almost 2\u00a0bananas']);
-  assert.equal(drawRow(lengthRow(6.5)).split('<svg').length - 1, 2, 'the cut one is drawn too');
+  assert.deepEqual(names(6.5), ['en husbil', 'a motorhome']);
+  assert.deepEqual(names(0.35), ['2\u00a0blyertspennor', '2\u00a0pencils']);
+  for (const d of DINOS) {
+    const { thing, count } = lengthRow(d.lengthM); // throws when nothing comes out whole
+    assert.ok(count <= 6 && Math.abs((count * thing.size) / d.lengthM - 1) <= 0.06, d.id);
+  }
   assert.equal(rowName('en', rowOf(HEAVY, 7000, 12)), 'an elephant');
   assert.equal(rowName('en', rowOf(HEAVY, 25, 12)), 'a child');
 });

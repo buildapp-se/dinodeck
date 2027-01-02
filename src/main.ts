@@ -6,6 +6,9 @@ import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
 import { PERSON, drawRow, lengthRow } from './compare.ts';
 import { CLOSER } from './closer.ts';
 import { drawMeal, mealOf } from './meals.ts';
+import { SOUND_KIND, SOUND_PICS } from './soundPics.ts';
+import { sourcesOf, type Part } from './sources.ts';
+import { SWATCHES } from './swatches.ts';
 import { sideOf, sideSrc } from './side.ts';
 import { PLACES, onMap } from './places.ts';
 import { related } from './kin.ts';
@@ -31,7 +34,7 @@ import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
-import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey } from './text.ts';
+import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
 const ids = DINOS.map((d) => d.id);
@@ -222,24 +225,40 @@ function introHtml(d: Dino, picture = ''): string {
     <h2 lang="la" tabindex="-1">${d.name}</h2>
     <p class="say">${d.pronounce[l]} <button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}">${icon('sound')}</button></p>
     ${note ? `<p class="note">${note}</p>` : ''}
-    <p class="means">${t(l, 'means')}: <b>${d.meaning[l]}</b></p>
+    <p class="means">${t(l, d.named ? 'nameFrom' : 'means')}: <b>${d.meaning[l]}</b></p>
     ${picture}
     <p class="lead">${readable(l, d, 'short', d.short[l])}</p>`;
 }
 
-function readHtml(d: Dino): string {
+/** How it may have sounded: which part of the body the text is about, as a small picture, and a guess to listen to. */
+function soundHtml(d: Dino): string {
   const l = lang();
   return `
-    ${didYouKnow(l, d)}
-    ${state.hatched.includes(d.id) && BABIES[d.id] ? `<h3>${t(l, 'theBaby')}</h3><p>${readable(l, d, 'baby', BABIES[d.id]![l])}</p>` : ''}
-    <h3>${t(l, 'more')}</h3>
-    <p>${readable(l, d, 'long', d.long[l])}</p>
-    <h3>${t(l, 'sound')}</h3>
-    <p>${own(d, 'sound')}</p>
-    <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p>
-    <h3>${t(l, 'colour')}</h3>
-    <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
-    <p class="source">${t(l, d.source2 ? 'sources' : 'source')}: ${[d.source, d.source2].flatMap((x) => (x ? [`<button type="button" class="link" data-gate="${x.url}">${x.label}</button>`] : [])).join(', ')}</p>`;
+    <section class="pic-sound">
+      <h3>${t(l, 'sound')}</h3>
+      <div class="beside"><span class="sound-pic" aria-hidden="true">${SOUND_PICS[SOUND_KIND[d.id]!]}</span>
+      <p>${own(d, 'sound')}</p></div>
+      <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p>
+    </section>`;
+}
+
+const SURE = { known: 'colourKnown', relatives: 'colourKin', guess: 'colourGuess' } as const;
+const PARTS: Record<Part, UiKey> = { facts: 'partFacts', food: 'partFood', sound: 'partSound', colour: 'partColour' };
+
+function readHtml(d: Dino): string {
+  const l = lang();
+  const sources = sourcesOf(d.id);
+  return `
+    <section class="know">${didYouKnow(l, d)}</section>
+    ${state.hatched.includes(d.id) && BABIES[d.id] ? `<section><h3>${t(l, 'theBaby')}</h3><p>${readable(l, d, 'baby', BABIES[d.id]![l])}</p></section>` : ''}
+    ${soundHtml(d)}
+    <section class="pic-colour">
+      <h3>${t(l, 'colour')}</h3>
+      <p class="paints"><span aria-hidden="true">${SWATCHES[d.id]!.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b data-sure="${d.colour}">${t(l, SURE[d.colour])}</b></p>
+      <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
+    </section>
+    <details class="more"${roomy.matches ? ' open' : ''}><summary><h3>${t(l, 'more')}</h3></summary><p>${readable(l, d, 'long', d.long[l])}</p></details>
+    <details class="more source"><summary>${t(l, 'sources')} (${sources.length})</summary><ul>${sources.map((x) => `<li>${x.parts.map((p) => t(l, PARTS[p])).join(', ')}: <button type="button" class="link" data-gate="${x.url}">${x.label[l]}</button></li>`).join('')}</ul></details>`;
 }
 
 function buildCard(d: Dino, depth: number): HTMLElement {
@@ -293,7 +312,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       <span class="cue cue-skip" aria-hidden="true">→</span>
     </div>
     <div class="face back">
-      <div class="scroll">${introHtml(d, scaleHtml(d))}<div class="pics">${picsHtml(d)}</div>${readHtml(d)}</div>
+      <div class="scroll">${introHtml(d, scaleHtml(d))}${didYouKnow(l, d)}${soundHtml(d)}</div>
       <a class="read-more" href="#/dino/${d.id}">${t(l, 'readMore')} ${icon('forward')}</a>
     </div>`;
   showFace(card, false);
@@ -608,6 +627,8 @@ function hatch(): void {
 }
 
 /** A tablet on its side: the card lies open like a book, both faces at once. The same query as in style.css. */
+// Room for everything at once: the longer text is open from the start.
+const roomy = matchMedia('(min-width: 700px)');
 const wide = matchMedia('(min-width: 1000px) and (min-height: 600px) and (orientation: landscape)');
 wide.addEventListener('change', () => { if (view.querySelector('#deck')) render(); });
 

@@ -227,7 +227,6 @@ test('catalog is complete in both languages', () => {
     assert.ok(d.fromMya >= d.toMya, `${d.id}: fromMya must not be younger than toMya`); // equal: one known date
     assert.ok(d.lengthM > 0 && d.weightKg > 0, `${d.id}: size`);
     assert.ok(d.facts.length >= 2, `${d.id}: facts`);
-    assert.match(d.source.url, /^https:\/\//, `${d.id}: source`);
     const texts = [d.pronounce, d.meaning, d.sizeLike, d.found, d.short, d.long, d.sound, ...d.facts];
     for (const t of texts) {
       assert.ok(t.sv.trim() && t.en.trim(), `${d.id}: empty text`);

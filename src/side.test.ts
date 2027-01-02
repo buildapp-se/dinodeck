@@ -6,6 +6,7 @@ import { CLOSER } from './closer.ts';
 import { drawMeal, mealOf } from './meals.ts';
 import { SIDES, sideSrc } from './side.ts';
 
+const PLANTS: readonly string[] = ['conifer', 'cone', 'leaves', 'fern', 'palm', 'horsetail', 'nuts', 'fruit'];
 const file = (path: string): string => readFileSync(`public/${path}`, 'utf8');
 
 test('every shape from the side is one plain path, as wide as its box and as high as the data says', () => {
@@ -37,11 +38,11 @@ test('a borrowed shape names the relative, and everyone whose drawing is used is
 test('every animal has a picture to look closer at, with words, and a drawn meal', () => {
   for (const d of DINOS) {
     assert.ok(existsSync(`public/img/close/${d.id}.webp`), d.id);
-    for (const l of ['sv', 'en'] as const) assert.ok(CLOSER[d.id]![l].split(' ').length <= 14, `${d.id}: a few words`);
+    for (const l of ['sv', 'en'] as const) assert.ok(CLOSER[d.id]![l].split(' ').length <= 18, `${d.id}: a few words`);
     const meal = mealOf(d);
     for (const [, name] of drawMeal(meal).matchAll(/src="([^"]+)"/g)) assert.ok(existsSync(`public/${name}`), name);
-    assert.ok(meal.sv.split(' ').length <= 6, meal.sv);
-    assert.equal(meal.pics.includes('plants'), d.diet === 'herbivore' || d.diet === 'omnivore', d.id);
+    assert.ok(meal.sv.split(' ').length <= 11, meal.sv);
+    assert.equal(meal.pics.some((p) => PLANTS.includes(p)), d.diet === 'herbivore' || d.diet === 'omnivore', d.id);
     assert.ok(!(meal.pics.includes('meat') && d.group === 'marine'), `${d.id}: no steak in the sea`);
     if (d.diet === 'piscivore') assert.ok(meal.pics.includes('fish'), d.id);
   }

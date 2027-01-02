@@ -183,10 +183,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 :is(.scroll, .detail) .say { line-height: 1.9; }
 .scroll ul, .detail ul { margin-top: 6px; padding-left: 20px; }
 .scroll p, .scroll li, .detail p, .detail li { line-height: 1.5; }
-.source { margin-top: 20px; font-size: 0.85rem; color: var(--muted); }
-.source a, .source .link { color: inherit; }
-.source .link { text-align: left; }
-.source .link + .link { margin-top: 0; } /* on a row of its own it must not cover the first one's press area */
+.source { font-size: .9rem; color: var(--muted); }
+.source .link { color: inherit; text-align: left; }
 /* A low card: the name and the whole size picture come first. */
 @media (max-height: 820px) { .scroll { padding-top: 14px; } .scroll .pic-size h3 { margin-top: 12px; } .scroll .scale { margin-top: 6px; } }
 /* The way from the card to the animal's own page, always in sight under the text. */
@@ -822,7 +820,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .tape { position: relative; display: grid; place-items: center; width: 0; height: 24px; margin-top: 3px; border: 2px solid var(--ochre-ink); border-radius: 3px; background: repeating-linear-gradient(90deg, rgb(46 42 32 / .5) 0 1px, transparent 1px 10px) 0 0 / 100% 5px no-repeat, var(--ochre); white-space: nowrap; line-height: 1; }
 .tape b { padding: 1px 6px; border-radius: 3px; background: var(--ochre); font-size: .95rem; }
 .tape.short b { position: absolute; left: 100%; background: none; }
-.scale-row { display: flex; align-items: flex-end; width: 0; margin-top: 6px; overflow: hidden; } /* as wide as the tape: the last thing is cut off there */
+.scale-row { display: flex; align-items: flex-end; width: 0; margin-top: 6px; }
 .scale-row svg { flex: none; width: 0; }
 
 /* Time: the whole of it from the Triassic to today, as on the timeline. */
@@ -871,6 +869,30 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .loupe::before { content: ''; position: absolute; z-index: -2; left: 88%; top: 92%; width: 30%; height: 11%; border-radius: 4px 12px 12px 4px; background: #a8742c; box-shadow: inset 0 -5px 0 rgb(46 26 12 / .25); transform: rotate(45deg); transform-origin: 0 50%; }
 .loupe img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
+/* A picture beside its words: what the sound came from. */
+.beside { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 10px; }
+.sound-pic { display: block; padding: 8px 4px 4px 8px; border-radius: var(--r-m); background: #f6eedc; overflow: hidden; }
+.sound-pic svg { display: block; width: 100%; height: auto; }
+/* The colours of the painting, dabbed out like paint, and how sure they are. */
+.paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 8px; }
+.paints span { display: flex; }
+.paints i { width: 42px; height: 42px; border: 3px solid var(--card); border-radius: 50% 46% 54% 48%; }
+.paints i + i { margin-left: -9px; }
+.paints b { padding: 3px 12px; border-radius: var(--r-pill); background: var(--page-2); font-size: .95rem; }
+.paints [data-sure='known'] { background: var(--forest); color: #fff; }
+.paints [data-sure='guess'] { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+/* Folded text: a row to press, as wide as the page. */
+.more { margin-top: 20px; border-top: 2px solid var(--page-2); }
+.more + .more { margin-top: 0; }
+.more summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: 0 8px 4px; border: solid var(--forest); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.more[open] summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.more summary h3 { margin: 0; }
+.more > :last-child { padding-bottom: 14px; }
+.more ul { margin: 0; padding: 0; list-style: none; }
+.source li { padding: 6px 0; }
+
 /* On to the next animal. */
 .related h3 { margin-bottom: 10px; }
 .detail .related ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; }
@@ -887,6 +909,18 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .pager b { display: block; font-size: 1.05rem; overflow-wrap: anywhere; }
 @media (max-width: 380px) { :is(.scroll, .detail) h3 { font-size: 1.15rem; } }
 @media (max-width: 480px) { .pager img { display: none; } }
+/* Food and weight share a row on a phone. */
+@media (max-width: 699px) {
+  .detail .pics { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .detail .pics > :not(.pic-food, .pic-weight) { grid-column: 1 / -1; }
+  .detail .plate-of { gap: 6px; padding: 10px 8px; background: #f6eedc; }
+  .detail :is(.pic-food, .pic-weight) h3 { font-size: 1.1rem; }
+  .related .tile .art { aspect-ratio: 2 / 1; }
+  .detail .amount { height: 116px; margin-top: 10px; padding: 8px; justify-content: center; align-content: center; gap: 6px 4px; border-radius: var(--r-m); background: #f6eedc; }
+  .detail .amount[data-of='slim'] svg { height: 54px; }
+  .detail .amount[data-of='slim'][data-n='few'] svg { height: 92px; }
+  .detail .amount[data-of='wide'][data-n='few'] svg { width: 78%; max-height: 54px; }
+}
 @media (min-width: 700px) {
   .detail .pics { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
   .detail :is(.pic-size, .pic-time, .pic-weight, .closer) { grid-column: 1 / -1; }

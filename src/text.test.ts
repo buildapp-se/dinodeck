@@ -4,6 +4,9 @@ import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import { PAGE_KEYS, buildTime, colourNote, dietName, groupName, groupNote, heavyRow, metres, num, pageText, periodName, softName, t, UI, weight, when } from './text.ts';
 import type { Dino } from './dinos.ts';
+import { SOUND_KIND } from './soundPics.ts';
+import { sourcesOf } from './sources.ts';
+import { SWATCHES } from './swatches.ts';
 
 const ids = (level: string): string[] => DINOS.filter((d) => d.colour === level).map((d) => d.id).sort();
 
@@ -32,14 +35,26 @@ test('the colour text is the animal\'s own and matches its evidence level; witho
   assert.doesNotMatch(colourNote('en', { colour: 'known' }), /do not agree/);
 });
 
-test('a second source is a secure link to another site or page than the first', () => {
+test('every animal has sources that say what they back, never Wikipedia alone, and in English "et al."', () => {
   for (const d of DINOS) {
-    if (d.source.label === 'Wikipedia') assert.ok(d.source2, `${d.id}: rests on Wikipedia alone`);
-    if (!d.source2) continue;
-    assert.match(d.source2.url, /^https:\/\//, d.id);
-    assert.notEqual(d.source2.url, d.source.url, d.id);
-    assert.ok(d.source2.label.trim() && d.source2.label !== 'Wikipedia', d.id);
+    const list = sourcesOf(d.id);
+    const parts = list.flatMap((x) => x.parts);
+    for (const part of ['facts', 'food'] as const) assert.ok(parts.includes(part), `${d.id}: nothing backs ${part}`);
+    if (d.colour !== 'guess') assert.ok(parts.includes('colour'), `${d.id}: nothing backs the colour`);
+    assert.equal(new Set(list.map((x) => x.url)).size, list.length, d.id);
+    assert.ok(list.some((x) => x.label.sv !== 'Wikipedia'), `${d.id}: rests on Wikipedia alone`);
+    for (const x of list) {
+      assert.match(x.url, /^https:\/\//, d.id);
+      assert.doesNotMatch(x.label.en, /m\.fl|undefined/, d.id);
+      assert.doesNotMatch(x.label.sv, /et al/, d.id);
+    }
   }
+});
+
+test('every animal has a picture for its sound and four colours out of its painting', () => {
+  const ids = DINOS.map((d) => d.id).sort();
+  assert.deepEqual(Object.keys(SOUND_KIND).sort(), ids);
+  assert.deepEqual(Object.keys(SWATCHES).sort(), ids);
 });
 
 test('UI translations for deck navigation and favorites in Swedish and English', () => {
@@ -181,7 +196,7 @@ test('the page composes its own texts in both languages, ready to be read aloud'
   }
   assert.equal(pageText('sv', of('tyrannosaurus-rex'), 'size'), 'Ungefär 4,5\u00a0m hög och 12\u00a0m lång, som en buss.');
   assert.equal(pageText('en', of('pteranodon'), 'size').includes('from wing tip to wing tip'), true);
-  assert.equal(pageText('sv', of('anurognathus'), 'food'), 'Insekter.');
+  assert.equal(pageText('sv', of('anurognathus'), 'food'), 'Insekter som flög.');
 });
 
 test('animals said to weigh the same are drawn with the same number of things', () => {

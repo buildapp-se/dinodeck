@@ -221,7 +221,7 @@ function who(kind: 'silhouette' | 'dig', { rand, seen }: Deal, hard: boolean): Q
   return build(rand, {
     kind, key: `who ${right.id}`, prompt: { sv: 'Vilken dinosaurie är det?', en: 'Who is it?' }, say: 'who',
     show: kind === 'dig' ? { dig: right.id } : { silhouette: right.id },
-    why: { sv: `${right.name}! Namnet betyder ”${right.meaning.sv}”.`, en: `${right.name}! The name means “${right.meaning.en}”.` },
+    why: right.named ? { sv: `${right.name}!`, en: `${right.name}!` } : { sv: `${right.name}! Namnet betyder ”${right.meaning.sv}”.`, en: `${right.name}! The name means “${right.meaning.en}”.` },
     proof: { trio: [{ id: right.id }] },
   }, { dino: right.id }, wrong.map((d) => ({ dino: d.id, clue: { sv: `Så här ser ${d.name} ut. Jämför formen.`, en: `This is the shape of ${d.name}. Compare them.` } })));
 }
@@ -325,7 +325,7 @@ function period({ rand, open }: Deal): Question | null {
 
 /** What does the name mean? The other answers belong to other animals the child has. */
 function meaning({ rand, open }: Deal): Question | null {
-  const [d, ...rest] = shuffle(rand, open);
+  const [d, ...rest] = shuffle(rand, open.filter((x) => !x.named));
   const wrong: Dino[] = [];
   for (const x of rest) if (wrong.length < 2 && [d!, ...wrong].every((y) => y.meaning.sv !== x.meaning.sv && y.meaning.en !== x.meaning.en)) wrong.push(x);
   if (!d || wrong.length < 2) return null;
