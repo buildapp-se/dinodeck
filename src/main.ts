@@ -26,10 +26,11 @@ import { renderRun } from './runView.ts';
 import { renderScene } from './sceneView.ts';
 import { PAINT_KEY, paintStore } from './paint.ts';
 import { renderPaint, showPainted } from './paintView.ts';
+import { MOON, sleeper } from './after.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang } from './dinos.ts';
-import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
+import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
@@ -446,25 +447,46 @@ setInterval(() => {
   if (!state.timer || document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
   if (performance.now() - touchedAt > IDLE_MS) return;
   update(() => { state.played = addPlay(state.played, today(), TICK); });
-  if (!timeUp(state.played.ms, state.timer)) return;
+  showMoon();
+  if (bedtime(state.played.ms, state.timer, busy()) === 'sleep') goToBed();
+}, TICK);
+
+/** In the middle of something: a challenge, a painting, a game with its last picture, an egg or the asteroid's story. Choosing an age is not. */
+const busy = (): boolean => !!view.querySelector('.quiz:not(:has(.levels:not(.win-actions))), .paint, .run, .bath') || !!document.querySelector('dialog[open]');
+const due = (): boolean => state.played.day === today() && timeUp(state.played.ms, state.timer);
+
+/** A moon by the parents' button for the last minute: no words, no sound, nothing to press. */
+function showMoon(): void {
+  const soon = !asleep() && !parentOpen && state.played.day === today() && bedtime(state.played.ms, state.timer, true) !== 'play';
+  const moon = document.querySelector('.bedtime');
+  if (!soon) moon?.remove();
+  else if (!moon) parentBtn.insertAdjacentHTML('beforebegin', `<span class="bedtime" role="img" aria-label="${t(lang(), 'soonAsleep')}">${MOON}</span>`);
+}
+
+function goToBed(): void {
   update(() => { state.sleptOn = today(); });
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
   // Away from a challenge or a card: its pending redraws check the address and stop.
   if (location.hash === '' || location.hash === '#/') render();
   else location.hash = '#/';
-}, TICK);
+}
+// Once more, after the time is up: that is a new round, not the one begun.
+view.addEventListener('click', (e) => {
+  if (!(e.target as Element).closest('.again') || !due()) return;
+  e.stopPropagation();
+  goToBed();
+}, true);
 
 /** Time is up: a calm night over the Jurassic painting, and nothing to press but the parent's cog. */
 function renderSleep(): void {
   const l = lang();
-  const d = byId.get(state.favorites[0] ?? '') ?? DINOS[0]!;
   view.innerHTML = `
     <section class="sleep">
       <h2>${t(l, 'asleep')}</h2>
       <p>${t(l, 'seeYou')}</p>
-      <img src="${artSrc(d.id, state.cute)}" alt="">
-      <span class="zzz" aria-hidden="true">z z z</span>
+      <div class="sleeper">${sleeper(state.cute)}<span class="zzz" aria-hidden="true">z z z</span></div>
     </section>`;
+  say('asleep');
 }
 
 const eggToday = (): boolean => eggChoices(today(), state.eggDay, DINOS.filter(isOpen).map((d) => d.id), state.hatched).length > 0;
@@ -901,6 +923,9 @@ function render(visit = true): void {
   drawn = hash;
   if (hash === '#/tidslinje' || hash === '#/favoriter') backTo = hash;
   if (hash !== '#/foralder') parentOpen = false;
+  // What was begun is left: the time that was up is up now.
+  if (visit && !parentOpen && due() && !asleep()) update(() => { state.sleptOn = today(); });
+  showMoon();
   nav.hidden = asleep() && !parentOpen;
   if (nav.hidden) return renderSleep();
   view.scrollTop = 0; // a long favourites list scrolled down would open the next view halfway down

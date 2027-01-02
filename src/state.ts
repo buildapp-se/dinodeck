@@ -110,6 +110,14 @@ export type Timer = (typeof TIMERS)[number];
 /** Has the play time run out? Never with the timer off. */
 export const timeUp = (playedMs: number, timer: Timer): boolean => timer > 0 && playedMs >= timer * 60_000;
 
+/** What has been begun may be finished when the time is up, but not for longer than this. */
+export const GRACE_MS = 5 * 60_000;
+/** The last minute shows a moon, and so does the time a begun round gets to finish. */
+export const bedtime = (playedMs: number, timer: Timer, busy: boolean): 'play' | 'soon' | 'sleep' => {
+  if (!timer || playedMs < (timer - 1) * 60_000) return 'play';
+  return !timeUp(playedMs, timer) || (busy && playedMs < timer * 60_000 + GRACE_MS) ? 'soon' : 'sleep';
+};
+
 /** Play time counted on one local day (YYYY-MM-DD). */
 export interface Played { day: string; ms: number }
 

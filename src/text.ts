@@ -176,8 +176,8 @@ export const UI = {
   playTime: { sv: 'Speltid', en: 'Play time' },
   timerOff: { sv: 'Av', en: 'Off' },
   playTimeHint: {
-    sv: 'Tiden räknas bara när någon spelar. När den är slut somnar dinosaurierna för resten av dagen. Tryck på en tid för att börja om från den. Håll in knappen uppe till höger i 3 sekunder för att väcka dem.',
-    en: 'Time counts only while someone is playing. When it is up the dinosaurs sleep for the rest of the day. Tap a time to start over from it. Hold the button at the top right for 3 seconds to wake them.',
+    sv: 'Tiden räknas bara när någon spelar. Den sista minuten visas en måne. När tiden är slut får barnet göra klart det som är påbörjat, högst fem minuter, och sedan sover dinosaurierna resten av dagen. Tryck på en tid för att börja om från den. Håll in knappen uppe till höger i 3 sekunder för att väcka dem.',
+    en: 'Time counts only while someone is playing. The last minute shows a moon. When the time is up your child may finish what has been started, for at most five minutes, and then the dinosaurs sleep for the rest of the day. Tap a time to start over from it. Hold the button at the top right for 3 seconds to wake them.',
   },
   asleep: { sv: 'Nu sover dinosaurierna', en: 'The dinosaurs are asleep now' },
   seeYou: { sv: 'Vi ses snart igen!', en: 'See you again soon!' },
@@ -243,6 +243,8 @@ export const UI = {
   paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
   visits: { sv: 'hälsar på igen', en: 'is back to visit' },
   emptyReset: { sv: 'Visa alla djur', en: 'Show all animals' },
+  soonAsleep: { sv: 'Snart somnar dinosaurierna', en: 'The dinosaurs will soon fall asleep' },
+  showNames: { sv: 'visa', en: 'show' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
   // The challenge.
   scientist: { sv: 'Forskare', en: 'Scientist' },

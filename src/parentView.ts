@@ -1,3 +1,4 @@
+import type { Lang } from './dinos.ts';
 import { TIMERS, isBackup, type State, type Timer } from './state.ts';
 import { buildTime, t } from './text.ts';
 
@@ -57,6 +58,13 @@ export function attachHold(button: HTMLElement, onHeld: () => void, onShort: () 
 const meter = (n: number, of: number): string =>
   `<span class="collect" aria-hidden="true"><i style="width:${of ? Math.round((100 * n) / of) : 0}%"></i></span>`;
 
+/** Names of animals, across the whole box. More than three are a number until asked for. */
+function namesHtml(l: Lang, names: string[], none: string): string {
+  if (!names.length) return `<dd>${none}</dd>`;
+  const list = `<span lang="la">${names.join(', ')}</span>`;
+  return names.length > 3 ? `<dd class="names"><details><summary>${names.length} (${t(l, 'showNames')})</summary>${list}</details></dd>` : `<dd class="names">${list}</dd>`;
+}
+
 /** What a parent wants to know at a glance: how many cards and babies, and which cards came last. */
 function summaryHtml(ctx: ParentContext): string {
   const l = ctx.state.lang;
@@ -66,8 +74,8 @@ function summaryHtml(ctx: ParentContext): string {
       <dt>${t(l, 'collected')}</dt><dd>${meter(p.won, p.toWin)} ${p.won} / ${p.toWin}</dd>
       <dt>${t(l, 'babiesHatched')}</dt><dd>${meter(p.hatched, p.babies)} ${p.hatched} / ${p.babies}</dd>
       <dt>${t(l, 'favorites')}</dt><dd>${ctx.state.favorites.length}</dd>
-      <dt>${t(l, 'latestWon')}</dt><dd lang="la">${p.latest.length ? p.latest.join(', ') : `<span lang="${l}">${t(l, 'noneYet')}</span>`}</dd>
-      <dt>${t(l, 'wonThisWeek')}</dt><dd lang="la">${p.week.length ? p.week.join(', ') : `<span lang="${l}">${t(l, 'noneThisWeek')}</span>`}</dd>
+      <dt>${t(l, 'latestWon')}</dt>${namesHtml(l, p.latest, t(l, 'noneYet'))}
+      <dt>${t(l, 'wonThisWeek')}</dt>${namesHtml(l, p.week, t(l, 'noneThisWeek'))}
     </dl>`;
 }
 
@@ -95,7 +103,6 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
   view.innerHTML = `
     <section class="challenge parent">
       <header class="parent-top"><h2>${t(l, 'parent')}</h2><a class="big" href="#/">${t(l, 'done')}</a></header>
-      <p class="hint" role="status">${note}</p>
       <div class="groups">
       <section><h3>${t(l, 'soFar')}</h3>
         ${summaryHtml(ctx)}
@@ -125,6 +132,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
         <button type="button" class="row" data-act="save">${t(l, 'saveFile')}</button>
         <button type="button" class="row" data-act="load">${t(l, 'loadFile')}</button>
         <input type="file" accept="application/json,.json" hidden>
+        <p class="hint" role="status">${note}</p>
         ${matchMedia('(display-mode: standalone)').matches ? '' : `<p class="source">${t(l, 'homeScreen')}</p>`}
         <button type="button" class="row danger" data-act="reset">${t(l, 'reset')}</button>
       </section>
