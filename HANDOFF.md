@@ -9,6 +9,12 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-02: Spring, Scen och Bada, varv 3 (session, gren `claude/spel3-2027-01-02`, klart)
+
+- reviewedAt 2027-01-02. Betyg före varvet: Scen 8,8, Spring 8,6, Bada 8,8. Slutrutans knappar är låsta 0,7 s och aldrig längre (förut förlängde varje tryck spärren). Guldbit för tajmat hopp, målade skarvar och hinder, mat till djuret under fingret, sann mening efter badet.
+- Repliker saknas, lista i `%TEMP%/aifabriken-lanes/dinodeck-nio/voice-games.md`. En mening där någon replik saknas är tyst.
+- **Verifierat i Chromium:** `npm test` 199/199, tre turer Spring med tryck på "Igen" två gånger i sekunden. **Ej provat:** riktig telefon, Safari, ljud med öron.
+
 ## 2027-01-02: utmaningen, varv 2 (session, gren `claude/utmaning2-2027-01-02`, klart)
 
 - reviewedAt 2027-01-02. Betyg före varvet: 8,6 (3 till 5), 8,5 (6 till 7), 8,7 (8 till 10). Större svarsbilder, barnets egna djur att räkna, ledtrådar att resonera från (`src/clues.ts`), förklaring av flygödla och havsreptil.

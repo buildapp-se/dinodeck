@@ -1,5 +1,6 @@
 import { COLS, STUCK_MS, centre, enough, finishCells, newBath, nextPhase, planBath, rub, shareDone, undone, type Bath, type Coat, type Friend, type Point } from './bath.ts';
 import { burstHtml } from './challengeView.ts';
+import { cleanFact } from './bathFact.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { makeBather, type Bather, type Hold } from './gait.ts';
 import { guardEnd } from './guard.ts';
@@ -131,6 +132,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
         <button type="button" class="big bath-do">${t(l, 'rub')}</button>
         <div class="run-end">
           <p role="status"></p>
+          <p class="clean-fact"></p>
           <div hidden>
             <button type="button" class="big again">${icon('again')}${t(l, 'again')}</button>
             <a class="big" href="${ctx.scene}">${icon('scene')}${t(l, 'display')}</a>
@@ -331,6 +333,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
       showEnd();
       end.classList.add('on');
       end.querySelector('p')!.innerHTML = `${nameHtml(d.name)} ${t(l, 'isClean')}`;
+      end.querySelector('.clean-fact')!.textContent = cleanFact(d, l);
       end.querySelector('div')!.hidden = false;
       button.hidden = true;
       end.querySelector<HTMLElement>('.again')!.focus({ preventScroll: true });

@@ -35,9 +35,10 @@ function shapeOf(img: HTMLImageElement): { alpha: Uint8ClampedArray; w: number }
   return s;
 }
 
-/** True when a press lands on the animal itself, not on the empty part of its picture. Reads padding and place from the style, so moving the picture moves this too. */
-export function onAnimal(img: HTMLImageElement, clientX: number, clientY: number): boolean {
+/** True when a press lands on the animal itself, not on the empty part of its picture. Reads padding and place from the style, so moving the picture moves this too. `flip`: the picture is turned the other way. */
+export function onAnimal(img: HTMLImageElement, clientX: number, clientY: number, { flip = false, slack = SLACK } = {}): boolean {
   const box = img.getBoundingClientRect();
+  if (flip) clientX = box.left + box.right - clientX;
   const css = getComputedStyle(img);
   const [top, right, bottom, left] = [css.paddingTop, css.paddingRight, css.paddingBottom, css.paddingLeft].map(parseFloat) as [number, number, number, number];
   const [px, py] = css.objectPosition.split(' ').map((v) => parseFloat(v) / 100) as [number, number];
@@ -45,5 +46,5 @@ export function onAnimal(img: HTMLImageElement, clientX: number, clientY: number
   if (!at) return false;
   const shape = shapeOf(img);
   const cell = shape.w / at.w;
-  return nearSolid(shape.alpha, shape.w, (clientX - box.left - left - at.x) * cell, (clientY - box.top - top - at.y) * cell, SLACK * cell);
+  return nearSolid(shape.alpha, shape.w, (clientX - box.left - left - at.x) * cell, (clientY - box.top - top - at.y) * cell, slack * cell);
 }

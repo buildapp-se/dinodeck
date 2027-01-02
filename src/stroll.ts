@@ -25,7 +25,7 @@ export const shownWidth = (f: StageFrame): number => 1 + (2 * f.left) / f.worldW
 /** Where the next stroll goes: near the animal's own place, with its body inside what the screen shows unless it already stands further out. */
 export function strollTo(f: StageFrame, home: Pick<SceneItem, 'x' | 'size'>, from: number, random: () => number): number {
   const shown = shownWidth(f);
-  const reach = Math.max(shown / 2 - home.size / 2, 0.15 * shown); // one wider than the screen still gets a few steps
+  const reach = Math.max(0.485 * shown - home.size / 2, 0.15 * shown); // a little air to the edge, // one wider than the screen still gets a few steps
   const lo = Math.max(home.x - ROAM, Math.min(home.x, 0.5 - reach));
   const hi = Math.min(home.x + ROAM, Math.max(home.x, 0.5 + reach));
   const to = lo + random() * (hi - lo);

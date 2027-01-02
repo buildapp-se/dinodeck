@@ -1,31 +1,37 @@
-/** The end screen comes under the finger of a child who is still tapping: a press this soon after it is not for its buttons. */
-const END_MS = 1500;
-/** And one who goes on hammering, or holds a key, has to stop first. */
-const PAUSE_MS = 600;
+/** The end screen comes under the finger of a child who is still tapping: a press that began sooner than this after it is not for its buttons. */
+export const LOCK_MS = 700;
+/** A click comes this soon after the press it belongs to. */
+const CLICK_MS = 400;
 
-/** Keeps an end screen from being pressed away by mistake, by finger, mouse or key. Call what it returns when the screen shows. */
+/** Keeps an end screen from being pressed away before it is seen, by finger, mouse or key. Call what it returns when the screen shows.
+ *  The lock is as long however much the child taps, and .locked dims the buttons meanwhile. */
 export function guardEnd(end: HTMLElement): () => void {
-  let shown = Infinity;
-  let last = -Infinity;
-  let meant = false;
-  const ready = (now: number): boolean => now - shown > END_MS && now - last > PAUSE_MS;
+  let opens = Infinity;
+  /** The last press began before the lock was over, and when it ended. */
+  let early = false;
+  let ended = -Infinity;
   const down = (e: Event): void => {
     if (!end.isConnected) return stop();
-    const now = performance.now();
-    meant = ready(now) && !(e as KeyboardEvent).repeat;
-    last = now;
+    if ((e as KeyboardEvent).repeat) return; // a held key is still the press it began as
+    early = performance.now() < opens;
+    ended = Infinity;
   };
-  const up = (): void => { last = performance.now(); };
+  const up = (): void => { ended = performance.now(); };
   const stop = (): void => {
     for (const type of ['keydown', 'pointerdown']) document.removeEventListener(type, down, true);
-    for (const type of ['keyup', 'pointerup']) document.removeEventListener(type, up, true);
+    for (const type of ['keyup', 'pointerup', 'pointercancel']) document.removeEventListener(type, up, true);
   };
   for (const type of ['keydown', 'pointerdown']) document.addEventListener(type, down, true);
-  for (const type of ['keyup', 'pointerup']) document.addEventListener(type, up, true);
+  for (const type of ['keyup', 'pointerup', 'pointercancel']) document.addEventListener(type, up, true);
   end.addEventListener('click', (e) => {
     const now = performance.now();
     // A screen reader's click comes without a press.
-    if (!meant && !ready(now)) { e.preventDefault(); e.stopPropagation(); last = now; }
+    if (now < opens || (early && now - ended < CLICK_MS)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  return () => { shown = performance.now(); };
+  return () => {
+    opens = performance.now() + LOCK_MS;
+    early = true; // one that is still down began before
+    end.classList.add('locked');
+    setTimeout(() => end.classList.remove('locked'), LOCK_MS);
+  };
 }

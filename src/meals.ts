@@ -101,6 +101,9 @@ export const MEALS: Record<string, Meal> = {
   jakapil: { pics: ['fern', 'leaves'], sv: 'Sega växter', en: 'Tough plants' },
 };
 
+/** Filed as meat-eaters, but "meat" would mislead: they ate insects, shrimps or fish. */
+export const NOT_MEAT: ReadonlySet<string> = new Set(['anurognathus', 'mononykus', 'kunpengopterus', 'epidexipteryx', 'pterodaustro']);
+
 export const mealOf = (d: Pick<Dino, 'id'>): Meal => MEALS[d.id]!;
 const draw = (p: Pic): string => (p.startsWith('side:') ? `<img src="${sideSrc(p.slice(5))}" alt="">` : p in DRAWN ? DRAWN[p as keyof typeof DRAWN] : `<img src="img/food/${p}.webp" alt="">`);
 export const drawMeal = ({ pics }: Pick<Meal, 'pics'>): string => pics.map(draw).join('');
