@@ -304,9 +304,7 @@ test('the rounds get harder one step at a time: after one without a miss up, aft
   assert.ok(share(1) > 0.5, `four answers in ${share(1)}`);
 });
 
-/** Lines for the explanations from 8 years, written down to be recorded, 2027-01-02. Take a key away when its clip is here. */
-const WHY_TO_RECORD = ['number-30', 'number-40', 'number-50', 'number-60', 'number-70', 'number-80', 'divided', 'nobody-heard'];
-test('the explanation from 8 years is read from clips there are, about the animals it names, or waits for a line that is written down', () => {
+test('the explanation from 8 years is read from clips there are, about the animals it names', () => {
   const used = new Set<string>();
   const silent = new Set<Kind>();
   for (const open of COLLECTIONS) for (const rung of [0, 1, 2] as const) for (const { q, where } of play('big', open, 400, true, ids(open), rung)) {
@@ -321,9 +319,8 @@ test('the explanation from 8 years is read from clips there are, about the anima
   assert.deepEqual([...silent].sort(), ['meaning', 'odd', 'size']);
   for (const line of used) {
     const file = line.startsWith('name/') ? `${line.slice(5)}-say-sv` : line.startsWith('read/') ? `read/${line.slice(5)}-en` : `prompt-${line}-en`;
-    assert.ok(WHY_TO_RECORD.includes(line) || line === 'number-over-99' || existsSync(`public/audio/${file}.mp3`), line);
+    assert.ok(line === 'number-over-99' || existsSync(`public/audio/${file}.mp3`), line);
   }
-  for (const line of WHY_TO_RECORD) assert.ok(used.has(line), `${line} is never said`);
 });
 
 /** Lines written down to be recorded, 2027-01-02. Take a key away when its clip is here. */
