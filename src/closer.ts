@@ -23,7 +23,7 @@ export const CLOSER: Record<string, L> = {
   gallimimus: { sv: 'Var slutar fjunet? Jämför huvudet med halsen.', en: 'Where does the fuzz end? Compare the head with the neck.' },
   oviraptor: { sv: 'Kammen är blå. Vilken färg har näbben?', en: 'The crest is blue. What colour is the beak?' },
   therizinosaurus: { sv: 'Räkna klorna. Hur många ser du på varje hand?', en: 'Count the claws. How many can you see on each hand?' },
-  archaeopteryx: { sv: 'Hur många klor sticker fram ur vingen?', en: 'How many claws stick out of the wing?' },
+  archaeopteryx: { sv: 'Ett band går tvärs över vingen. Är det ljust eller mörkt?', en: 'A band runs across the wing. Is it pale or dark?' },
   microraptor: { sv: 'Hittar du tårna bland alla fjädrar?', en: 'Can you find the toes among all the feathers?' },
   argentinosaurus: { sv: 'Följ ryggen med fingret. Är den slät eller knottrig?', en: 'Follow the back with your finger. Is it smooth or bumpy?' },
   apatosaurus: { sv: 'Hur är huden mönstrad? Leta efter små ljusa prickar.', en: 'What pattern does the skin have? Look for small pale dots.' },
