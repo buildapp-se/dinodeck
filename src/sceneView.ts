@@ -6,7 +6,7 @@ import { FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, 
 import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
 import { LANDS, spotAt, type Spot } from './landscape.ts';
-import { berth, crowded, frameOf } from './spots.ts';
+import { berth, clearest, crowded, frameOf, type Area } from './spots.ts';
 import { landscape } from './landscapeView.ts';
 import { wakeSound } from './sound.ts';
 import { dietName, periodName, t } from './text.ts';
@@ -30,8 +30,10 @@ export interface SceneContext {
   save(): void;
   /** The scene as a colouring page: the animals it shows, no locked ones. */
   print(scene: Scene): void;
-  /** One tap on a placed animal, a prize that lands, or a finished meal. */
-  roar(id: string, el: HTMLElement): void;
+  /** One tap on a placed animal, a prize that lands, or a finished meal. `named`: and then its name. */
+  roar(id: string, el: HTMLElement, named?: boolean): void;
+  /** Says what a new animal is called. */
+  sayName(id: string): void;
   /** A bite of food, or the landscape answering a tap. */
   chime(kind: 'munch' | 'splash' | 'rumble' | 'rain'): void;
   /** Stops the rumble and the rain: the child has left. */
@@ -108,6 +110,11 @@ interface Meal {
   t: number;
   /** When a food nobody here eats goes away. */
   until?: number;
+  /** The one the child gave it to, if it eats this. */
+  wanted?: SceneItem;
+  /** Ms left while somebody sniffs at it and says no. */
+  sniffed: number;
+  sniffer?: SceneItem;
 }
 /** An animal on its own, between walks or (with `to`) on one. Only drawn, never saved. */
 interface Stroll {
@@ -125,10 +132,12 @@ const REST_MS = 60_000;
 const MAX_FOOD = 5;
 const BITES = 3;
 const BITE_MS = 450;
+const SNIFF_MS = 1700;
 const HAPPY_MS = 500;
 /** The animals look up at the landscape at most this often, so a child who hammers on it does not make them jitter. */
 const STIR_MS = 1500;
 const SPOTS = ['peak', 'sky', 'water'] as const;
+const WORD = { meat: 'meat', plants: 'plants', fish: 'fish' } as const;
 const LABEL = { meat: 'giveMeat', plants: 'givePlants', fish: 'giveFish' } as const;
 
 const NO_FACE = [0, 35, 12, 25, 0, 35, 12, 25];
@@ -257,6 +266,13 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     el.style.transform = p ? `${s.transform} translateY(${50 - p.lift}%) rotate(${p.tilt}deg) translateY(-50%)` : s.transform;
     el.classList.toggle('selected', item === selected);
     el.setAttribute('aria-pressed', String(item === selected));
+    el.style.zIndex = meals.some((m) => m.eater === item || (m.sniffer === item && m.sniffed > 0)) ? '1' : ''; // in front of the others while it eats or sniffs
+  };
+
+  /** The box round an animal as it is seen now, as fractions of the scene. */
+  const boxOf = (f: StageFrame, item: SceneItem): Area => {
+    const [at, height] = [poses.get(item) ?? item, tall(f, item.size, lookOf(els.get(item)!, item.id).ratio)];
+    return { left: at.x - item.size / 2, top: at.y - height / 2, width: item.size, height };
   };
 
   const add = (item: SceneItem): void => {
@@ -426,14 +442,47 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     poses.set(item, p);
   };
 
+  /** It sniffs, shakes its head, and thinks of what it would rather have. */
+  const refuse = (m: Meal, item: SceneItem, f: StageFrame): void => {
+    m.sniffer = item;
+    m.sniffed = SNIFF_MS;
+    const [d, el] = [dinoOf(item), els.get(item)!];
+    note(`${d.name} ${t(l, 'eatsNot')} ${t(l, WORD[m.food])}`);
+    if (!calm()) {
+      const p = poseOf(item);
+      Object.assign(p, { flip: m.x > p.x, tilt: 0, lift: 0 });
+      strolls.set(item, { rest: SNIFF_MS + 600, speed: 0, t: 0 });
+      place(el, item, f);
+      // The pictures face left, and a turned one is turned after this.
+      el.animate([
+        { transform: 'none', easing: 'ease-out' }, { transform: 'translateX(-5%) rotate(-7deg)', offset: 0.18 }, { transform: 'translateX(-3%) rotate(-4deg)', offset: 0.27 }, { transform: 'translateX(-5%) rotate(-7deg)', offset: 0.36 }, { transform: 'none', offset: 0.5 },
+        { transform: 'scaleX(.8) rotate(3deg)', offset: 0.58 }, { transform: 'scaleX(1.03) rotate(-2deg)', offset: 0.66 }, { transform: 'scaleX(.8) rotate(3deg)', offset: 0.74 }, { transform: 'scaleX(1.03) rotate(-2deg)', offset: 0.82 }, { transform: 'scaleX(.88)', offset: 0.9 }, { transform: 'none' },
+      ], { duration: SNIFF_MS, composite: 'add' });
+    }
+    const wish = document.createElement('span');
+    wish.className = 'wish';
+    wish.innerHTML = `<img src="img/food/${FOODS.find((x) => eats(d, x))!}.webp" alt="">`;
+    const [box, half] = [boxOf(f, item), 32];
+    const [w, h] = [f.worldWidth + 2 * f.left, f.worldHeight + 2 * f.top];
+    const right = poses.get(item)?.flip ?? item.flip;
+    wish.classList.toggle('right', right);
+    wish.style.translate = `${clamp(f.left + (box.left + box.width * (right ? 0.8 : 0.2)) * f.worldWidth, half + 4, w - half - 4)}px ${clamp(f.top + box.top * f.worldHeight - half - 8, half + 4, h - half)}px`;
+    stage.append(wish);
+    setTimeout(() => wish.remove(), SNIFF_MS + 500);
+  };
+
   /** Finds the food an eater: one that is here, or else one of the child's own animals from outside the picture. */
   const seat = (m: Meal, f: StageFrame, now: number): void => {
     const here = shownItems(scene.items, ctx.open).filter((i) => els.get(i)?.isConnected);
     const busy = new Set([...meals.map((x) => x.eater), ...held].filter((i) => i !== undefined));
-    const chosen = selected && here.includes(selected) && !busy.has(selected) && eats(dinoOf(selected), m.food) ? selected : undefined;
+    const wanted = m.wanted && here.includes(m.wanted) && !busy.has(m.wanted) ? m.wanted : undefined;
+    const chosen = wanted ?? (selected && here.includes(selected) && !busy.has(selected) && eats(dinoOf(selected), m.food) ? selected : undefined);
     const eater = chosen ?? pickEater(here, busy, m.food, m, ctx.open, (i) => poses.get(i) ?? i);
     if (eater) return send(m, eater, f);
     if (here.some((i) => eats(dinoOf(i), m.food))) return; // busy: the food waits for one of them
+    const far = (i: SceneItem): number => Math.hypot(i.x - m.x, i.y - m.y);
+    const near = here.filter((i) => !busy.has(i)).sort((a, b) => far(a) - far(b))[0];
+    if (near && !m.sniffer) return refuse(m, near, f);
     // An animal whose picture never came has no button in the tray either.
     const d = pickNewcomer(ctx.open.filter((x) => view.querySelector(`[data-add="${x.id}"]`)), m.food, scene.bg, Math.random);
     if (d) {
@@ -451,10 +500,6 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
     if (m.until !== undefined) return;
     m.until = now + 4000;
-    const near = here.sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
-    if (near && !calm()) {
-      els.get(near)!.animate(['none', 'rotate(-4deg)', 'rotate(4deg)', 'rotate(-4deg)', 'none'].map((transform) => ({ transform })), { duration: 700, composite: 'add' });
-    }
   };
 
   const clear = (m: Meal): void => {
@@ -471,7 +516,11 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const serve = (m: Meal, f: StageFrame, dt: number, now: number): void => {
     if (m.eater && !(els.get(m.eater)?.isConnected && scene.items.includes(m.eater))) stop(m.eater);
     if (!meals.includes(m)) return;
-    if (!m.eater) seat(m, f, now);
+    if (!m.eater && m.sniffed > 0 && (m.sniffed -= dt) <= 0) {
+      const [who, el] = [m.sniffer!, els.get(m.sniffer!)];
+      if (el) place(el, who, f);
+    }
+    if (!m.eater && m.sniffed <= 0) seat(m, f, now);
     const item = m.eater;
     if (!item) {
       placeFood(m, f);
@@ -596,15 +645,23 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   };
 
   let given = 0;
-  /** Food falls to the ground, on a free spot around the middle when a tap did not say where. */
+  /** Food falls to clear ground near the front, where nobody hides it. Dropped on an animal it is for that one, and lands by its feet, under its mouth. */
   const give = (food: Food, at?: { x: number; y: number }): void => {
     if (meals.length >= MAX_FOOD) return;
     wakeSound();
     const f = frame();
     const shown = shownWidth(f);
-    const spots = [-0.08, 0.12, -0.2, 0.26, 0.02].map((x) => onGround(0.5 + x * shown, floor(f) - 56 / f.worldHeight));
-    const next = [...spots.slice(given % 5), ...spots.slice(0, given % 5)];
-    const spot = at ? onGround(at.x, at.y) : next.find((s) => meals.every((m) => Math.abs(m.x - s.x) > 0.05 * shown)) ?? next[0]!;
+    const low = floor(f) - 56 / f.worldHeight; // over the line that says who eats
+    const here = scene.items.filter((i) => els.get(i)?.isConnected);
+    const inside = (i: SceneItem): boolean => { const b = boxOf(f, i); return !!at && at.x > b.left && at.x < b.left + b.width && at.y > b.top && at.y < b.top + b.height; };
+    const to = here.filter(inside).at(-1); // the one in front
+    const likes = to && eats(dinoOf(to), food);
+    const pose = to && (poses.get(to) ?? to);
+    const steps = [...[-0.08, 0.12, -0.2, 0.26, 0.02].map((_, i, all) => all[(i + given) % 5]!), -0.3, 0.34];
+    const taken = [...here.map((i) => boxOf(f, i)), ...meals.map((m) => ({ left: m.x - 0.05 * shown, top: 0, width: 0.1 * shown, height: 2 }))];
+    const wide = foodWidth(f) / f.worldWidth;
+    const spot = to && pose ? onGround(mouthAt(f, pose, to.size, lookOf(els.get(to)!, to.id)).x + (pose.flip ? 0.4 : -0.4) * wide, Math.min(low, pose.y + boxOf(f, to).height / 2))
+      : at ? onGround(at.x, at.y) : clearest(steps.map((x) => onGround(0.5 + x * shown, low)), (s) => ({ left: s.x - wide / 2, top: s.y - wide, width: wide, height: wide }), taken);
     given++;
     const el = document.createElement('img');
     el.className = 'food';
@@ -612,7 +669,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     el.alt = '';
     el.draggable = false;
     el.setAttribute('aria-hidden', 'true');
-    const m: Meal = { food, ...spot, el, bites: 0, bites0: 0, prefer: false, ahead: false, speed: 0, eating: false, t: 0 };
+    const m: Meal = { food, ...spot, el, bites: 0, bites0: 0, prefer: false, ahead: false, speed: 0, eating: false, t: 0, sniffed: 0, ...(likes && { wanted: to }) };
     placeFood(m, f);
     animals.append(el);
     if (!calm()) {
@@ -620,6 +677,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       el.animate([{ transform: drop(at ? -60 : -220), easing: 'ease-in' }, { transform: drop(0), offset: 0.55, easing: 'ease-out' }, { transform: drop(-28), offset: 0.78, easing: 'ease-in' }, { transform: drop(0) }], 420);
     }
     meals.push(m);
+    if (to && !likes && !meals.some((x) => x.eater === to)) refuse(m, to, f);
     status();
     wake();
   };
@@ -641,7 +699,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   /** The prize arrives, and roars as it lands. */
   const arrive = (item: SceneItem): void => {
     dropIn(item);
-    setTimeout(() => { const el = stage.isConnected && els.get(item); if (el) ctx.roar(item.id, el); }, 600);
+    setTimeout(() => { const el = stage.isConnected && els.get(item); if (el) ctx.roar(item.id, el, true); }, 600);
   };
 
   let gazes: ReturnType<typeof setTimeout>[] = [];
@@ -669,7 +727,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const hail = (item: SceneItem): void => {
     const roarer = els.get(item);
     if (!roarer) return; // taken away under the finger
-    ctx.roar(item.id, roarer);
+    ctx.roar(item.id, roarer, true);
     stir(item, true, item);
   };
 
@@ -791,6 +849,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       ctx.save();
       draw();
       if (!at) dropIn(selected);
+      ctx.sayName(d.id);
     };
     let from: PointerEvent | undefined;
     let ghost: HTMLElement | undefined;
