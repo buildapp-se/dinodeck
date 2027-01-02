@@ -136,6 +136,7 @@ function fitScale(root: ParentNode, d: Dino): void {
   const below = (): number => Math.abs(bottom(card!.querySelector<HTMLElement>('.lead')!) - bottom(box));
   const fit = (): void => {
     if (!box.clientWidth) return;
+    if (card) card.style.marginBottom = '';
     let u = pxPerMetre(box.clientWidth, scaleH(d.lengthM), d.lengthM, highM, 10);
     // On a card the animal, the tape, the whole row and the first thing to know are in sight before anyone scrolls: 62 px for the tape, the gaps and the fade.
     if (card) u = Math.min(u, Math.max(40, card.clientHeight - box.offsetTop - 62 - below()) / (Math.max(CHILD_M, highM) + rowM));
@@ -147,11 +148,27 @@ function fitScale(root: ParentNode, d: Dino): void {
     part('.scale-child').style.width = `${u * CHILD_M * CHILD_ASPECT}px`;
     part('.tape').classList.toggle('short', long < 64); // no room for the number on it
     for (const one of box.querySelectorAll<SVGElement>('.scale-row svg')) one.style.width = `${long / count}px`;
+    if (card) endOnLine(card);
   };
   // A card is built before it is in the page, so the box has no size yet: fit when it gets one.
   // Disconnected once the card is gone (a removed box reports one last size change).
   const watch = new ResizeObserver(() => (box.isConnected ? fit() : watch.disconnect()));
   watch.observe(box);
+  if (card) void document.fonts.ready.then(fit); // the first card: its lines break anew in the app's own letters
+}
+
+/** The card's text stops under a whole line, so no line, and no more than half a picture, is cut off by the button below it. What does not fit is there to scroll to. */
+function endOnLine(card: HTMLElement): void {
+  const box = card.getBoundingClientRect();
+  const zoom = box.height / card.offsetHeight; // the card may be on its way up from the stack
+  const edge = box.bottom - 4 * zoom; // the next line's letters start lower than its box, so 4 px of it is still blank
+  const words = document.createRange();
+  const lines = [...card.querySelectorAll('h2, h3, p, li > span:last-child')].flatMap((e) => { words.selectNodeContents(e); return [...words.getClientRects()]; }).filter((r) => r.bottom > edge);
+  const pictures = [...card.querySelectorAll('.sound-pic')].map((e) => e.getBoundingClientRect()).filter((r) => (r.top + r.bottom) / 2 > edge);
+  let end = Math.min(edge, ...[...lines, ...pictures].map((r) => r.top));
+  // Nor does it end with a heading that has nothing under it.
+  for (const h of card.querySelectorAll('h3')) { const { top, bottom } = h.getBoundingClientRect(); if (top < end && bottom + 24 * zoom > end) end = top; }
+  card.style.marginBottom = `${(edge - end) / zoom}px`;
 }
 
 /** What to do with the animal. After how big and how long ago: seen on the way down, without standing between the name and the facts. */
@@ -517,9 +534,9 @@ function fillDeck(): void {
   const deck = view.querySelector<HTMLElement>('#deck');
   if (!deck) return;
   deck.querySelectorAll('.card:not([data-leaving])').forEach((c) => c.remove());
-  queue.slice(0, 3).reverse().forEach((id, i, shown) => {
+  queue.slice(0, 3).forEach((id, depth) => {
     const d = byId.get(id);
-    if (d) deck.prepend(buildCard(d, shown.length - 1 - i));
+    if (d) deck.prepend(buildCard(d, depth)); // each under the one before it
   });
   // The stack is rebuilt, so each card slides up from the place one step further back instead of snapping.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -817,18 +834,22 @@ function renderFavorites(): void {
   view.innerHTML = `
     <section class="collection">
       ${have === DINOS.length ? `<section class="all-mine">${paradeHtml(DINOS, (id) => artSrc(id, state.cute))}<h2>${t(l, 'allYours')}</h2><p>${icon('challenge')}${t(l, 'goldFrames')}: ${state.gold.length} / ${DINOS.length}</p><a class="chip" href="#/utmaning">${t(l, 'winGold')}</a></section>` : ''}
+      <div class="find-row">
       <p class="win-count wide" aria-label="${t(l, 'collected')}: ${have} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * have) / DINOS.length)}%"></i></span>${have} / ${DINOS.length}</p>
-      ${mine.length ? `<section class="mine-row"><h2>${t(l, 'myPainted')}</h2><p>${t(l, 'myPaintedHow')}</p><ul>${mine.map((d) => `<li><a class="tile" href="#/mala/${d.id}">${artHtml(d)}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul></section>` : ''}
-      ${nestHtml()}
       <details class="find"${filtering() ? ' open' : ''}>
       <summary class="chip">${icon('search')} ${t(l, 'find')}</summary>
-      <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'searchLabel')}" autocomplete="off" enterkeyhint="search">
+      <div class="search-line"><input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'searchLabel')}" autocomplete="off" enterkeyhint="search"></div>
       <div class="filters">
         <div><button type="button" class="pick" data-f="fav" aria-pressed="${filter.fav}"><span class="pick-pic" data-pic="fav">${icon('heart')}</span>${t(l, 'favorites')}</button>${GROUPS.map((g) => pick('group', g, groupName(l, g), `<img src="${sideSrc(shape[g])}" alt="">`)).join('')}</div>
         <div>${PERIODS.map((p) => pick('period', p, periodName(l, p), `<img${isOpen(byId.get(STAR[p])!) ? '' : ' class="shade"'} src="${artSrc(STAR[p], state.cute)}" alt="">`)).join('')}</div>
         <div>${DIETS.map((d) => pick('diet', d, dietName(l, d), drawMeal({ pics: food[d] }))).join('')}</div>
       </div>
       </details>
+      </div>
+      <div class="shelves">
+      ${mine.length ? `<section class="mine-row"><h2>${t(l, 'myPainted')}</h2><ul>${mine.map((d) => `<li><a class="tile" href="#/mala/${d.id}">${artHtml(d)}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul><p>${t(l, 'myPaintedHow')}</p></section>` : ''}
+      ${nestHtml()}
+      </div>
       <div class="found-top"><p class="hint" role="status"></p><button type="button" class="chip show-all">${icon('close')} ${t(l, 'showAll')}</button></div>
       <div id="found"></div>
       <p class="hold-how">${t(l, 'holdHow')}</p>
@@ -860,6 +881,7 @@ function renderFavorites(): void {
         : `<div class="empty-favorites"><div class="empty-tile">${icon('search')}</div><p>${t(l, 'noMatch')}</p><button type="button" class="big primary show-all">${icon('again')}${t(l, 'emptyReset')}</button></div>`;
   };
   draw();
+  view.querySelector('.filters [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // on a phone the choices are one long row
   /** On a small phone the filters fill the screen: after a choice what was found comes up in their place. */
   const showFound = (): void => {
     const first = found.querySelector('.tile');
@@ -940,7 +962,7 @@ function renderDetail(d: Dino): void {
   const isFav = state.favorites.includes(d.id);
   const [before, after] = [neighbour(d, -1), neighbour(d, 1)];
   const { kin, seaOnly, sameTime } = related(d, DINOS);
-  const row = (title: string, animals: Dino[]): string => (animals.length ? `<section><h3>${title}</h3><ul>${animals.map((o) => `<li>${tileHtml(o)}</li>`).join('')}</ul></section>` : '');
+  const row = (title: string, animals: Dino[]): string => (animals.length ? `<section style="--n:${animals.length}"><h3>${title}</h3><ul>${animals.map((o) => `<li>${tileHtml(o)}</li>`).join('')}</ul></section>` : '');
   const go = (rel: 'prev' | 'next', o: Dino, key: 'prevAnimal' | 'nextAnimal'): string =>
     `<a class="go-${rel}" rel="${rel}" href="#/dino/${o.id}"><img src="${artSrc(o.id, state.cute)}" alt="" loading="lazy"><span>${t(l, key)}<b lang="la">${softName(o.name)}</b></span></a>`;
   view.innerHTML = `
@@ -1077,6 +1099,14 @@ function readUrl(line: string): string | null {
   return clipFor(lang(), d, key!, key === 'colour' ? colourNote(lang(), d) : pageText(lang(), d, key as PageKey)) && readSrc(clipName(lang(), d, key!));
 }
 
+/** The hand over the challenge, until something is won, but only the first three times the deck is opened. */
+let pointing = false;
+function pointAtPlay(): void {
+  const showing = (['play1', 'play2', 'play3'] as const).find((tip) => !state.tips.includes(tip));
+  pointing = !!showing && !state.won.length && state.hatched.length > 0;
+  if (pointing) update(() => { state.tips = [...state.tips, showing!]; });
+}
+
 function renderNav(): void {
   const l = lang();
   const h = location.hash;
@@ -1085,7 +1115,7 @@ function renderNav(): void {
   const cur = (k: string) => (k === here ? ' aria-current="page"' : '');
   nav.innerHTML = `
     <a href="#/"${cur('deck')}><span class="ico">${icon('deck')}</span><span>${t(l, 'deck')}</span></a>
-    <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${collected()} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="ico">${icon('challenge')}${(h === '' || h === '#/') && !state.won.length && state.hatched.length ? `<span class="point" aria-hidden="true">${icon('hand')}</span>` : ''}</span><span>${t(l, 'challenge')}</span></a>
+    <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${collected()} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="ico">${icon('challenge')}${pointing && (h === '' || h === '#/') && !state.won.length ? `<span class="point" aria-hidden="true">${icon('hand')}</span>` : ''}</span><span>${t(l, 'challenge')}</span></a>
     <a href="#/scen"${cur('scene')}><span class="ico">${icon('scene')}</span><span>${t(l, 'scene')}</span></a>
     <a href="#/tidslinje"${cur('time')}><span class="ico">${icon('timeline')}</span><span>${t(l, 'timeline')}</span></a>
     <a href="#/favoriter"${cur('fav')}><span class="ico">${icon('album')}${isNew(state.won.at(-1)) ? `<b class="badge"><span class="visually-hidden">${t(l, 'newCard')}, </span></b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
@@ -1220,7 +1250,10 @@ function render(visit = true): void {
       if (last !== leftAt.id) tile?.scrollIntoView({ block: 'nearest' });
     }
   }
-  else renderDeck();
+  else {
+    renderDeck();
+    if (visit) pointAtPlay();
+  }
   renderNav();
 }
 

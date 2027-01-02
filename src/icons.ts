@@ -8,7 +8,7 @@ const paths = {
   settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
-  flip: '<rect x="2.5" y="10" width="8" height="11" rx="2"/><rect x="13.5" y="10" width="8" height="11" rx="2"/><path d="M6.5 7C8 3.5 16 3.5 17.5 7M14.5 6.5l3 .5.5-3"/>',
+  flip: '<rect x="6.5" y="9.5" width="11" height="12.5" rx="2"/><path d="M4.5 7C7.5 1.5 16.5 1.5 19.5 7M19.8 2.8V7h-4.2"/>',
   next: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   print: '<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',

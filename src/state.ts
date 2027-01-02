@@ -199,7 +199,7 @@ export const onlyPlayed = (a: State, b: State): boolean => {
   return rest(a) === rest(b);
 };
 
-const TIPS = ['place', 'feed'] as const;
+const TIPS = ['place', 'feed', 'play1', 'play2', 'play3'] as const;
 export type Tip = (typeof TIPS)[number];
 
 export const KEY = 'dinodeck';
