@@ -30,6 +30,12 @@ const SIZES: readonly (readonly [1 | -1, Record<Lang, string>])[] = [
 /** As many as "the big ones" can be before the word means nothing. */
 const SIZED = 12;
 
+/** The child's own cards first, the one won last at the very front; then the other open ones, and those still to win at the end. */
+export function mineFirst(dinos: readonly Dino[], won: readonly string[], isOpen: (d: Dino) => boolean): Dino[] {
+  const place = (d: Dino): number => (won.includes(d.id) ? -1 - won.indexOf(d.id) : isOpen(d) ? 0 : 1);
+  return [...dinos].sort((a, b) => place(a) - place(b));
+}
+
 /** Letters to change, add or take away before `typed` is the beginning of `name`. */
 function slips(typed: string, name: string): number {
   let row = Array.from({ length: name.length + 1 }, (_, i) => i);

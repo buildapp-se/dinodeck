@@ -3,13 +3,21 @@ import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import { TRAITS, traitWords } from './traits.ts';
 import type { Lang } from './dinos.ts';
-import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
+import { DIETS, GROUPS, PERIODS, filterDinos, mineFirst, type Filter } from './collection.ts';
 
 const none: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
 const ids = (f: Partial<Filter>, favs: string[] = [], lang: Lang = 'sv'): string[] => filterDinos(DINOS, { ...none, ...f }, favs, lang).map((d) => d.id);
 
 test('no filter shows the whole catalogue in its own order', () => {
   assert.deepEqual(ids({}), DINOS.map((d) => d.id));
+});
+
+test('the child\'s own cards come first, the newest won at the front, and none is lost', () => {
+  const won = ['oviraptor', 'spinosaurus'];
+  const shown = mineFirst(DINOS, won, (d) => !!d.starter || won.includes(d.id)).map((d) => d.id);
+  const starters = DINOS.filter((d) => d.starter).map((d) => d.id);
+  assert.deepEqual(shown.slice(0, 10), ['spinosaurus', 'oviraptor', ...starters]);
+  assert.deepEqual(shown.slice(10), DINOS.map((d) => d.id).filter((id) => !shown.slice(0, 10).includes(id)));
 });
 
 test('search matches any part of the name, whatever the case and with spaces around', () => {

@@ -1,4 +1,4 @@
-import { LEVELS, WINS_NEEDED, type Level } from './challenge.ts';
+import { LEVELS, SKILLS, WINS_NEEDED, type Level, type Rung, type Skill } from './challenge.ts';
 import type { Lang, Period } from './dinos.ts';
 
 /** One animal placed in the scene. x and y are the centre, as fractions of the scene's width and height. */
@@ -73,6 +73,21 @@ function parseRound(raw: unknown, knownIds: readonly string[]): Round | null {
   return typeof r.id === 'string' && knownIds.includes(r.id) && level && right > 0 && right < WINS_NEEDED ? { id: r.id, level, right } : null;
 }
 
+/** The last answers of each kind of question, oldest first: 1 was right at once, 0 took more than one try. Only on this device, for parent mode. */
+export type Practice = Partial<Record<Skill, string>>;
+const PRACTICE_KEPT = 10;
+export const practise = (p: Practice, skill: Skill, atOnce: boolean): Practice => ({ ...p, [skill]: ((p[skill] ?? '') + (atOnce ? 1 : 0)).slice(-PRACTICE_KEPT) });
+/** In words for a parent. Nothing before four answers; a third right is what guessing gives. */
+export function howItGoes(answers = ''): 'goesWell' | 'goesSoSo' | 'goesHard' | null {
+  if (answers.length < 4) return null;
+  const share = answers.replaceAll('0', '').length / answers.length;
+  return share >= 0.75 ? 'goesWell' : share > 0.45 ? 'goesSoSo' : 'goesHard';
+}
+function parsePractice(raw: unknown): Practice {
+  const p = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(SKILLS.flatMap((s) => (typeof p[s] === 'string' && /^[01]{1,10}$/.test(p[s]) ? [[s, p[s]]] : [])));
+}
+
 export interface State {
   v: 1;
   lang: Lang;
@@ -101,6 +116,9 @@ export interface State {
   /** Play time used today while the timer is on. Saved, so a reload does not hand out the time again. */
   played: Played;
   round: Round | null;
+  /** How hard the rounds for 8 to 10 are now. */
+  rung: Rung;
+  practice: Practice;
   later: Later;
 }
 
@@ -109,6 +127,9 @@ export type Timer = (typeof TIMERS)[number];
 
 /** Has the play time run out? Never with the timer off. */
 export const timeUp = (playedMs: number, timer: Timer): boolean => timer > 0 && playedMs >= timer * 60_000;
+
+/** Does this choice give more play time than is left, or take the limit away? Then it takes a grown-up. A first time does not. */
+export const givesMore = (now: Timer, left: number, chosen: Timer): boolean => now > 0 && (chosen === 0 || chosen > left);
 
 /** What has been begun may be finished when the time is up, but not for longer than this. */
 export const GRACE_MS = 5 * 60_000;
@@ -151,7 +172,7 @@ export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, later: noLater() };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, later: noLater() };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -190,6 +211,8 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     sleptOn: isDay(d.sleptOn) ? d.sleptOn : '',
     played: parsePlayed(d.played),
     round: parseRound(d.round, knownIds),
+    rung: d.rung === 1 || d.rung === 2 ? d.rung : 0,
+    practice: parsePractice(d.practice),
     later,
   };
 }
@@ -206,7 +229,7 @@ export function isBackup(raw: string): boolean {
 
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, later: noLater() };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, later: noLater() };
 }
 
 /** Cards won in the seven days up to and including `today` (YYYY-MM-DD), newest first. */

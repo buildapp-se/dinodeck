@@ -1,5 +1,6 @@
+import { SKILLS } from './challenge.ts';
 import type { Lang } from './dinos.ts';
-import { TIMERS, isBackup, type State, type Timer } from './state.ts';
+import { TIMERS, givesMore, howItGoes, isBackup, type State, type Timer } from './state.ts';
 import { buildTime, t, type UiKey } from './text.ts';
 
 export interface ParentContext {
@@ -84,6 +85,13 @@ function summaryHtml(ctx: ParentContext): string {
     </dl>`;
 }
 
+/** One line for each thing the challenges practise, the best first. What has hardly been tried is left out. */
+function skillsHtml(ctx: ParentContext): string {
+  const l = ctx.state.lang;
+  const rows = (['goesWell', 'goesSoSo', 'goesHard'] as const).flatMap((how) => SKILLS.filter((s) => howItGoes(ctx.state.practice[s]) === how).map((s) => `<dt>${t(l, s)}</dt><dd data-how="${how}">${t(l, how)}</dd>`));
+  return `<h4>${t(l, 'howItGoes')}</h4>${rows.length ? `<dl class="summary skills">${rows.join('')}</dl>` : `<p class="source">${t(l, 'notYet')}</p>`}`;
+}
+
 /** Colouring pages for several animals at once. The child's favourites start ticked. */
 function printPickHtml(ctx: ParentContext): string {
   const l = ctx.state.lang;
@@ -98,7 +106,7 @@ function printPickHtml(ctx: ParentContext): string {
       <ul class="pick-list">${ctx.printable
         .map((d) => `<li><label lang="la"><input type="checkbox" value="${d.id}"${ctx.state.favorites.includes(d.id) ? ' checked' : ''}>${d.name}</label></li>`)
         .join('')}</ul>
-      <button type="button" class="big" data-act="print"${ticked ? '' : ' disabled'}>${t(l, 'print')} (${ticked})</button>
+      <button type="button" class="big" data-act="print"${ticked ? '' : ' hidden'}>${t(l, 'print')} (${ticked})</button>
     </details>`;
 }
 
@@ -111,6 +119,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       <div class="groups">
       <section><h3>${t(l, 'soFar')}</h3>
         ${summaryHtml(ctx)}
+        ${skillsHtml(ctx)}
       </section>
       <section><h3>${t(l, 'playTime')}</h3>
         ${ctx.asleep ? `<button type="button" class="row" data-timer="${state.timer}">${t(l, 'wake')} <span class="zz" aria-hidden="true">z z z</span></button>` : ''}
@@ -172,7 +181,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
   const count = (): void => {
     const n = boxes.filter((b) => b.checked).length;
     go.textContent = `${t(l, 'print')} (${n})`;
-    go.disabled = n === 0;
+    go.hidden = n === 0;
   };
   view.querySelector('.pick-list')!.addEventListener('change', count);
   /** Draws the view again with focus kept on the control that was pressed, for keyboard and screen reader. */
@@ -196,6 +205,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       };
       // Any choice here wakes them: a child who found the three seconds must not get more time that way.
       if (ctx.asleep) ctx.gate('gateWake', 'wakeOk', set);
+      else if (givesMore(ctx.state.timer, ctx.left, Number(timer.dataset.timer) as Timer)) ctx.gate('gateTimer', 'timerOk', set);
       else set();
       return;
     }

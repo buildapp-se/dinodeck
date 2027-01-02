@@ -1,4 +1,4 @@
-import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, numberLine as number, swapQuestion, type Herd, type Kind, type Level, type Lines, type Option, type Proof, type Question, type Row } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, SKILL, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, nextRung, numberLine as number, swapQuestion, type Herd, type Kind, type Level, type Lines, type Option, type Proof, type Question, type Row, type Rung, type Skill } from './challenge.ts';
 import { SHOWS } from './clues.ts';
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dietName, nameHtml, num, periodName, softName, t } from './text.ts';
@@ -26,13 +26,17 @@ export interface ChallengeContext {
   oneMore(level: Level): void;
   /** A star short of the win: saved, a phone low on memory reloads the page by itself. */
   onStar(level: Level, right: number): void;
-  onWin(d: Dino): void;
+  /** How hard the rounds for 8 to 10 are, and after a win how hard the next one is. */
+  rung: Rung;
+  onWin(d: Dino, rung: Rung): void;
+  /** A question answered, seen for the first time in this round. `atOnce`: without a miss. */
+  onAnswer(skill: Skill, atOnce: boolean): void;
   roar(d: Dino): void;
   /** Right, wrong and win sounds; quiet when sound is off. */
   chime(kind: 'right' | 'wrong' | 'win', step?: number): void;
   /** Reads a question aloud (public/audio/prompt-<key>-<lang>.mp3); quiet when sound is off. */
   say(key: string): void;
-  /** The line is recorded in the chosen language (see vite.config.ts). */
+  /** The line is recorded in the chosen language (see vite.config.ts), or for `read/<id>-<part>` that part of the animal's page. */
   hasClip(key: string): boolean;
   /** Says an animal's name; quiet when sound is off. */
   sayName(id: string): void;
@@ -64,6 +68,12 @@ const stars = (count: number, l: Lang, back = 0): string => `<div class="progres
 /** How many missed questions come back later in the round, as a new chance with the answers in another order. Guessing takes longer, nothing is ever lost.
  *  The youngest get at most two, so their round stays short. A limit for all, so that every round ends. */
 const COMES_BACK: Record<Level, number> = { small: 2, mid: 5, big: 8 };
+/** The digits, for a sum that is typed. A keyboard writes straight in the field; a tablet's own never opens over the question. */
+const padHtml = (l: Lang, prompt: string, unit: string): string => `<div class="pad">
+  <div class="typed"><input type="text" inputmode="none" maxlength="3" autocomplete="off" aria-label="${prompt}">${unit ? `<b>${unit}</b>` : ''}</div>
+  <button type="button" data-key="erase" aria-label="${t(l, 'takeAway')}">${icon('erase')}</button><button type="button" data-key="ok" aria-label="${t(l, 'done')}">${icon('check')}</button>
+  ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}</div>`;
+
 /** How long the explanation stays before the next question comes by itself, in ms. From 8 years the child reads and goes on when ready. */
 const HOLD: Record<Level, number> = { small: 3400, mid: 5000, big: Infinity };
 
@@ -204,6 +214,10 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const byId = new Map(ctx.dinos.map((d) => [d.id, d]));
   const l = ctx.lang;
   let right = ctx.begun?.level === level ? ctx.begun.right : 0;
+  const rung: Rung = level === 'big' ? ctx.rung : 0;
+  /** Questions that took more than one try. A round gone on with is not known to be without one. */
+  let slips = right ? 1 : 0;
+  const flawless = (): boolean => level === 'big' && !slips;
 
   const nameOf = (id: string): string => byId.get(id)?.name ?? '';
   // One pass over the text, so a name is wrapped once and moves to the next line in one piece with the mark after it.
@@ -295,7 +309,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const [start, end] = near ? [from + room, to - room] : [START_MYA, 54]; // a strip after the asteroid, so the last animals do not stand on the edge
     const pct = (mya: number): number => Math.min(100, Math.max(0, (100 * (start - mya)) / (start - end)));
     const span = (d: Dino): string => near && d.fromMya !== d.toMya ? `${num(l, d.fromMya)} ${l === 'sv' ? 'till' : 'to'} ${num(l, d.toMya)}` : num(l, Math.round(midMya(d)));
-    return `<div class="times-fig">${(Object.keys(BOUNDS) as Period[]).filter((p) => BOUNDS[p][0] > end && BOUNDS[p][1] < start).map((p) => `<div class="era" data-bg="${p}" style="left:${pct(BOUNDS[p][0])}%;width:${pct(BOUNDS[p][1]) - pct(BOUNDS[p][0])}%"><b>${periodName(l, p)}</b></div>`).join('')}${near ? '' : `<div class="era after" style="left:${pct(BOUNDS.cretaceous[1])}%;right:0"><b aria-hidden="true">☄️</b><span>${l === 'sv' ? 'Asteroiden' : 'Asteroid'}</span></div>`}${near ? `<div class="together" style="left:${pct(meetFrom)}%;width:${pct(meetTo) - pct(meetFrom)}%"></div>` : ''}${shown.map((d) => {
+    return `<div class="times-fig"${near ? '' : ` style="--after:${100 - pct(BOUNDS.cretaceous[1])}%"`}>${(Object.keys(BOUNDS) as Period[]).filter((p) => BOUNDS[p][0] > end && BOUNDS[p][1] < start).map((p) => `<div class="era" data-bg="${p}" style="left:${pct(BOUNDS[p][0])}%;width:${pct(BOUNDS[p][1]) - pct(BOUNDS[p][0])}%"><b>${periodName(l, p)}</b></div>`).join('')}${near ? '' : `<div class="era after" style="left:${pct(BOUNDS.cretaceous[1])}%;right:0"><b aria-hidden="true">☄️</b><span>${l === 'sv' ? 'Asteroiden' : 'Asteroid'}</span></div>`}${near ? `<div class="together" style="left:${pct(meetFrom)}%;width:${pct(meetTo) - pct(meetFrom)}%"></div>` : ''}${shown.map((d) => {
       const at = pct(midMya(d));
       return `<div class="life${near ? ' mid' : at > 50 ? ' late' : ''}" style="--at:${at}%">${pic(d.id)}<i style="left:min(${pct(d.fromMya)}%, 100% - 12px);width:${pct(d.toMya) - pct(d.fromMya)}%"></i><p><span lang="la">${d.name}</span><br>${l === 'sv' ? 'för ' : ''}${span(d)} ${t(l, 'mya')}</p></div>`;
     }).join('')}</div>`;
@@ -358,6 +372,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     return line && 'dino' in picked ? [[`name/${picked.dino}`, line], ...(q.show && 'food' in q.show ? askLines(q) : [])] : [];
   };
   const whyLines = (q: Question): Lines => {
+    if (q.said) return q.said;
     if ('counted' in q.proof) {
       const [a, b] = q.proof.counted as [number, number?];
       if (b) return [[number(a), 'and', number(b), 'is', number(a + b)]];
@@ -397,7 +412,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   /** Missed once already: a second time another question takes its place, so a child who guesses does not meet the same two over and over. */
   const missed = new Set<string>();
   const draw = (step: number) => (not?: Kind, only?: Kind): Question =>
-    drawQuestion(level, Math.random, ctx.matchPool, ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id)), step, ctx.wonCount >= LATER_AFTER, not, only);
+    drawQuestion(level, Math.random, ctx.matchPool, ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id)), step, ctx.wonCount >= LATER_AFTER, not, only, rung);
   let backs = 0;
   let last: Question | undefined;
   /** The stars, and the card being played for at the end of the row. */
@@ -415,6 +430,8 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const spoken = recorded(askLines(q));
     moment++;
     const words = q.options.some((o) => 'text' in o && !/^\d+(\sm)?$/.test(o.text[l]));
+    const optionsHtml = `<div class="options${words ? ' words' : q.show ? '' : ' rows'}" data-n="${q.options.length}">${q.options.map(optionHtml).join('')}</div>`;
+    const textOf = (o: Option): string => ('text' in o ? o.text[l] : '');
     view.innerHTML = `
       <section class="challenge quiz" data-level="${level}" data-kind="${q.kind}">
         ${top()}
@@ -422,7 +439,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         <h2 tabindex="-1"${level === 'small' || (q.show && 'sum' in q.show) ? ' class="visually-hidden"' : ''}>${withNames(q.prompt[l])}</h2>
         <div class="ask">${spoken ? `<button type="button" class="say-btn" data-ask aria-label="${t(l, 'listen')}">${icon('sound')}</button>` : ''}<p class="hint" id="msg" aria-live="polite">&nbsp;</p></div>
         <div class="answers">
-          <div class="options${words ? ' words' : q.show ? '' : ' rows'}">${q.options.map(optionHtml).join('')}</div>
+          ${q.typed ? padHtml(l, q.prompt[l], textOf(q.options[q.answer]!).replace(/[\d\s]/g, '')) : optionsHtml}
           ${q.kind === 'dig' ? `<button type="button" class="chip" data-dig>${t(l, 'dig')}</button>` : ''}
         </div>
       </section>`;
@@ -469,65 +486,100 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         wait();
       });
     } else if (spoken && level !== 'big') setTimeout(() => { if (!gone() && last === q && !misses) askAloud(); }, 300);
-    view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((btn) =>
+    const missAt = (picked: Option, btn: HTMLElement): void => {
+      btn.classList.add('wrong');
+      buzz([10, 40, 10]);
+      ctx.chime('wrong');
+      misses++;
+      moment++; // the question is not read on over the clue
+      view.querySelector('#msg')!.innerHTML = withNames(((misses === 2 && q.second) || picked.clue)?.[l] ?? t(l, 'tryAgain'));
+      pictureClue(q, picked, btn);
+      if (level === 'big') return;
+      // Up to ten are counted aloud for the child, more would take too long.
+      const figs = view.querySelectorAll('[data-count] i:not(.walked)').length;
+      const numbers = figs && figs <= 10 ? Array.from({ length: figs }, (_, i) => [number(i + 1)]) : [];
+      const lines = [...clueLines(q, picked), ...numbers];
+      if (!speak(lines, numbers.length ? 1 : undefined)) ctx.say('try-again');
+    };
+    const answered = (picked: Option, btn: HTMLElement): void => {
+      if (misses) slips++;
+      if (!returned) ctx.onAnswer(SKILL[q.kind], !misses);
+      if (step >= WINS_NEEDED) waiting.splice(Math.max(0, waiting.indexOf(returned!)), 1);
+      const back = misses > 0 && backs < COMES_BACK[level];
+      if (back) {
+        backs++;
+        waiting.push(missed.has(q.key) ? swapQuestion(asked, q, draw(Math.max(0, Math.min(step, WINS_NEEDED - 1) - 1))) : q);
+        missed.add(q.key);
+      } else {
+        right++;
+        // Saved at once, not after the explanation: the child may leave, or close the app, before the win screen.
+        if (right >= WINS_NEEDED) ctx.onWin(ctx.target, level === 'big' ? nextRung(rung, slips) : ctx.rung);
+        else ctx.onStar(level, right);
+      }
+      btn.classList.add('right');
+      btn.insertAdjacentHTML('afterbegin', icon('check'));
+      buzz(15);
+      ctx.chime('right', Math.max(0, right - 1));
+      view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) => (b.disabled = true));
+      view.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) => (b.disabled = true));
+      moment++;
+      if (level !== 'big' && 'dino' in picked && !recorded(whyLines(q))) setTimeout(() => { if (!gone()) ctx.sayName(picked.dino); }, 350); // after the bell
+      setTimeout(() => explain(q, back && (waiting.at(-1) === q ? 'comesBack' : 'anotherComes')), 700);
+    };
+    const wireOptions = (): void => view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((btn) =>
       btn.addEventListener('click', (e) => {
         clearTimeout(idle);
-        const picked = q.options[Number(btn.dataset.i)]!;
-        if (Number(btn.dataset.i) !== q.answer) {
-          btn.disabled = true;
-          btn.classList.add('wrong');
-          buzz([10, 40, 10]);
-          ctx.chime('wrong');
-          misses++;
-          moment++; // the question is not read on over the clue
-          view.querySelector('#msg')!.innerHTML = withNames(((misses === 2 && q.second) || picked.clue)?.[l] ?? t(l, 'tryAgain'));
-          pictureClue(q, picked, btn);
-          if (level !== 'big') {
-            // Up to ten are counted aloud for the child, more would take too long.
-            const figs = view.querySelectorAll('[data-count] i:not(.walked)').length;
-            const numbers = figs && figs <= 10 ? Array.from({ length: figs }, (_, i) => [number(i + 1)]) : [];
-            const lines = [...clueLines(q, picked), ...numbers];
-            if (!speak(lines, numbers.length ? 1 : undefined)) ctx.say('try-again');
-          }
-          // The pressed button is switched off and would drop the keyboard's place.
-          if (e.detail === 0) view.querySelector<HTMLElement>('[data-i]:not(:disabled)')?.focus({ preventScroll: true });
-          // After two misses only the right answer is left: let it pulse.
-          if (misses === 2) view.querySelector(`[data-i="${q.answer}"]`)?.classList.add('hint');
-          return;
-        }
-        if (step >= WINS_NEEDED) waiting.splice(Math.max(0, waiting.indexOf(returned!)), 1);
-        const back = misses > 0 && backs < COMES_BACK[level];
-        if (back) {
-          backs++;
-          waiting.push(missed.has(q.key) ? swapQuestion(asked, q, draw(Math.max(0, Math.min(step, WINS_NEEDED - 1) - 1))) : q);
-          missed.add(q.key);
-        } else {
-          right++;
-          // Saved at once, not after the explanation: the child may leave, or close the app, before the win screen.
-          if (right >= WINS_NEEDED) ctx.onWin(ctx.target);
-          else ctx.onStar(level, right);
-        }
-        btn.classList.add('right');
-        btn.insertAdjacentHTML('afterbegin', icon('check'));
-        buzz(15);
-        ctx.chime('right', Math.max(0, right - 1));
-        view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) => (b.disabled = true));
-        moment++;
-        if (level !== 'big' && 'dino' in picked && !recorded(whyLines(q))) setTimeout(() => { if (!gone()) ctx.sayName(picked.dino); }, 350); // after the bell
-        setTimeout(() => explain(q, back && (waiting.at(-1) === q ? 'comesBack' : 'anotherComes')), 700);
+        const i = Number(btn.dataset.i);
+        if (i === q.answer) return answered(q.options[i]!, btn);
+        btn.disabled = true;
+        missAt(q.options[i]!, btn);
+        // The pressed button is switched off and would drop the keyboard's place.
+        if (e.detail === 0) view.querySelector<HTMLElement>('[data-i]:not(:disabled)')?.focus({ preventScroll: true });
+        // After two misses only the right answer is left of three: let it pulse.
+        if (misses === q.options.length - 1) view.querySelector(`[data-i="${q.answer}"]`)?.classList.add('hint');
       }),
     );
+    if (!q.typed) return wireOptions();
+    const field = view.querySelector<HTMLInputElement>('.typed input')!;
+    const box = view.querySelector<HTMLElement>('.typed')!;
+    field.focus({ preventScroll: true });
+    const write = (s: string): void => { field.value = s.replace(/\D/g, '').slice(0, 3); box.classList.remove('wrong'); };
+    const check = (): void => {
+      if (!field.value || field.disabled || box.classList.contains('wrong')) return; // the same number twice is one try
+      if (Number(field.value) === parseInt(textOf(q.options[q.answer]!), 10)) { field.disabled = true; return answered(q.options[q.answer]!, box); }
+      missAt(q.options.find((_, i) => i !== q.answer)!, box);
+      if (misses < 2) return field.select();
+      // Missed twice: the answers to choose from, so that a child who guesses gets on as well. Not at once: a second tap on ready would land on one of them.
+      field.disabled = true;
+      setTimeout(() => {
+        if (gone()) return;
+        view.querySelector('.answers')!.innerHTML = optionsHtml;
+        wireOptions();
+        view.querySelector<HTMLElement>('[data-i]')?.focus({ preventScroll: true });
+      }, 700);
+    };
+    field.addEventListener('input', () => write(field.value));
+    field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+    view.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((btn) => btn.addEventListener('click', () => {
+      if (field.disabled) return;
+      const key = btn.dataset.key!;
+      if (key === 'ok') return check();
+      // After a miss the next digit starts a new number.
+      write(key === 'erase' ? field.value.slice(0, -1) : (box.classList.contains('wrong') ? '' : field.value) + key);
+    }));
   };
 
   /** The answer explained: a picture that shows it and a sentence, in the same card. */
   const explain = (q: Question, back: false | 'comesBack' | 'anotherComes'): void => {
     if (gone()) return;
     const hold = HOLD[level];
+    // From 8 years it is read when asked for, the younger hear it by itself.
+    const listen = level === 'big' && recorded(whyLines(q));
     view.innerHTML = `
       <section class="challenge quiz" data-level="${level}" data-kind="${q.kind}">
         ${top()}
         <div class="proof" aria-hidden="true">${proofHtml(q.proof, q.kind)}</div>
-        <p class="why" id="why"><span>${withNames(q.why[l])}</span>${back && level !== 'small' ? ` <small>${t(l, back)}</small>` : ''}</p>
+        <p class="why" id="why"><span>${withNames(q.why[l])}${listen ? ` <button type="button" class="say-btn" data-why aria-label="${t(l, 'listen')}">${icon('sound')}</button>` : ''}</span>${back && level !== 'small' ? ` <small>${t(l, back)}</small>` : ''}</p>
         <button type="button" class="big go-on${hold < Infinity ? ' by-itself' : ''}" style="--hold:${hold}ms" aria-describedby="why">${t(l, 'goOn')}${icon('forward')}</button>
       </section>`;
     fitRows(view);
@@ -541,6 +593,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const go = view.querySelector<HTMLButtonElement>('.go-on')!;
     go.addEventListener('click', next);
     go.focus({ preventScroll: true });
+    if (listen) view.querySelector('[data-why]')!.addEventListener('click', () => void speak(whyLines(q)));
     const lines = level === 'big' ? [] : whyLines(q);
     const proof = view.querySelector<HTMLElement>('.proof')!;
     // The next question waits until the sentence is finished, but never for a sound that does not come.
@@ -563,6 +616,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         ${stars(WINS_NEEDED, l)}
         <div class="prize reveal">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
         <h2>${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}</h2>
+        ${flawless() ? `<p class="flawless">${icon('check')}<span>${t(l, 'flawless')}${nextRung(rung, slips) > rung ? ` ${t(l, 'harderNext')}` : ''}</span></p>` : ''}
         <p class="win-count" aria-label="${have} ${l === 'sv' ? 'av' : 'of'} ${total}"><span class="collect"><i style="width:${Math.round((100 * have) / total)}%"></i></span>${have} / ${total}</p>
         <div class="levels win-actions" hidden>
           <a class="big primary" href="#/scen/${ctx.target.id}">${icon('scene')}${t(l, 'display')}</a>
