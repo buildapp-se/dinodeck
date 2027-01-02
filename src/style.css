@@ -1047,10 +1047,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .peek img { position: absolute; left: 50%; top: 50%; max-width: none; }
 
 /* A picture beside its words. */
-li.beside { margin: 10px 0 10px -20px; }
+li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%) minmax(0, 1fr); }
 .beside { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 10px; }
 .sound-pic { display: block; padding: 8px 4px 4px 8px; border-radius: var(--r-m); background: #f6eedc; overflow: hidden; }
 .sound-pic svg { display: block; width: 100%; height: auto; }
+.sound-pic:has(> .fact-pic) { padding: 0; }
+.fact-pic { display: block; width: 100%; height: auto; }
+.fact-fig .fact-pic { width: auto; max-width: 100%; max-height: 100%; border-radius: var(--r-m); }
 /* The animal's own head, held by its mouth or its eye (soundPics.ts). */
 .sound-pic.own { position: relative; aspect-ratio: 1.4; padding: 0; }
 .sound-pic.own > * { position: absolute; }
@@ -1113,7 +1116,7 @@ li.beside { margin: 10px 0 10px -20px; }
   .paints { column-gap: 10px; }
   .detail-long .more { margin-top: 16px; }
   .pager { margin-top: 18px; }
-  .detail .beside { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+  .detail .beside:not(li) { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
   .closer { grid-template-columns: minmax(0, 9fr) minmax(0, 10fr); padding-bottom: 12px; } /* the handle stays clear of the next heading's button */
   .detail .amount { height: 116px; margin-top: 10px; padding: 8px; justify-content: center; align-content: center; gap: 6px 4px; border-radius: var(--r-m); background: #f6eedc; }
   .detail .amount[data-of='slim'] svg { height: 54px; }

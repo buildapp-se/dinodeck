@@ -1,6 +1,7 @@
 import { onMap } from './places.ts';
 import { drawMeal } from './meals.ts';
 import { HEAVY, LONG, PERSON } from './compare.ts';
+import { PAINTED_FACTS } from './painted.ts';
 import { SIDES, sideSrc } from './side.ts';
 
 // One small picture for every "Did you know?", so a child who cannot read gets those facts too.
@@ -325,4 +326,4 @@ export const MORE_PICS: readonly (readonly [id: string, fact: 1 | 2, word: strin
 ];
 
 /** The picture beside fact 0, 1 or 2. */
-export const factPic = (id: string, fact: number): string => (fact ? MORE_PICS.find((p) => p[0] === id && p[1] === fact)![3] : FACT_PICS[id]!);
+export const factPic = (id: string, fact: number): string => (PAINTED_FACTS.has(`${id}-${fact}`) ? `<img class="fact-pic" src="img/fact/${id}-${fact}.webp" width="560" height="400" alt="">` : fact ? MORE_PICS.find((p) => p[0] === id && p[1] === fact)![3] : FACT_PICS[id]!);

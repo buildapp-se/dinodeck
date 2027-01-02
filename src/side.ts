@@ -1,4 +1,5 @@
 import type { Dino, L } from './dinos.ts';
+import { PAINTED_SIDES } from './painted.ts';
 
 /**
  * Each animal from the side, as wide as it was long (a flyer: as wide as its wings), for every picture that compares sizes.
@@ -87,5 +88,8 @@ export const SIDES: Record<string, Side> = {
   jakapil: { h: 0.338 },
 };
 
+// Our own paintings (tools/make-pictures.py) take the place of the borrowed shapes.
+for (const [id, h] of Object.entries(PAINTED_SIDES)) SIDES[id] = { h };
+
 export const sideOf = (d: Pick<Dino, 'id'>): Side => SIDES[d.id]!;
-export const sideSrc = (id: string): string => `img/side/${id}.svg`;
+export const sideSrc = (id: string): string => `img/side/${id}.${id in PAINTED_SIDES ? 'webp' : 'svg'}`;
