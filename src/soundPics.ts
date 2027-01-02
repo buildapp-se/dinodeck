@@ -1,26 +1,54 @@
-// How an animal may have sounded, as one small picture: which part of it the text talks about. The same head every time, with that part in colour.
+import { FACES } from './faces.ts';
 
-const INK = '#4a4438';
+// How an animal may have sounded, as one small picture: its own head (or tail) out of its own picture, and in red where the sound comes out, goes in or is made.
+// The frame is 140 x 100. Everything is placed from the mouth or the eye (faces.ts), sideways only: how high a picture is differs between animals.
+
 const HOT = '#c2412d';
-const HEAD = `<path d="M2 96C10 70 14 48 30 32 42 20 58 18 72 24c12 4 26 8 34 14 4 4 4 9 0 12l-2 2H62c-6 0-9 4-10 10-2 12 2 22 8 34z" fill="#b9c9a6"/><path d="M104 52H64c6 7 20 11 30 9 6-1 10-4 10-9z" fill="#a3b68e"/><path d="M104 52H66" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><circle cx="62" cy="33" r="4.5" fill="#fff"/><circle cx="63" cy="33" r="2.6" fill="${INK}"/><path d="M98 39l4 1.5" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
-/** Sound going out (or coming in) from a point, as three arcs. */
-const waves = (x: number, y: number, turn = 0): string => `<g transform="translate(${x} ${y}) rotate(${turn})" fill="none" stroke="${HOT}" stroke-width="3.4" stroke-linecap="round"><path d="M4-6a9 9 0 0 1 0 12M11-11a17 17 0 0 1 0 22M18-16a25 25 0 0 1 0 32"/></g>`;
-const pic = (art: string): string => `<svg viewBox="0 0 140 100">${art}</svg>`;
+/** Red on a light edge, so it shows on a red animal as well. */
+const lines = (d: string): string => [['#fffaf0', 8], [HOT, 4]].map(([c, w]) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+/** Sound going out from a point, as three arcs to the left. Turned 180: to the right. */
+const waves = (x: number, y: number, turn = 0): string => `<g transform="translate(${x} ${y}) rotate(${turn})">${lines('M-4-6a9 9 0 0 0 0 12M-11-11a17 17 0 0 0 0 22M-18-16a25 25 0 0 0 0 32')}</g>`;
 
-export const SOUND_PICS = {
-  /** A rumble with the mouth shut: the throat swells. */
-  mouth: pic(`${HEAD}<path d="M52 62c-6 4-9 14-4 22 7 9 24 6 27-6 2-10-8-20-23-16z" fill="${HOT}" opacity=".85"/>${waves(80, 78, 20)}`),
-  ear: pic(`${waves(4, 26, 30)}${HEAD}<circle cx="43" cy="39" r="8" fill="${HOT}"/><path d="M40 42c-2-5 3-9 6-6 2 3-3 4-2 7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`),
-  crest: pic(`<path d="M44 26C30 18 16 8 8 10c-2 8 10 20 26 26z" fill="#a3b68e"/>${HEAD}<path d="M100 41C80 34 60 26 44 27 32 24 20 16 14 15c2 6 14 16 26 20 4 8 4 20 0 34" fill="none" stroke="${HOT}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${waves(110, 44)}`),
-  throat: pic(`${HEAD}<path d="M68 55C50 48 38 58 32 92" fill="none" stroke="#fff" stroke-width="8"/><path d="M68 55C50 48 38 58 32 92" fill="none" stroke="${HOT}" stroke-width="7" stroke-dasharray="3 2.5"/><circle cx="46" cy="56" r="6.5" fill="${HOT}"/>${waves(108, 54, 8)}`),
-  tongue: pic(`<path d="M2 96C10 70 14 48 30 32 42 20 58 18 72 24c12 4 26 6 34 12 4 4 3 8-1 10L62 54c-8 4-8 24-2 42z" fill="#b9c9a6"/><path d="M62 54l40 20c-8 8-30 6-42-2z" fill="#a3b68e"/><path d="M50 58c14-2 30 0 44 6 4 2 2 6-2 5-14-3-28-4-40-3z" fill="${HOT}"/><circle cx="62" cy="33" r="4.5" fill="#fff"/><circle cx="63" cy="33" r="2.6" fill="${INK}"/><path d="M98 37l4 1" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>${waves(106, 60)}`),
-  nose: pic(`${HEAD}<path d="M100 42C88 34 78 34 76 40c-2 5 6 6 4 1M76 40c-10 0-22 8-26 18" fill="none" stroke="${HOT}" stroke-width="4.5" stroke-linecap="round"/><path d="M110 38c8-4 10 2 18-2M111 45c8-2 12 3 20 0" stroke="${HOT}" stroke-width="3.4" stroke-linecap="round" fill="none"/>`),
-  tail: pic(`<path d="M0 40c30-6 50 2 70 18 16 12 34 18 54 12-20 12-44 12-64 2C40 62 20 66 0 78z" fill="#b9c9a6"/><path d="M66 20c26 4 46 16 58 36M84 12c20 6 34 16 44 30" fill="none" stroke="${HOT}" stroke-width="3.4" stroke-linecap="round"/><path d="M128 78l6 8M134 68l6 1M118 84l2 9" stroke="${HOT}" stroke-width="3.4" stroke-linecap="round"/>`),
-  beak: pic(`<path d="M0 96c6-26 10-46 22-56 8-7 20-6 26 2l76 4c4 1 4 4 0 5l-76 7c-8 6-16 12-16 38z" fill="#b9c9a6"/><path d="M48 62l72 12c4 1 3 5-1 5-28 1-54-2-74-10z" fill="#a3b68e"/><circle cx="36" cy="47" r="4.5" fill="#fff"/><circle cx="37" cy="47" r="2.6" fill="${INK}"/><path d="M78 30l2-12M94 31l6-11M108 35l9-9M78 90v8M94 90l4 8M108 88l8 6" stroke="${HOT}" stroke-width="3.4" stroke-linecap="round"/>`),
-  water: pic(`<path d="M0 12c12-8 23-8 35 0s23 8 35 0 23-8 35 0 23 8 35 0v88H0z" fill="#bcd9de"/><path d="M0 12c12-8 23-8 35 0s23 8 35 0 23-8 35 0 23 8 35 0" fill="none" stroke="#5d9aa6" stroke-width="3"/><path d="M14 62c14-18 44-20 62-4 4 4 4 8-2 10-18 8-42 8-60-6zM40 66c2 10 8 16 16 18 2-6 0-14-4-18zM18 62C12 56 8 52 2 52c0 8 2 16 4 24 6-2 10-8 12-14z" fill="#6f8f9a"/><circle cx="66" cy="58" r="3" fill="#fff"/><circle cx="67" cy="58" r="1.6" fill="${INK}"/>${waves(84, 62)}<g fill="none" stroke="#5d9aa6" stroke-width="2"><circle cx="82" cy="40" r="4"/><circle cx="90" cy="30" r="3"/></g>`),
-  baby: pic(`<path d="M16 62c0 22 14 34 34 34s34-12 34-34l-9 8-8-9-9 9-8-9-9 9-8-9-8 9z" fill="#f4e3c8" stroke="#a8742c" stroke-width="2.4" stroke-linejoin="round"/><path d="M34 64C32 44 34 28 48 24c12-3 20 2 28 8 4 3 3 8-2 9H62c-2 8 0 14 2 22l-6-2-8 8-9-8z" fill="#b9c9a6"/><path d="M76 38H62" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/><circle cx="55" cy="33" r="4.5" fill="#fff"/><circle cx="56" cy="33" r="2.8" fill="${INK}"/>${waves(84, 34)}`),
-} as const;
-type Kind = keyof typeof SOUND_PICS;
+/** What is held still in the frame, and where, how many units there are between the mouth and the eye, and what is drawn on top. */
+interface Look { at: 'mouth' | 'eye' | 'tail'; x: number; y: number; face: number; art: string }
+const KINDS = {
+  /** A rumble, a call, a hiss: out of the mouth. */
+  mouth: { at: 'mouth', x: 38, y: 58, face: 40, art: waves(32, 58) },
+  /** What it heard: in from behind the eye, where the ear is. */
+  ear: { at: 'eye', x: 48, y: 46, face: 34, art: waves(84, 46, 180) },
+  /** A hollow crest on top of the head. */
+  crest: { at: 'eye', x: 60, y: 64, face: 36, art: waves(64, 30, 80) },
+  /** The voice box, where the neck begins. */
+  throat: { at: 'eye', x: 48, y: 34, face: 34, art: `<circle cx="74" cy="62" r="7" fill="${HOT}" stroke="#fff" stroke-width="2"/>${waves(88, 68, 205)}` },
+  nose: { at: 'mouth', x: 38, y: 62, face: 40, art: lines('M32 48c-8-5-12 3-22-2M31 57c-8-2-12 4-21 1') },
+  beak: { at: 'mouth', x: 30, y: 62, face: 62, art: lines('M26 50l-5-10M17 54L8 46M15 63H4M17 72l-9 8M26 76l-4 10') },
+  water: { at: 'mouth', x: 44, y: 58, face: 40, art: `${waves(38, 58)}<g fill="none" stroke="#fff" stroke-width="2.4"><circle cx="36" cy="28" r="5"/><circle cx="48" cy="16" r="3.5"/></g>` },
+  /** A little one that calls, and the grown-up that hears it. */
+  baby: { at: 'eye', x: 108, y: 30, face: 26, art: waves(50, 52, 130) },
+  tail: { at: 'tail', x: 122, y: 50, face: 0, art: lines('M70 16c22-6 40-2 52 10M64 92c22 4 42 0 56-12') },
+} as const satisfies Record<string, Look>;
+type Kind = keyof typeof KINDS;
+
+/** The tip of the tail in % of the picture, the painting and then the cute one, for those whose sound came from there. */
+const TAILS: Record<string, readonly [number, number, number, number]> = {
+  diplodocus: [100, 30, 100, 30],
+  apatosaurus: [100, 33, 100, 37],
+  kentrosaurus: [100, 11, 100, 15],
+  shunosaurus: [100, 12, 100, 41],
+  miragaia: [100, 38, 100, 39],
+  epidexipteryx: [100, 26, 100, 26],
+};
+
+/** `little` is the picture of its baby, or an egg. */
+export function soundPic(id: string, src: string, cute: boolean, little: string): string {
+  const kind = SOUND_KIND[id]!;
+  const look: Look = KINDS[kind];
+  const [mx, my, ex, ey] = FACES[id]!.slice(cute ? 4 : 0) as [number, number, number, number];
+  const [x, y] = look.at === 'mouth' ? [mx, my] : look.at === 'eye' ? [ex, ey] : TAILS[id]!.slice(cute ? 2 : 0) as [number, number];
+  const wide = look.face ? (look.face / (ex - mx)) * 100 : 280;
+  const pct = (n: number): string => `${Math.round(n * 10) / 10}%`;
+  return `<span class="sound-pic own" data-kind="${kind}" aria-hidden="true"><img src="${src}" alt="" style="width:${pct(wide / 1.4)};left:${pct(look.x / 1.4)};top:${look.y}%;translate:-${x}% -${y}%">${kind === 'baby' ? `<img class="little" src="${little}" alt="">` : ''}<svg viewBox="0 0 140 100">${look.art}</svg></span>`;
+}
 
 export const SOUND_KIND: Record<string, Kind> = {
   'tyrannosaurus-rex': 'mouth',
@@ -30,7 +58,7 @@ export const SOUND_KIND: Record<string, Kind> = {
   velociraptor: 'ear',
   diplodocus: 'tail',
   ankylosaurus: 'throat',
-  pteranodon: 'tongue',
+  pteranodon: 'mouth',
   spinosaurus: 'ear',
   allosaurus: 'ear',
   giganotosaurus: 'mouth',
@@ -42,10 +70,10 @@ export const SOUND_KIND: Record<string, Kind> = {
   oviraptor: 'ear',
   therizinosaurus: 'ear',
   archaeopteryx: 'ear',
-  microraptor: 'tongue',
+  microraptor: 'mouth',
   argentinosaurus: 'ear',
   apatosaurus: 'tail',
-  iguanodon: 'tongue',
+  iguanodon: 'mouth',
   parasaurolophus: 'crest',
   maiasaura: 'baby',
   pachycephalosaurus: 'nose',
@@ -82,13 +110,13 @@ export const SOUND_KIND: Record<string, Kind> = {
   monolophosaurus: 'crest',
   'yi-qi': 'throat',
   epidexipteryx: 'tail',
-  kunpengopterus: 'tongue',
+  kunpengopterus: 'mouth',
   pachyrhinosaurus: 'baby',
   archelon: 'baby',
   einiosaurus: 'nose',
   kosmoceratops: 'ear',
   pterodaustro: 'baby',
-  nyctosaurus: 'tongue',
+  nyctosaurus: 'mouth',
   caudipteryx: 'throat',
   mononykus: 'ear',
   hesperornis: 'throat',
