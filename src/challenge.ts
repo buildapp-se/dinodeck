@@ -283,7 +283,7 @@ function odd({ rand, seen }: Deal): Question | null {
   if (!right || wrong.length < 2) return null;
   const flew = right.group === 'pterosaur';
   const is: L = flew ? { sv: 'flygödla', en: 'flying reptile' } : { sv: 'havsreptil', en: 'sea reptile' };
-  const look: L = flew ? { sv: 'Leta efter den som hade vingar.', en: 'Look for the one with wings.' } : { sv: 'Leta efter den som levde i vattnet.', en: 'Look for the one that lived in water.' };
+  const look: L = flew ? { sv: 'Leta efter den som kunde flyga.', en: 'Look for the one that could fly.' } : { sv: 'Leta efter den som levde i vattnet.', en: 'Look for the one that lived in water.' };
   const note: L = { sv: 'dinosaurie', en: 'dinosaur' };
   return build(rand, {
     kind: 'odd', key: `odd ${right.id}`, prompt: { sv: 'Vilken är inte en dinosaurie?', en: 'Which one is not a dinosaur?' }, say: 'odd',

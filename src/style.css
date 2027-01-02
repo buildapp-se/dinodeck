@@ -1281,7 +1281,9 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .quiz-top .goal { width: 46px; height: 40px; }
   .quiz .options:not(.words) .big:not(.pic) { min-height: 72px; }
   .quiz .options.words { gap: 6px; }
-  .quiz .options.words .big { min-height: 46px; padding: 5px 10px; font-size: 1.1rem; }
+  .quiz .options.words .big { min-height: 44px; padding: 4px 6px; font-size: 1rem; }
+  .quiz[data-kind='meet'] h2 { font-size: 1.2rem; }
+  .quiz[data-kind='meet'] .ask { min-height: 40px; }
   .quiz .ask .hint { font-size: 1rem; }
   .go-on { min-height: 56px; }
 }
