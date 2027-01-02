@@ -16,28 +16,36 @@ export interface TimelineContext {
   say(key: string): void;
   hasLine(key: string): boolean;
   chime(kind: 'rumble'): void;
+  /** The sound of something that lived after the dinosaurs, where there is one, and then its line. */
+  meet(key: string): void;
   /** A small bird's voice. */
   peep(): void;
+  /** The animal won last: the strip glides to it the first time it is opened after the win. */
+  latest: string | undefined;
 }
 
 const IMPACT_W = 260;
-const STOP_W = 250; // .stop in style.css
+const STOP_W = 250;
+/** The largest a card gets on a tall screen, as a share of its size on a phone. */
+const MAX_SCALE = 1.6;
 const PERIODS: readonly Period[] = ['triassic', 'jurassic', 'cretaceous'];
 const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Kept between visits, so coming back from a card lands where the child was.
+// Kept between visits, so coming back from a card lands where the child was. A share of the strip: its length follows the screen.
 let keptScroll = -1;
+// The win already shown.
+let shownWin: string | undefined;
 
-export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes = 5): void {
+export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes = 5, scale = 1): void {
   const l = ctx.lang;
   const tablet = window.innerWidth >= 900 && window.innerHeight >= 600; // a phone on its side is wide but short
-  const ITEM_W = tablet ? 112 : 104;
-  const ROW = tablet ? 110 : 102; // lane pitch in style.css
+  const ITEM_W = Math.round((tablet ? 112 : 104) * scale);
+  const ROW = Math.round((tablet ? 110 : 102) * scale);
   const lanes = tablet && window.innerHeight < 840 ? 4 : maxLanes;
   let PX_PER_MYA = tablet ? 14 : 18;
   let even: ReturnType<typeof layoutTimelineCompact>['items'] = [];
   // The end of the Cretaceous is crowded: a denser catalogue gets a longer strip, never smaller cards.
-  for (; PX_PER_MYA <= MAX_PX_PER_MYA; PX_PER_MYA += 2) {
+  for (; PX_PER_MYA <= MAX_PX_PER_MYA * scale; PX_PER_MYA += 2) {
     try { even = layoutTimelineCompact(ctx.dinos, PX_PER_MYA, ITEM_W, lanes).items; break; }
     catch { /* try the next scale */ }
   }
@@ -51,12 +59,13 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   let at = end66 + IMPACT_W;
   knots.push([BOUNDS.cretaceous[1], at]);
   const late: Fold[] = [];
+  const stopW = Math.round(STOP_W * Math.min(scale, 1.3));
   const stops = STOPS.map((s) => {
     const my = knots.at(-1)![0] - s.mya;
     if (my > 3) { late.push({ x: at - 9, w: FOLD_W + 18, my }); at += FOLD_W; }
     knots.push([s.mya, at]);
     const left = at;
-    knots.push([s.mya, (at += STOP_W)]);
+    knots.push([s.mya, (at += stopW)]);
     return { ...s, left };
   });
   const width = at;
@@ -100,8 +109,8 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
         ${gaps}
       </div>
       <div class="strip">
-        <div class="track" style="width:${width}px;--lanes:${lanes}">
-          ${PERIODS.map((p) => `<div class="band" data-bg="${p}" style="left:${x(BOUNDS[p][0])}px;width:${x(BOUNDS[p][1]) - x(BOUNDS[p][0])}px"><b>${periodName(l, p)}</b></div>`).join('')}
+        <div class="track" style="width:${width}px;--lanes:${lanes};--pitch:${ROW}px;--item:${ITEM_W}px;--stop:${stopW}px;--scale:${scale}">
+          ${PERIODS.map((p) => `<div class="band" data-bg="${p}" style="left:${x(BOUNDS[p][0])}px;width:${x(BOUNDS[p][1]) - x(BOUNDS[p][0])}px"><b>${periodName(l, p)}${sayBtn(ctx, `period-${p}`)}</b></div>`).join('')}
           ${[...folds, ...late].map(fold).join('')}
           ${ticks.join('')}
           ${items.map((i) => {
@@ -109,8 +118,8 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
             return `<a class="tl-item${ctx.isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}" draggable="false" style="left:${i.x}px;--lane:${i.lane}"><img src="${ctx.art(d.id)}" alt="" draggable="false" loading="lazy"><span lang="la">${softName(d.name)}</span></a>`;
           }).join('')}
           <button type="button" class="impact-btn" style="left:${end66}px;width:${IMPACT_W}px"><span class="impact-rock">${ASTEROID}</span><span class="impact-name"><b>${t(l, 'asteroid')}</b><i class="chip">${icon('forward')} ${t(l, 'whatHappened')}</i></span></button>
-          <div class="band after" style="left:${stops[0]!.left}px;width:${width - stops[0]!.left}px"><b>${t(l, 'afterDinos')}</b></div>
-          ${stops.map((s) => `<button type="button" class="stop" data-key="${s.key}" style="left:${s.left}px"><span class="stop-text"><b>${t(l, s.text[0])}</b><i>${t(l, s.text[1])}</i><span>${t(l, s.text[2])}</span></span><span class="stop-art">${s.art}</span></button>`).join('')}
+          <div class="band after" style="left:${stops[0]!.left}px;width:${width - stops[0]!.left}px"><b>${t(l, 'afterDinos')}${sayBtn(ctx, 'period-after')}</b></div>
+          ${stops.map((s) => `<button type="button" class="stop" data-key="${s.key}" style="left:${s.left}px"><span class="stop-text"><b>${t(l, s.text[0])}${ctx.hasLine(s.key) ? ` <i class="say-mark">${icon('sound')}</i>` : ''}</b><i>${t(l, s.text[1])}</i><span>${t(l, s.text[2])}</span></span><span class="stop-art">${s.art}</span></button>`).join('')}
         </div>
       </div>
     </section>`;
@@ -118,7 +127,12 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   const strip = view.querySelector<HTMLElement>('.strip')!;
   // A short phone screen (browser bars showing) cannot hold five rows: use four on a longer strip.
   // 70 = band label above the rows plus the year ticks below them, as in style.css.
-  if (lanes > 4 && strip.clientHeight - 70 < lanes * ROW) return renderTimeline(view, ctx, 4);
+  const room = (strip.clientHeight - 70) / lanes;
+  if (lanes > 4 && room < ROW) return renderTimeline(view, ctx, 4);
+  // Shorter still: three, or the animals above the names are too small to tell apart.
+  if (lanes > 3 && room < 76) return renderTimeline(view, ctx, 3);
+  // A tall screen: larger cards instead of empty sky.
+  if (scale === 1 && room > ROW * 1.1) return renderTimeline(view, ctx, lanes, Math.min(MAX_SCALE, room / ROW));
   const box = view.querySelector<HTMLElement>('.mini-view')!;
   // The overview keeps the even scale, so the box is narrow where the strip is long and wide over a fold.
   const showWhere = (): void => {
@@ -132,12 +146,19 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   };
   // First visit opens where the child's own animals stand closest together.
   const mid = busiest(items.map((i) => ({ x: i.x, open: ctx.isOpen(byId.get(i.id)!) })), strip.clientWidth - ITEM_W);
-  strip.scrollLeft = keptScroll >= 0 ? keptScroll : mid - strip.clientWidth / 2;
+  strip.scrollLeft = keptScroll >= 0 ? keptScroll * width : mid - strip.clientWidth / 2;
+  const won = items.find((i) => i.id === ctx.latest);
+  if (won && shownWin !== won.id) {
+    shownWin = won.id;
+    const left = won.x - strip.clientWidth / 2;
+    if (calm()) strip.scrollLeft = left;
+    else setTimeout(() => strip.scrollTo({ left, behavior: 'smooth' }), 500); // after the page's own way in
+  }
   // Each time the child comes into a new period, its name is said once the strip has come to rest.
   let period = periodHere();
   let rest = 0;
   strip.addEventListener('scroll', () => {
-    keptScroll = strip.scrollLeft;
+    keptScroll = strip.scrollLeft / width;
     showWhere();
     clearTimeout(rest);
     rest = window.setTimeout(() => {
@@ -177,7 +198,7 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   dragScroll(strip);
   strip.querySelector('.impact-btn')!.addEventListener('click', () => showImpact(ctx));
   for (const stop of strip.querySelectorAll<HTMLElement>('.stop')) stop.addEventListener('click', () => {
-    ctx.say(stop.dataset.key!);
+    ctx.meet(stop.dataset.key!);
     if (stop.dataset.key === 'penguins') ctx.peep();
     if (calm()) return;
     stop.querySelector('.stop-art')!.animate([{ transform: 'none' }, { transform: 'scale(1.04, .94)', offset: 0.2 }, { transform: 'translateY(-16px) rotate(-2deg)', offset: 0.55 }, { transform: 'scale(1.03, .96)', offset: 0.85 }, { transform: 'none' }], 620);

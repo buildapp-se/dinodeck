@@ -987,7 +987,7 @@ function render(visit = true): void {
     const [, , selectId, mine] = hash.split('/');
     const open = DINOS.filter(isOpen);
     renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
-  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute), say, hasLine, chime: (kind) => { if (!state.muted) chime(kind); }, peep: () => { if (!state.muted) peep('bird', 1); } });
+  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute), say, hasLine, chime: (kind) => { if (!state.muted) chime(kind); }, peep: () => { if (!state.muted) peep('bird', 1); }, latest: state.won.at(-1), meet: (key) => { if (!state.muted && (key === 'sabre' || key === 'mammoth')) play(`audio/after-${key}.mp3`, undefined, () => say(key)); else say(key); } });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
     if (backInGrid) {
@@ -1039,6 +1039,13 @@ document.addEventListener('keydown', (e) => {
   view.querySelector<HTMLAnchorElement>(`.step[rel="${dir > 0 ? 'next' : 'prev'}"]`)?.click();
   // On the timeline they go along the strip.
   view.querySelector('.strip')?.scrollBy({ left: dir * innerWidth * 0.6, behavior: 'smooth' });
+});
+// Home and End: the first day of the timeline, and today.
+document.addEventListener('keydown', (e) => {
+  const strip = e.key === 'Home' || e.key === 'End' ? view.querySelector('.strip') : null;
+  if (!strip || document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  strip.scrollTo({ left: e.key === 'Home' ? 0 : strip.scrollWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 

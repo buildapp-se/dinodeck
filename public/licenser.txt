@@ -14,6 +14,8 @@ och en_GB-cori (LibriVox, public domain).
 Vrålet när man trycker på djuret på kortet är för några av djuren gjort med elevenlabs.io
 (ElevenLabs Sound Effects, gratisplanen: icke-kommersiellt, med källangivelse).
 Lätet på kortets baksida bygger på inspelningar av nutida djur (CC0 eller public domain).
+På tidslinjen låter den sabeltandade katten som ett lejon och mammuten som en elefant:
+inspelningar av Info-farmer på Wikimedia Commons (public domain och CC0).
 
 Världskartan på djurens sidor är gjord av Natural Earth (naturalearthdata.com, 1:110m land, public domain).
 Fyndplatserna på kartan är kontrollerade mot Paleobiology Database (paleobiodb.org, CC0).

@@ -14,3 +14,5 @@ Underlag för `impact1` till `impact5` och stegen efter asteroiden i `src/text.t
 | Homo sapiens, äldsta fynden 350 000 till 280 000 år | [NHM](https://www.nhm.ac.uk/discover/news/2017/june/oldest-known-homo-sapiens-fossils-discovered-in-morocco.html) |
 
 Kyla sägs inte i texten: källorna är oense om hur mycket den betydde för dinosaurierna. Näbbens färg på pingvinen, människornas kläder och fläckarna på katten är gissningar.
+
+Ljud: katten låter som ett lejon (`audio-src/lion.ogg`) och mammuten som en elefant (`audio-src/elephant.ogg`), båda fria enligt `audio-src/sources.json`. Hur de utdöda djuren lät vet ingen. Människorna och barnet har inget ljud: inget fritt klipp finns i `audio-src`.
