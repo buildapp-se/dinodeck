@@ -121,11 +121,11 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 
 /* The landscape behind an animal: its own period, or the sea. Only where an animal is shown on its own. */
 :is(.front, .tile, .detail, .prize) .art { background: center 62% / cover no-repeat; }
-:is(.front, .tile, .detail, .prize) [data-land='triassic'] { background-image: url('/img/bg-triassic.webp'); }
-:is(.front, .tile, .detail, .prize) [data-land='jurassic'] { background-image: url('/img/bg-jurassic.webp'); }
-:is(.front, .tile, .detail, .prize) [data-land='cretaceous'] { background-image: url('/img/bg-cretaceous.webp'); }
-:is(.front, .tile, .detail, .prize) [data-land='desert'] { background-image: url('/img/bg-desert.webp'); }
-:is(.front, .tile, .detail, .prize) [data-land='sea'] { background: repeating-linear-gradient(104deg, rgb(255 255 255 / .1) 0 5%, transparent 9% 19%), linear-gradient(#8fd3de, #3c93b4 45%, #1c5a80); }
+:is(.front, .tile, .detail, .prize, .hatch) [data-land='triassic'] { background-image: url('/img/bg-triassic.webp'); }
+:is(.front, .tile, .detail, .prize, .hatch) [data-land='jurassic'] { background-image: url('/img/bg-jurassic.webp'); }
+:is(.front, .tile, .detail, .prize, .hatch) [data-land='cretaceous'] { background-image: url('/img/bg-cretaceous.webp'); }
+:is(.front, .tile, .detail, .prize, .hatch) [data-land='desert'] { background-image: url('/img/bg-desert.webp'); }
+:is(.front, .tile, .detail, .prize, .hatch) [data-land='sea'] { background: repeating-linear-gradient(104deg, rgb(255 255 255 / .1) 0 5%, transparent 9% 19%), linear-gradient(#8fd3de, #3c93b4 45%, #1c5a80); }
 /* Feet on the ground, with a shadow under them. Flyers and swimmers hang free in the middle. */
 .front .art img:not(.baby) { padding: 6% 4% 9%; }
 .front [data-land]:not([data-land='sea'], [data-flies]) img:not(.baby), .detail [data-land]:not([data-land='sea'], [data-flies]) img:not(.baby) { object-position: 50% 100%; filter: drop-shadow(0 7px 5px rgb(46 26 12 / .38)); }
@@ -457,7 +457,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .shape.dig canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .answers { display: grid; }
 .answers > * { grid-area: 1 / 1; }
-.answers .chip { place-self: center; }
+.answers .chip { place-self: center; min-height: 56px; padding-inline: 28px; font-size: 1.25rem; }
 .answers .chip[hidden] { display: none; }
 .options.waiting { visibility: hidden; }
 .levels, .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
@@ -511,6 +511,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .prize.reveal::before { content: ''; position: absolute; inset: -10%; background: radial-gradient(closest-side, rgb(227 164 60 / .35), transparent); animation: glow 900ms 400ms var(--ease-out) both; }
 @keyframes glow { from { opacity: 0; scale: .6; } }
 .win-actions { margin-top: 20px; }
+.quiz .win-actions .big { min-height: 64px; padding: 8px; flex-wrap: nowrap; gap: 8px; font-size: 1.1rem; line-height: 1.15; }
+.quiz .win-actions .big > svg { width: 26px; height: 26px; }
 /* Listen and "Try again!" share a row, so both fit on a short phone. */
 .ask { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
 .ask .say-btn { flex: none; width: 52px; height: 52px; margin: 0; }
@@ -520,7 +522,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .ask:has(+ .answers .waiting) .say-btn { display: none; }
 .win-actions .primary { grid-column: 1 / -1; min-height: 72px; background: var(--ochre); color: var(--ink); }
 .win-actions .secondary { background: var(--page-2); color: var(--ink); }
-.win-actions[hidden] { display: none; }
+.win-actions[hidden] { display: grid; visibility: hidden; } /* their place is kept, so the picture does not jump when they come */
 
 /* Scene */
 .scene { position: relative; display: flex; flex-direction: column; gap: 10px; width: min(96vw, 1100px); margin: 0 auto; padding: 4px 0 10px; min-height: 0; flex: 1; }
@@ -1228,6 +1230,7 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   max-width: min(300px, 80vw);
   text-align: left;
 }
+.hold-how svg { width: 1.5em; height: 1.5em; vertical-align: -.4em; }
 .hold-how { max-width: 44ch; margin: 8px auto 0; font-size: .95rem; line-height: 1.4; text-align: center; text-wrap: balance; }
 .collection .hold-how { padding: 0 16px 20px; color: var(--muted); }
 .sleep .hold-how { order: 1; }
@@ -1515,7 +1518,6 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   .deck { flex: none; width: min(680px, calc((100dvh - 290px) * .75)); aspect-ratio: 3 / 4; margin: auto auto 0; }
   .controls { margin-bottom: auto; }
 }
-@media (min-width: 700px) and (min-height: 900px) { .challenge:not(.parent) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } }
 /* A low computer window: at 3:4 the card would be too narrow for its buttons and the name. */
 @media (min-width: 700px) and (min-height: 600px) and (max-height: 749px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } }
 @media (min-width: 1100px) {
@@ -1570,23 +1572,27 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .hatch { margin: auto; border: 0; border-radius: 24px; padding: 20px; width: min(92vw, 420px); background: var(--card); color: var(--ink); text-align: center; box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
 /* Anchored at the top, not centred: the text that comes in under the baby must not shove the egg up mid-hatch. */
 @media (orientation: portrait) { .hatch { margin-top: max(16px, 6vh); } }
+@media (min-width: 700px) and (min-height: 600px) { .hatch { width: 560px; padding: 24px; } .hatch .hatched h2 { font-size: 2rem; } .hatch .hatched p { font-size: 1.2rem; } .pick-style p { font-size: 1.1rem; } }
 .hatch::backdrop { background: rgb(46 42 32 / .6); }
 .hatch .hint { min-height: 1.5em; font-size: 1.25rem; font-weight: 700; }
 /* Sized by height in the egg's own shape, so the pictures can never stretch it past the screen. */
-.hatch .egg { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: min(38vh, 360px); aspect-ratio: 339 / 480; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer; }
+.hatch .egg { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: min(38vh, 360px); aspect-ratio: 339 / 480; margin: 0 auto; padding: 0; border: 0; background-color: transparent; cursor: pointer; }
 .hatch .egg > * { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; }
 /* The egg rocks now and then on its own, and on each tap a little harder, from its bottom like a real egg. */
 .hatch .egg { transform-origin: 50% 90%; animation: egg-nudge 2.4s ease-in-out infinite; --w: 7deg; }
 .hatch .crack-2 { --w: 10deg; }
 .hatch .crack-3 { --w: 14deg; }
 .hatch .egg.wobble { animation: egg-wobble 380ms ease-in-out; }
-.hatch .egg.open { animation: none; }
+.hatch .egg.open { animation: none; width: 100%; aspect-ratio: auto; border-radius: var(--r-l); background-position: 50% 70%; background-size: cover; }
+.hatch .egg > :is(.half, .crack) { width: auto; aspect-ratio: 339 / 480; justify-self: center; } /* the shell keeps its shape when the landscape opens behind it */
 @keyframes egg-wobble { 20% { rotate: calc(-1 * var(--w)); scale: 1.03 .97; } 55% { rotate: var(--w); } 80% { rotate: calc(var(--w) / -3); } }
 /* The shell is the same picture twice, cut along the crack (CRACK in main.ts). */
 .hatch .upper { clip-path: polygon(0 0, 100% 0, 100% 50%, 95% 52%, 89% 47%, 82% 53%, 75% 46%, 69% 52%, 62% 45%, 56% 53%, 50% 47%, 44% 54%, 38% 46%, 31% 52%, 25% 45%, 18% 51%, 11% 46%, 5% 52%, 0 49%); }
 .hatch .lower { clip-path: polygon(0 49%, 5% 52%, 11% 46%, 18% 51%, 25% 45%, 31% 52%, 38% 46%, 44% 54%, 50% 47%, 56% 53%, 62% 45%, 69% 52%, 75% 46%, 82% 53%, 89% 47%, 95% 52%, 100% 50%, 100% 100%, 0 100%); }
+/* A low computer window or a tablet on its side: picture, text and both buttons in one view. */
+@media (orientation: landscape) and (min-height: 541px) and (max-height: 900px) { .hatch .egg { height: 30vh; } }
 /* The landscape baby sits low in the tall egg, in the lower shell, and squashes from its feet. */
-.hatch .baby-big { opacity: 0; object-position: 50% 62%; transform-origin: 50% 82%; }
+.hatch .baby-big { opacity: 0; padding: 4% 8%; object-position: 50% 100%; transform-origin: 50% 96%; filter: drop-shadow(0 7px 5px rgb(46 26 12 / .38)); }
 .hatch .crack { position: relative; z-index: 1; overflow: visible; } /* clip-path lifts the shell halves into their own layer: keep the crack above them */
 .hatch .crack polyline { fill: none; stroke: #4a3722; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 220ms ease-out; filter: drop-shadow(0 1.5px 0 rgb(255 248 230 / .9)); }
 .hatch .crack polyline.branch { stroke-width: .7; }
@@ -1639,10 +1645,10 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 /* The speaker calls for a touch until it has had one: no browser lets a page speak before that. */
 .pick-style .say-btn { min-width: 52px; min-height: 52px; animation: call 1.5s ease-in-out infinite; }
 @keyframes call { 0% { box-shadow: 0 0 0 0 rgb(227 164 60 / .9); } 70%, 100% { box-shadow: 0 0 0 16px rgb(227 164 60 / 0); } 35% { scale: 1.1; } }
-.picks { position: relative; }
+.picks { position: relative; --hop: calc(min(94vw, 620px) * .46); }
 .pick-style .point { top: 52%; right: auto; left: 30%; width: 64px; height: 64px; animation: choose 4.4s ease-in-out infinite; }
 /* From one picture to the other, with a press on each. */
-@keyframes choose { 0%, 30%, 100% { translate: 0 0; } 12% { translate: 0 -14px; } 22% { translate: 0 0; scale: .88; } 48%, 82% { translate: calc(min(94vw, 620px) * .46) 0; } 62% { translate: calc(min(94vw, 620px) * .46) -14px; } 74% { translate: calc(min(94vw, 620px) * .46) 0; scale: .88; } }
+@keyframes choose { 0%, 30%, 100% { translate: 0 0; } 12% { translate: 0 -14px; } 22% { translate: 0 0; scale: .88; } 48%, 82% { translate: var(--hop) 0; } 62% { translate: var(--hop) -14px; } 74% { translate: var(--hop) 0; scale: .88; } }
 .pick-style p { color: var(--muted); }
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 12px; }
 .picks button { display: flex; flex-direction: column; padding: 0 0 10px; border: 0; border-radius: var(--r-l); overflow: hidden; background: var(--ochre); color: var(--ink); font: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
@@ -1674,17 +1680,29 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 /* Phone on its side: the baby beside its text, so neither is scrolled out of sight. */
 @media (orientation: landscape) and (max-height: 540px) {
   .hatch[open] { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 20px; width: min(92vw, 720px); }
-  .hatch[open]:has(.hatched[hidden]) { grid-template-columns: 1fr; width: auto; } /* the egg alone, centred, until it opens */
+  .hatch[open]:has(.hatched[hidden]) { grid-template-columns: 1fr; width: 400px; } /* the egg alone, centred, until it opens */
   .hatch .hint { grid-column: 1 / -1; margin: 0; }
   .hatch .hint:empty { display: none; } /* the layout changes here anyway, and height is short */
   .hatch .egg { height: min(66vh, 300px); }
+  .hatch .egg.open { width: min(42vw, 340px); }
+  .hatch .hatched h2 { font-size: 1.35rem; }
+  .hatch .first-win { min-height: 60px; font-size: 1.5rem; }
+  .hatch .hatched p { margin-bottom: 10px; }
+  .hatch .first-win ~ .see { min-height: 48px; }
+  /* The choice of style: the words on the left, the two pictures beside them in full height. */
+  .hatch.pick-style[open] { grid-template: 1fr auto 1fr / 1fr auto; gap: 8px 20px; text-align: left; }
+  .pick-style h2 { align-self: end; justify-content: flex-start; }
+  .pick-style .hold-how { align-self: start; }
+  .pick-style .picks { grid-area: 1 / 2 / -1; margin: 0; --hop: 182px; }
+  .picks .art { width: 168px; height: min(210px, 100vh - 160px); aspect-ratio: auto; }
+  .pick-style .hold-how { margin: 0; text-align: left; }
   .hatch .hatched h2 { margin-top: 0; }
 }
 .hatch .hint:empty { visibility: hidden; } /* keeps its line, so the egg stays put */
 .deck:has(.card[data-depth='0'].flipped) .egg-btn { display: none; } /* it would cover the name on the back */
 /* Forced colours (Windows contrast themes) drop backgrounds and shadows: give controls an edge and keep each state visible. */
 /* The challenge game: one card of the same height for the question, its explanation and the win, so nothing jumps between them. */
-.quiz { width: min(100% - 24px, 1000px); height: min(100% - 20px, 880px); padding: 12px 16px 16px; gap: 10px; }
+.quiz { --full: min(100% - 24px, 1000px); width: var(--full); height: min(100% - 20px, 880px); padding: 12px 16px 16px; gap: 10px; }
 @media (min-height: 1000px) { .quiz { height: min(100% - 20px, 1080px); } } /* an upright tablet: no empty bands around the card */
 .quiz > * { margin-top: 0; margin-bottom: 0; }
 .quiz h2 { margin-top: 0; font-size: clamp(1.35rem, 2.2vw + .9rem, 2.2rem); line-height: 1.15; }
@@ -1692,10 +1710,11 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .quiz > .prize { flex: 1 1 0; min-height: 0; }
 .quiz-top { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .quiz-top .progress { margin: 0; gap: clamp(4px, 1.5vw, 10px); }
-.quiz-top .goal { flex: none; width: 56px; height: 52px; min-height: 0; }
-.goal.prize .art { border-radius: var(--r-s); }
-.goal.prize .art img:not(.baby) { padding: 4px; }
-.progress .back svg { stroke: var(--ochre-ink); stroke-dasharray: 3 3.5; fill: rgb(227 164 60 / .25); }
+.quiz-top .played-for { flex: none; width: 56px; height: 52px; min-height: 0; }
+.played-for.prize .art { border-radius: var(--r-s); }
+.played-for.prize .art img:not(.baby) { padding: 4px; }
+.progress .back svg { grid-area: 1 / 1; stroke: var(--ochre-ink); stroke-width: 1.5; }
+.progress .back svg + svg { fill: var(--ochre); stroke: none; clip-path: inset(50% 0 0); }
 .ask-show { flex: 1 1 0; min-height: 0; width: 100%; }
 .ask-show.food-asked { flex: 1 1 0; }
 .quiz .shape.dig { flex: 1 1 0; width: min(100%, 620px); height: auto; margin: 0 auto; background: var(--page-2); }
@@ -1736,7 +1755,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 @media (orientation: portrait) and (min-height: 760px) { .figures.three { --cols: 1; --rows: 3; } }
 .figures.numbered { --under: 52px; }
 @supports (width: 1cqw) { .figures { --w: min((100cqw - var(--side, 52px)) / var(--groups) / var(--cols) - 8px, ((100cqh - var(--plus, 0px)) / var(--rows) - var(--under)) * 1.6, 300px); } }
-.figures > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: calc(var(--cols) * (var(--w) + 8px)); }
+.figures > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(var(--cols) * (var(--w) + 8px)); }
 .figures > b { font-size: 3rem; line-height: 1; }
 .figures i { display: grid; justify-items: center; width: var(--w); font-style: normal; }
 .figures img { width: 100%; aspect-ratio: 1.63; object-fit: contain; }
@@ -1770,6 +1789,8 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .ten .b { background: var(--ochre); }
 .ten .walked { background: linear-gradient(45deg, transparent 44%, var(--heart) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--card) 44%, var(--heart) 44% 56%, var(--card) 56%); }
 .proof .frames { --dot: clamp(28px, 6vh, 58px); }
+@supports (width: 1cqw) { .proof .frames { --dot: min(85cqw / 5 - 7px, 50cqh - 12px, 104px); } .proof .frames:has(.ten + .ten) { --dot: min(85cqw / 10 - 8px, 50cqh - 12px); } }
+@media (orientation: portrait) { .proof .frames:has(.ten + .ten) { --dot: min(85cqw / 5 - 7px, 25cqh - 12px, 104px); } }
 /* Eggs in nests, one nest a row. */
 .dot-grid { --s: 16px; display: grid; gap: 4px; }
 @supports (width: 1cqw) { .dot-grid { --s: min((100cqw - 20px) / var(--cols), ((100cqh - 4px * var(--rows)) / var(--rows) - 4px) / 1.15, 46px); } }
@@ -1785,7 +1806,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .fact-fig svg { width: 100%; height: 100%; max-width: 520px; max-height: 340px; }
 .quiz[data-kind='find'] .options { grid-template-columns: 1fr; }
 .quiz[data-kind='find'] .options .big { min-height: 64px !important; padding: 8px 16px; font-size: clamp(.95rem, 1vw + .7rem, 1.25rem) !important; line-height: 1.25; font-weight: 700; text-align: left; text-wrap: pretty; justify-items: start; }
-@media (max-height: 700px) { .quiz[data-kind='find'] h2 { font-size: 1.15rem; } .quiz[data-kind='find'] .options .big { min-height: 48px !important; padding: 4px 14px !important; border-radius: var(--r-m); } .rows-fig:has(.rail:nth-child(4)) { gap: 2px; } .rows-fig:has(.rail:nth-child(4)) p { font-size: .9rem; line-height: 1.15; } }
+@media (max-height: 700px) { .quiz[data-kind='find'] h2 { font-size: 1.15rem; } .quiz[data-kind='find'] .options .big { min-height: 48px !important; padding: 4px 14px !important; border-radius: var(--r-m); } .rows-fig:has(.rail:nth-child(4)) { row-gap: 2px; } .rows-fig:has(.rail:nth-child(4)) p { font-size: .9rem; line-height: 1.15; } }
 /* Animals in order: where they land, and the number on each that has landed. */
 .slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 150px); justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .slots li { position: relative; display: grid; place-items: center; height: clamp(52px, 9vh, 96px); border: 2px dashed var(--muted); border-radius: var(--r-m); color: var(--muted); font-size: 1.5rem; font-weight: 800; }
@@ -1834,7 +1855,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .trio { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; height: 100%; }
 .trio .prize { position: relative; flex-direction: column; margin: 0; min-height: 0; }
 .trio-3 { align-items: center; }
-.trio-3 .prize { height: min(100%, 300px); }
+.trio-3 .prize { height: min(100%, 420px); }
 .trio-3 .prize:first-child .art { box-shadow: 0 0 0 5px var(--ok); }
 .trio-3 .prize .art img:not(.baby) { padding: 5px; }
 .trio figcaption { padding-top: 6px; font-weight: 700; }
@@ -1874,7 +1895,8 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .points { position: relative; width: 100%; height: 100%; padding: 4px; }
 .art:has(.points) .art-missing { display: none; }
 .trio-3:has(.points) .prize:first-child { height: 100%; }
-@media (min-width: 700px) { .trio-3:has(.points) { grid-template-columns: 2fr 1fr 1fr; } }
+@media (orientation: landscape) { .trio-3:has(.points) { grid-template-columns: 2fr 1fr 1fr; } }
+@media (orientation: portrait) { .trio-3:has(.points) { grid-template-rows: 2.6fr 1fr 1fr; } }
 .points path { fill: none; stroke: var(--ochre); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; animation: draw-point 900ms 300ms var(--ease-out) backwards; }
 .points .under { stroke: var(--ink); stroke-width: 9; }
 @keyframes draw-point { from { stroke-dashoffset: 1; } }
@@ -1886,10 +1908,11 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .life { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; padding-bottom: 4px; }
 .life { --half: 9%; }
 @media (orientation: portrait) { .life { --half: 20%; } }
+@media (orientation: landscape) { .times-fig:not(:has(.life ~ .life)) .life { --half: 14%; } } /* alone: as large as its period */
 .life img { position: relative; flex: 1 1 0; min-height: 0; width: calc(2 * var(--half)); margin-left: max(0%, var(--at) - var(--half)); object-fit: contain; }
 .life i { position: relative; flex: none; height: 12px; min-width: 12px; border-radius: 6px; background: var(--forest); box-shadow: 0 0 0 2px var(--card); }
 /* The label is a card of its own, set by fitTimes in challengeView.ts: in its period where there is room, else with a line to its dot. */
-.life p { position: relative; z-index: 1; margin: 2px 0 0 var(--x, 0); padding: 2px 8px; border-radius: 10px; background: var(--card); font-size: clamp(.85rem, 1.2vh + .3rem, 1.05rem); line-height: 1.2; white-space: nowrap; text-align: left; }
+.life p { position: relative; z-index: 1; margin: 2px 0 0 var(--x, 0); padding: 2px 8px; border-radius: 10px; background: var(--card); font-size: clamp(.9rem, 1.2vh + .3rem, 1.05rem); line-height: 1.2; white-space: nowrap; text-align: left; }
 .life.late img { margin: 0 max(var(--after, 0%), 100% - var(--half) - var(--at)) 0 auto; } /* never over the asteroid's name */
 .life.mid img { margin: 0 auto; }
 .life.mid p { margin: 2px auto 0; text-align: center; }
@@ -1901,7 +1924,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .life.mid p { left: calc(50% + var(--half)); margin: 0; text-align: left; }
 }
 .together { position: absolute; top: 30px; bottom: 0; min-width: 12px; background: rgb(227 164 60 / .55); }
-@media (orientation: landscape) and (max-height: 540px) { .life p br { display: none; } }
+@media (orientation: landscape) and (max-height: 540px) { .life:not(.mid) p br { display: none; } }
 /* Four in time on a low phone: no room for a picture over each. */
 @media (orientation: portrait) and (max-height: 760px) { .times-fig:has(.life ~ .life ~ .life ~ .life) .life img { display: none; } .times-fig:has(.life ~ .life ~ .life ~ .life) .life { justify-content: center; } }
 /* What we know, and what we guess. */
@@ -1925,7 +1948,11 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .ask-show.pair { gap: 12px; }
 .pair figure { flex: 1 1 0; min-width: 0; margin: 0; display: flex; flex-direction: column; }
 .pair figure img { flex: 1 1 0; min-height: 0; height: auto; }
+.pair figure { justify-content: center; }
+.shape.pair figure img { flex: 0 1 auto; width: 100%; height: auto; }
 .pair figcaption { font-weight: 700; }
+.quiz :is(.hint, .why) .say-btn { width: 48px; height: 48px; }
+.levels small { font-size: 1.05rem; }
 .levels .title { display: block; font-size: clamp(1.05rem, 4vw, 1.5rem); }
 @media (orientation: portrait) {
   .quiz .options:not(.rows) .big.pic { padding: 6px 5px; }
@@ -1973,7 +2000,6 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .quiz .ask-show ~ .answers .options:not(.waiting) .big.pic { width: 100%; height: auto; padding: 6px !important; }
   .quiz .ask-show ~ .answers img.pic-clue { width: 36%; height: 46%; }
   .quiz .ask-show ~ .answers .options:not(.waiting) .big.pic:has(img.pic-clue) .art { width: 100%; padding-right: 26%; }
-  .trio-3:has(.points) { grid-template-rows: 2.6fr 1fr 1fr; }
   /* From 8 years the shape is what has to be studied: large, with the answers under it. */
   .quiz[data-level='big'][data-kind='silhouette'] { display: flex !important; }
   .quiz[data-level='big'][data-kind='silhouette'] .ask-show ~ .answers .options:has(.pic) { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; }
@@ -1991,7 +2017,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 @media (max-height: 700px) and (orientation: portrait) {
   .quiz { gap: 6px; padding: 8px 12px 12px; height: calc(100% - 8px); }
   .quiz-top .progress svg { width: 30px; height: 30px; }
-  .quiz-top .goal { width: 46px; height: 40px; }
+  .quiz-top .played-for { width: 46px; height: 40px; }
   .quiz .options:not(.words) .big:not(.pic) { min-height: 72px; }
   .quiz .options.words { gap: 6px; }
   .quiz .options.words .big { min-height: 44px; padding: 4px 6px; font-size: 1rem; }
@@ -1999,9 +2025,94 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .quiz[data-kind='meet'] .ask { min-height: 40px; }
   .quiz .ask .hint { font-size: 1rem; }
   .go-on { min-height: 56px; }
-  .pad { gap: 6px; } .pad button { min-height: 46px; }
+  .pad { gap: 6px; } .pad button { min-height: 48px; }
 }
-@media (orientation: landscape) and (max-height: 540px) { .quiz { gap: 4px; height: calc(100% - 8px); padding: 6px 14px 8px; } .quiz .big.pic { height: 84px; } .quiz .ask { min-height: 44px; } .quiz .options .big:not(.pic) { min-height: 52px; } .go-on { min-height: 48px; } .quiz-top .goal { width: 40px; height: 34px; } .pad { gap: 6px; } .pad button { min-height: 44px; } .quiz[data-kind='measure'] h2 { max-width: none; font-size: 1.15rem; } }
+@media (orientation: portrait), (min-height: 600px) {
+  /* The sum stands right under its figure, the two in the middle together. */
+  .quiz[data-kind='math'] .proof { align-items: flex-end; }
+  .quiz[data-kind='math'] .why { flex: 1 1 0; align-content: start; padding-top: 12px; }
+}
+/* A large screen: text, figures and buttons grow with the card. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .quiz > h2 { font-size: clamp(2rem, 1.2vw + 1.4rem, 2.75rem); }
+  .quiz .levels .big { min-height: 112px; }
+  .quiz .ages { font-size: 2.5rem; }
+  .quiz .levels small { font-size: 1.375rem; }
+  .quiz .levels .title { font-size: 1.6rem; }
+  .quiz > .hint { font-size: 1.4rem; }
+  .quiz .options:not(.words, .rows) .big:not(.pic) { min-height: 96px; font-size: 2.5rem; }
+  .quiz .answer-dots { font-size: 1.1rem; }
+  .flock i b { width: 46px; height: 46px; font-size: 1.7rem; } .figures i b { width: 58px; height: 58px; font-size: 2.2rem; } .figures.numbered { --under: 72px; }
+  .quiz[data-kind='math'] .why > span:first-child { font-size: 4rem; }
+  .finale-next { font-size: 1.3rem; }
+  .quiz .win-actions .big { min-height: 76px; font-size: 1.75rem; } .quiz .win-actions .big > svg { width: 34px; height: 34px; }
+  .go-on { min-height: 76px; min-width: 320px; font-size: 1.75rem; }
+  .quiz[data-kind='find'] .options .big { font-size: 1.35rem !important; }
+  .pic-name { font-size: 1.3rem; }
+  .why { font-size: clamp(1.6rem, 1vw + 1.1rem, 2rem); }
+  .why small { font-size: 1.2rem; }
+  .quiz .ask .hint { font-size: 1.5rem; }
+  :is(.trio, .pair) figcaption { font-size: 1.3rem; }
+  .rail p { font-size: 1.3rem; }
+  .era { font-size: 1.2rem; } .times-fig { padding-top: 36px; max-height: 680px; } .together { top: 36px; } .era.after span { font-size: 1.1rem; }
+  .life p { font-size: 1.15rem; }
+  .know-fig { max-height: 720px; } .know-fig ul { font-size: 1.3rem; }
+  .win-count { font-size: 1.2rem; } .collect { width: 180px; height: 14px; }
+  .fact-fig svg { max-width: 860px; max-height: 560px; }
+  .silver-row p { font-size: 1.2rem; } .silver-row .prize { width: 92px; height: 80px; }
+  .pad button { min-height: 76px; font-size: 2.2rem; } .typed { font-size: 2.4rem; }
+}
+@supports (width: 1cqw) { @media (min-width: 700px) and (min-height: 600px) {
+  .figures { --w: min((100cqw - var(--side, 52px)) / var(--groups) / var(--cols) - 8px, ((100cqh - var(--plus, 0px)) / var(--rows) - var(--under)) * 1.6, 520px); }
+  .flock > div { --w: min(100cqw / var(--cols) - 6px, (100cqh / var(--rows) - 8px) * 1.5, 310px); }
+} }
+/* A tablet held upright. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .quiz { --full: min(100% - 48px, 760px); }
+  .pad { width: 100%; }
+  .flock > div { --cols: var(--tall); --rows: var(--tall-rows); }
+}
+@media (min-width: 1400px) and (min-height: 900px) {
+  .quiz { --full: 1200px; }
+  .quiz .options.rows { grid-auto-rows: auto; align-content: center; } .quiz .options.rows .big.pic { aspect-ratio: 4 / 5; }
+}
+/* On its side the animal played for stands on the left in full height, the words and the buttons on the right. */
+@media (orientation: landscape) {
+  .quiz:has(> .prize, > .proof > .trio-1) { --pad: 28px; position: relative; overflow: clip; /* the confetti */ justify-content: center; gap: 14px; padding-left: calc(var(--full) / 2 + 14px); } /* not 50 %, which would be half the page */
+  .quiz > .prize, .quiz > .proof:has(> .trio-1) { position: absolute; top: var(--pad); bottom: var(--pad); left: var(--pad); width: calc(50% - var(--pad)); }
+  .quiz:has(> .prize) .levels { grid-template-columns: 1fr; gap: 10px; }
+  .quiz:has(> .prize) .levels .big { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 76px; }
+  .quiz:has(> .prize) .levels .big .progress { width: auto; }
+  .quiz:has(> .prize) .levels .big .progress svg { width: 20px; height: 20px; }
+  .quiz .win-actions .big { grid-column: auto; }
+  /* A question about a picture: that on the left, the answers under each other on the right, so both get the height. */
+  .quiz:has(> .ask-show:is(.shape, .fact-fig)):not(:has(.waiting)) { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; }
+  .quiz:has(> .ask-show:is(.shape, .fact-fig)):not(:has(.waiting)) > .answers { grid-area: 1 / 2 / -1; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  .quiz:has(> .ask-show:is(.shape, .fact-fig)):not(:has(.waiting)) .options { grid-template-columns: 1fr !important; grid-auto-rows: minmax(0, 1fr); gap: 8px; height: 100%; min-height: 0; }
+  .quiz:has(> .ask-show:is(.shape, .fact-fig)):not(:has(.waiting)) .options .big { height: auto; min-height: 0 !important; }
+  .quiz:has(> .ask-show:is(.shape, .fact-fig)):not(:has(.waiting)) .options.words { grid-auto-rows: minmax(0, 120px); align-content: center; }
+  .options.waiting { display: none; } /* the whole width to dig in */
+  .quiz:not(:has(.waiting)) .shape.dig { height: 100%; }
+}
+@media (orientation: landscape) and (max-height: 540px) { .quiz { gap: 4px; height: calc(100% - 8px); padding: 6px 14px 8px; } .quiz .big.pic { height: 84px; } .quiz .ask { min-height: 44px; } .quiz .options .big:not(.pic) { min-height: 52px; } .go-on { min-height: 48px; } .quiz-top .played-for { width: 40px; height: 34px; } .pad { gap: 6px; } .pad button { min-height: 48px; } .quiz[data-kind='measure'] h2 { max-width: none; font-size: 1.15rem; } .quiz:is(:has(.pad), [data-kind='know'], [data-kind='meet'], [data-kind='find']) h2 { font-size: 1.25rem; } }
+/* A phone on its side: the same, tighter. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .quiz:has(> .prize, > .proof > .trio-1) { --pad: 12px; gap: 10px; }
+  .quiz .win-actions .big { font-size: 1.3rem; }
+  .quiz.finale h2 { font-size: 1.5rem; } .quiz.finale { gap: 7px; }
+  .quiz:has(> .prize) .levels .big { min-height: 60px; padding: 4px 10px; font-size: 1.3rem; }
+  .quiz:has(> .prize) .ages { font-size: 1.6rem; }
+  .quiz:has(> .silver-row) { gap: 6px; }
+  .quiz:has(> .silver-row) h2 { font-size: 1.4rem; }
+  .quiz:has(> .silver-row) .levels { gap: 6px; }
+  .quiz:has(> .silver-row) .levels .big { min-height: 52px; }
+  .quiz .silver-row { margin: 0; } .quiz .silver-row p { font-size: .95rem; }
+  .quiz .options.words .big { font-size: 1.35rem; }
+  /* The sum beside its figure. */
+  .quiz .ask-show.sum { flex-direction: row; gap: 20px; }
+  .quiz .sum > :is(.flock, .sum-clue) { align-self: stretch; }
+  .quiz .sum > b { font-size: 3rem; }
+}
 @media (forced-colors: active) {
   button:not(.link), .big, .chip, .row, .tile, .pick { border: 2px solid ButtonText; }
   .switch { border: 2px solid ButtonText; }

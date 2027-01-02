@@ -582,6 +582,9 @@ view.addEventListener('click', (e) => {
   goToBed();
 }, true);
 
+/** How a grown-up opens parent mode, with the button's own picture: it sits at the top left on a phone on its side, else at the top right. */
+const holdHow = (l: Lang): string => `<p class="hold-how">${t(l, 'holdHow').replace(/knappen|the button/, (word) => `${word} ${icon('settings')}`)}</p>`;
+
 /** Time is up: a calm night over the Jurassic painting, and nothing to press but the parent's cog. */
 function renderSleep(): void {
   const l = lang();
@@ -590,7 +593,7 @@ function renderSleep(): void {
       <h2>${t(l, 'asleep')}</h2>
       <p>${t(l, 'seeYou')}</p>
       <div class="sleeper">${sleeper(state.cute)}<span class="zzz" aria-hidden="true">z z z</span></div>
-      <p class="hold-how">${t(l, 'holdHow')}</p>
+      ${holdHow(l)}
     </section>`;
   say('asleep');
 }
@@ -666,7 +669,7 @@ function pickStyle(): void {
   const dialog = document.createElement('dialog');
   dialog.className = 'hatch pick-style';
   const choice = (cute: boolean): string => `<button type="button" data-cute="${cute}"><span class="art" data-land="cretaceous"><img src="${artSrc('tyrannosaurus-rex', cute)}" alt=""></span>${t(l, cute ? 'cuteOne' : 'realOne')}</button>`;
-  dialog.innerHTML = `<h2>${t(l, 'pickStyle')} <button type="button" class="say-btn" data-sound="prompt-style-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button></h2><div class="picks">${choice(true)}${choice(false)}<span class="point" aria-hidden="true">${icon('hand')}</span></div><p>${t(l, 'styleLater')}</p><p class="hold-how">${t(l, 'holdHow')}</p>`;
+  dialog.innerHTML = `<h2>${t(l, 'pickStyle')} <button type="button" class="say-btn" data-sound="prompt-style-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button></h2><div class="picks">${choice(true)}${choice(false)}<span class="point" aria-hidden="true">${icon('hand')}</span></div><p>${t(l, 'styleLater')}</p>${holdHow(l)}`;
   document.body.append(dialog);
   let asked = false;
   dialog.addEventListener('click', (e) => {
@@ -744,6 +747,7 @@ function hatch(): void {
       state.eggDay = today();
     });
     if (!mine) { dialog.close(); return; }
+    egg.dataset.land = landOf(d); // it stands in its own landscape, as on its card
     egg.classList.add('open');
     egg.setAttribute('aria-label', d.name);
     // Faded shells and confetti still count as overflow and would give the dialog a scrollbar.
@@ -831,7 +835,7 @@ function renderFavorites(): void {
       </details>
       <div class="found-top"><p class="hint" role="status"></p><button type="button" class="chip show-all">${icon('close')} ${t(l, 'showAll')}</button></div>
       <div id="found"></div>
-      <p class="hold-how">${t(l, 'holdHow')}</p>
+      ${holdHow(l)}
     </section>`;
   view.querySelectorAll<HTMLImageElement>('.mine-row:not(.nest) img').forEach((img, i) => showPainted(img, mine[i]!.id, paintings.of(mine[i]!.id), artSrc(mine[i]!.id, state.cute)));
   const q = view.querySelector<HTMLInputElement>('#q')!;
