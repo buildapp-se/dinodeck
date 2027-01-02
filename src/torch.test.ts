@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Period } from './dinos.ts';
 import { LANDS } from './landscape.ts';
 import { frameOf, overlap } from './spots.ts';
-import { NIGHTS, UNDER, cast, hide, lit, type Does, type Place } from './torch.ts';
+import { NIGHTS, UNDER, cast, hide, lit, nightIn, type Does, type Place } from './torch.ts';
 
 let seed = 7;
 const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -29,6 +29,16 @@ test('cast: every night has at least as much in it as the one before, and the sk
   }
   // A child with the eight first cards: a full night all the same, or as many as there are.
   assert.equal(cast(9, animals.slice(0, 8), ['a'], rnd).length, 9);
+});
+
+test('the landscape goes with the animals: a time the child has animals from, and those hide first', () => {
+  const some = [...['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, group: 'dinosaur' as const, period: 'cretaceous' as const })), ...['x', 'y', 'z'].map((id) => ({ id, group: 'dinosaur' as const, period: 'jurassic' as const })), { id: 't', group: 'dinosaur' as const, period: 'triassic' as const }];
+  assert.deepEqual([0, 1, 2].map((n) => nightIn(n, some, 'triassic')), ['jurassic', 'cretaceous', 'jurassic']);
+  assert.equal(nightIn(1, [...some.slice(7)], 'cretaceous'), 'jurassic', 'too few of any: the most');
+  for (let n = 0; n < 20; n++) {
+    assert.ok(cast(0, some, [], rnd, 'cretaceous').every((h) => 'abcdef'.includes(h.id)));
+    assert.ok(['x', 'y', 'z'].every((id) => cast(0, some, [], rnd, 'jurassic').some((h) => h.id === id)));
+  }
 });
 
 test('hide: everybody is where it belongs, inside the stage and hardly ever behind another, on every screen', () => {
