@@ -1,5 +1,5 @@
 import './style.css';
-import { attachDrag, flyOff, type DragHandlers } from './deck.ts';
+import { attachDrag, flyOff, keyMove, type DragHandlers } from './deck.ts';
 import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
@@ -252,7 +252,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
   card.inert = depth !== 0;
   card.setAttribute('aria-label', d.name);
   if (!isOpen(d)) {
-    // Locked: a dark shape and a way to win it. No back, so nothing to flip to.
+    // Locked: a dark shape and a way to win it. On the back a peek at its most special part, and the same way to win.
     card.classList.add('locked');
     card.innerHTML = `
       <div class="face front">
@@ -262,7 +262,14 @@ function buildCard(d: Dino, depth: number): HTMLElement {
           <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
         </div>
         <span class="cue cue-skip" aria-hidden="true">→</span>
+      </div>
+      <div class="face back hint-back">
+        <h3>${t(l, 'aHint')}</h3>
+        <div class="loupe" data-land="${d.group === 'marine' ? 'sea' : d.period}"><img src="img/close/${d.id}.webp" alt=""></div>
+        <p>${t(l, 'winToSee')}</p>
+        <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
       </div>`;
+    showFace(card, false);
     return card;
   }
   // A card just won carries a NY badge until it has been turned over once.
@@ -327,10 +334,23 @@ function hop(id: string, baby: HTMLElement): void {
   ], 600);
 }
 
+/** A dark shape pressed: it shakes, and the star under it jumps. That is where it is won. */
+function wantMe(card: HTMLElement): void {
+  if (!state.muted) chime('right');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  card.querySelector('.front .art img')?.animate([{ transform: 'none' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'none' }], 450);
+  for (const win of card.querySelectorAll('.win')) win.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 800, delay: 250 });
+}
+
 const handlers: DragHandlers = {
   tap(at) {
     const card = topCard();
-    if (!card || card.classList.contains('locked')) return;
+    if (!card) return;
+    const shape = at?.target;
+    if (card.classList.contains('locked') && (wide.matches || (shape instanceof HTMLImageElement && shape.closest('.front .art') && onAnimal(shape, at!.x, at!.y)))) {
+      wantMe(card);
+      return;
+    }
     // A tap on the animal itself roars. Anywhere else on the card, the flip button or the keyboard turns it over.
     const img = at?.target;
     if (img instanceof HTMLImageElement && img.classList.contains('baby')) {
@@ -452,13 +472,25 @@ function renderDeck(): void {
     </div>`;
   fillDeck();
   if (!state.onboarded && !state.won.length && !state.hatched.length && !state.favorites.length && !document.querySelector('.pick-style')) pickStyle();
-  const fly = (dir: 1 | -1) => { const c = topCard(); if (c) flyOff(c, dir, handlers); };
+  const fly = (dir: 1 | -1) => { const c = topCard(); if (c) turn(c, dir); };
   view.querySelector('#skip')!.addEventListener('click', () => fly(-1));
   view.querySelector('#save')!.addEventListener('click', () => fly(1));
   view.querySelector('#flip')!.addEventListener('click', () => handlers.tap());
-  // A card that is swiped away goes last, so the one before is the last of the deck.
-  view.querySelector('#prev')!.addEventListener('click', () => { queue = [...queue.slice(-1), ...queue.slice(0, -1)]; fillDeck(); });
+  view.querySelector('#prev')!.addEventListener('click', previous);
   view.querySelector('#egg')?.addEventListener('click', hatch);
+}
+
+/** The heart and the arrow, as buttons and keys. A card still to win cannot be a favourite: the heart shows where to win it. */
+const turn = (card: HTMLElement, dir: 1 | -1): void => (dir > 0 && card.classList.contains('locked') ? wantMe(card) : flyOff(card, dir, handlers));
+
+/** A card that is swiped away goes last, so the one before is the last of the deck. It comes back in from the left. */
+function previous(): void {
+  queue = [...queue.slice(-1), ...queue.slice(0, -1)];
+  fillDeck();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const top = topCard();
+  top?.getAnimations().forEach((a) => a.cancel());
+  top?.animate([{ transform: 'translateX(-110%) rotate(-10deg)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
 }
 
 /** The very first thing: which dinosaurs, cute or real? Two pictures, so a child who cannot read can choose. */
@@ -467,10 +499,14 @@ function pickStyle(): void {
   const dialog = document.createElement('dialog');
   dialog.className = 'hatch pick-style';
   const choice = (cute: boolean): string => `<button type="button" data-cute="${cute}"><span class="art" data-land="cretaceous"><img src="${artSrc('tyrannosaurus-rex', cute)}" alt=""></span>${t(l, cute ? 'cuteOne' : 'realOne')}</button>`;
-  dialog.innerHTML = `<h2>${t(l, 'pickStyle')} <button type="button" class="say-btn" data-sound="prompt-style-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button></h2><div class="picks">${choice(true)}${choice(false)}</div><p>${t(l, 'styleLater')}</p>`;
+  dialog.innerHTML = `<h2>${t(l, 'pickStyle')} <button type="button" class="say-btn" data-sound="prompt-style-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button></h2><div class="picks">${choice(true)}${choice(false)}<span class="point" aria-hidden="true">${icon('hand')}</span></div><p>${t(l, 'styleLater')}</p>`;
   document.body.append(dialog);
+  let asked = false;
   dialog.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-cute]');
+    // The first touch beside the pictures is a touch too: now the question can be heard.
+    if (!b && !asked && !(e.target as Element).closest('.say-btn')) say('style');
+    asked = true;
     if (!b) return;
     update(() => { state.cute = b.dataset.cute === 'true'; });
     dialog.close();
@@ -511,7 +547,7 @@ function hatch(): void {
     </button>
     <div class="hatched" hidden>
       <h2>${t(l, 'babyOf')} <span lang="la">${d.name}</span>!</h2>
-      <p>${BABIES[id]![l]}</p>
+      <p>${readable(l, d, 'baby', BABIES[id]![l])}</p>
       ${state.won.length ? '' : `<a class="big first-win" href="#/utmaning">${icon('challenge')}${t(l, 'winFirst')}</a>`}
       <button type="button" class="big primary see">${icon('deck')}${t(l, 'seeCard')}</button>
     </div>`;
@@ -899,12 +935,19 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 // Enter held down clicks a button over and over: one press, one card, one switch, never past a "sure?". The scene's size buttons may repeat.
-// The arrows swipe the deck wherever the focus is. A card that has the focus itself answers in deck.ts.
+// The arrows turn the deck wherever the focus is, the card itself included.
 document.addEventListener('keydown', (e) => {
-  const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-  if (!dir || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element).classList.contains('card') || document.querySelector('dialog[open]')) return;
+  const move = keyMove(e.key);
+  if (!move || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element).closest('input') || document.querySelector('dialog[open]')) return;
   const card = view.querySelector('#deck') && topCard();
-  if (card) flyOff(card, dir, handlers);
+  if (card) {
+    if (move === 'save' && (e.target as Element).closest('.back')) return; // up scrolls the text that is being read
+    e.preventDefault();
+    if (move === 'prev') previous();
+    else turn(card, move === 'save' ? 1 : -1);
+  }
+  const dir = move === 'next' ? 1 : move === 'prev' ? -1 : 0;
+  if (!dir) return;
   // On an animal's page they turn to the next or the previous one.
   view.querySelector<HTMLAnchorElement>(`.step[rel="${dir > 0 ? 'next' : 'prev'}"]`)?.click();
   // On the timeline they go along the strip.

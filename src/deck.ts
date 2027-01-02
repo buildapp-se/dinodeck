@@ -15,6 +15,10 @@ export interface DragHandlers {
   swipe(dir: 1 | -1): void;
 }
 
+/** What an arrow key does, wherever the focus is: the same as the arrows on the screen, and up for the heart. */
+export const keyMove = (key: string): 'next' | 'prev' | 'save' | null =>
+  key === 'ArrowRight' ? 'next' : key === 'ArrowLeft' ? 'prev' : key === 'ArrowUp' ? 'save' : null;
+
 const FLICK = 0.6; // px per ms
 
 export function flyOff(card: HTMLElement, dir: 1 | -1, on: DragHandlers, dy = 0, dx = 0, vx = 0): void {
@@ -42,6 +46,7 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
   const showCues = (a: number, b: number) => {
     if (save) save.style.opacity = String(a);
     if (skip) skip.style.opacity = String(b);
+    card.classList.toggle('pulled', a + b > 0); // the egg steps aside for the heart
   };
   const threshold = () => card.offsetWidth * 0.35;
   let dragging = false;
@@ -57,8 +62,6 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
     if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
     if (e.repeat) return; // a key held down is one press, or it saves every card in the deck
     if (e.key === 'Enter' || e.key === ' ') on.tap();
-    if (e.key === 'ArrowRight') flyOff(card, 1, on);
-    if (e.key === 'ArrowLeft') flyOff(card, -1, on);
   });
 
   card.addEventListener('pointerdown', (e) => {
@@ -85,7 +88,7 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
     if (Math.abs(dx) > 10 || Math.abs(dy) > 10) moved = true;
     const dt = e.timeStamp - lastT;
     if (dt > 0) { vx = (e.clientX - lastX) / dt; lastX = e.clientX; lastT = e.timeStamp; }
-    card.style.transform = `translate(${dx}px, ${dy * 0.4}px) rotate(${dx * 0.04}deg)`;
+    card.style.transform = `translate(${dx}px, ${dy * 0.4}px) rotate(${dx * Math.min(0.04, 14 / card.offsetWidth)}deg)`; // a wide card turns less, or its heart leaves the screen
     const p = dx / threshold();
     const a = Math.abs(p) < 0.3 ? 0 : Math.min(1, (Math.abs(p) - 0.3) / 0.7);
     showCues(p > 0 ? a : 0, p < 0 ? a : 0);

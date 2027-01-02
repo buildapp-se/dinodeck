@@ -222,6 +222,8 @@ export const UI = {
   child: { sv: 'Du!', en: 'You!' },
   childDate: { sv: 'i dag', en: 'today' },
   childSay: { sv: 'Dinosaurier finns kvar i dag: vi kallar dem fåglar.', en: 'There are still dinosaurs today: we call them birds.' },
+  aHint: { sv: 'En ledtråd', en: 'A clue' },
+  winToSee: { sv: 'Så här ser en bit av mig ut. Vinn kortet, så får du se hela djuret!', en: 'This is one small part of me. Win the card to see the whole animal!' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
 } satisfies Record<string, Record<Lang, string>>;
 
