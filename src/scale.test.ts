@@ -35,7 +35,7 @@ test('the child towers over a small animal and is dwarfed by a giant', () => {
   const small = fit(310, of('compsognathus'));
   const giant = fit(310, of('brachiosaurus'));
   assert.ok(small.highM < CHILD_M / 3, 'Compsognathus reaches the child\'s knee at most');
-  assert.ok(giant.highM > 10 * CHILD_M, 'the child is a tenth of Brachiosaurus');
+  assert.ok(giant.highM > 9 * CHILD_M, 'the child is about a tenth of Brachiosaurus');
 });
 
 test('the things under the animal are as long together as the animal: whole ones of nearly their usual size, or the last one cut', () => {

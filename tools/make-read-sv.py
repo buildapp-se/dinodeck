@@ -45,6 +45,8 @@ def spoken(text: str) -> str:
         core = w.rstrip(".,!?")
         new = SAY.get(core.lower())
         return w if not new else (new.capitalize() if core[0].isupper() else new) + w[len(core):]
+    if text == "USA.":
+        return "U-ess-a."  # alone it became a third of a second of nothing
     return " ".join(say(w) for w in text.split(" "))
 
 
@@ -105,7 +107,7 @@ def main() -> None:
         sr = model.sampling_rate
         for u in speak:
             for _ in range(3):  # the model now and then returns nothing; a new try usually speaks
-                y = np.asarray(model.generate(text=u["said"], language="sv", ref_audio=str(voice.REF), ref_text=voice.REF_TEXT, duration=voice.PACE * len(u["said"]))[0], dtype=np.float32).reshape(-1)
+                y = np.asarray(model.generate(text=u["said"], language="sv", ref_audio=str(voice.REF), ref_text=voice.REF_TEXT, duration=max(0.8, voice.PACE * len(u["said"])))[0], dtype=np.float32).reshape(-1)
                 if y.size:
                     break
             else:
@@ -122,7 +124,8 @@ def main() -> None:
     problems = []
     for u in todo:
         y, sr = sf.read(SRC / f"{u['id']}-{u['key']}.wav", dtype="float32")
-        out = asr({"raw": y, "sampling_rate": sr}, generate_kwargs={"language": "sv"})
+        heard = np.pad(y, (0, max(0, int(1.5 * sr) - len(y))))  # on a very short clip Whisper never came back (2027-01-02)
+        out = asr({"raw": heard, "sampling_rate": sr}, generate_kwargs={"language": "sv", "max_new_tokens": 200})
         score = difflib.SequenceMatcher(None, voice.plain(u["text"]), voice.plain(out["text"])).ratio()
         secs = len(y) / sr
         times = word_times(u["said"], y, sr)

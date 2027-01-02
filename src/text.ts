@@ -60,8 +60,6 @@ export const UI = {
   like: { sv: 'som', en: 'like' },
   inRow: { sv: 'på rad', en: 'in a row' },
   asMuch: { sv: 'lika mycket som', en: 'as much as' },
-  shapeFrom: { sv: 'Formen är lånad från', en: 'The shape is borrowed from' },
-  relative: { sv: 'släktingen', en: 'its relative' },
   lookCloser: { sv: 'Titta närmare', en: 'Look closer' },
   readMore: { sv: 'Läs mer', en: 'Read more' },
   whenLived: { sv: 'När levde den?', en: 'When did it live?' },

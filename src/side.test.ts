@@ -1,42 +1,19 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import { CLOSER } from './closer.ts';
 import { drawMeal, mealOf } from './meals.ts';
-import { PAINTED_FACTS, PAINTED_SIDES } from './painted.ts';
+import { PAINTED_FACTS } from './painted.ts';
 import { SIDES, sideSrc } from './side.ts';
 
 const PLANTS: readonly string[] = ['conifer', 'cone', 'leaves', 'fern', 'palm', 'horsetail', 'nuts', 'fruit'];
-const file = (path: string): string => readFileSync(`public/${path}`, 'utf8');
 
-test('every shape from the side is one plain path, as wide as its box and as high as the data says', () => {
+test('every animal is painted from the side, and no picture is left over or missing', () => {
   assert.deepEqual(Object.keys(SIDES).sort(), DINOS.map((d) => d.id).sort());
   assert.deepEqual(readdirSync('public/img/side').sort(), DINOS.map((d) => sideSrc(d.id).slice('img/side/'.length)).sort());
   assert.deepEqual(readdirSync('public/img/fact').sort(), [...PAINTED_FACTS].map((f) => `${f}.webp`).sort());
   for (const f of PAINTED_FACTS) assert.ok(DINOS.find((d) => d.id === f.slice(0, -2))?.facts[Number(f.slice(-1))], f);
-  for (const [id, side] of Object.entries(SIDES)) {
-    if (id in PAINTED_SIDES) continue;
-    const svg = file(sideSrc(id));
-    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1000 \d+"><path fill="#4a4438" fill-rule="evenodd" d="[Mlz\d -]+"\/><\/svg>\s*$/, id);
-    assert.equal(Number(/1000 (\d+)"/.exec(svg)![1]) / 1000, side.h, id);
-    let [x, y] = [0, 0];
-    const xs: number[] = [];
-    for (const ring of /d="([^"]+)"/.exec(svg)![1]!.split('z').filter(Boolean)) {
-      const n = ring.match(/-?\d+/g)!.map(Number);
-      for (let i = 0; i < n.length; i += 2) { [x, y] = i ? [x + n[i]!, y + n[i + 1]!] : [n[0]!, n[1]!]; xs.push(x); }
-    }
-    assert.deepEqual([Math.min(...xs), Math.max(...xs)], [0, 1000], `${id}: shorter or longer than its ruler`);
-  }
-});
-
-test('a borrowed shape names the relative, and everyone whose drawing is used is thanked', () => {
-  const credits = file('licenser.txt');
-  for (const [id, { image, from }] of Object.entries(SIDES)) {
-    if (image) assert.match(image, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, id);
-    else assert.equal(from, undefined, `${id}: our own painting`);
-    if (typeof from === 'string') assert.ok(credits.includes(from), from);
-  }
 });
 
 test('every animal has a picture to look closer at, with words, and a drawn meal', () => {

@@ -102,11 +102,9 @@ function artHtml(d: Dino, withBaby = false): string {
 /** The way from a card to the scene: the child's own painting of the animal goes there when there is one. */
 const sceneLink = (d: Dino): string => `#/scen/${d.id}${paintings.of(d.id).length ? '/min' : ''}`;
 
-/** The animal from the side as a dark shape beside a child, and under it a tape and a row of things a child knows, both exactly as long as the animal. All one scale, set by fitScale once it is in the page. */
+/** The animal painted from the side beside a child, and under it a tape and a row of things a child knows, both exactly as long as the animal. All one scale, set by fitScale once it is in the page. */
 function scaleHtml(d: Dino): string {
   const l = lang();
-  const { from } = sideOf(d);
-  const borrowed = from ? ` ${t(l, 'shapeFrom')} ${typeof from === 'string' ? `${t(l, 'relative')} ${from}` : from[l]}.` : '';
   return `
     <section class="pic-size">
       <h3>${t(l, 'howBig')}</h3>
@@ -117,7 +115,7 @@ function scaleHtml(d: Dino): string {
           <div class="scale-row">${drawRow(lengthRow(d.lengthM))}</div>
         </div>
       </div>
-      <p>${own(d, 'size')} <span class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}.${borrowed}</span></p>
+      <p>${own(d, 'size')} <span class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}.</span></p>
     </section>`;
 }
 /** A text the page puts together itself, with its read-aloud button when there is a clip. */
