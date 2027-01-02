@@ -1910,8 +1910,8 @@ export const WON: Dino[] = [
       en: 'A reptile with an enormously long neck and a small head. It lived by the sea and was not a dinosaur.',
     },
     long: {
-      sv: 'Det fanns flera arter. Här visas den stora, Tanystropheus hydroides. En annan blev bara två meter. Forskarna är inte överens om hur stel halsen var. De tror att djuret låg stilla i grunt vatten och högg när ett byte kom nära. Det hade fötter med tår, inga stora simfenor. När man hittade de första benen ur halsen trodde en forskare att de var vingben från en flygödla.',
-      en: 'There were several species. This is the big one, Tanystropheus hydroides. Another grew to only two metres. Scientists do not agree on how stiff the neck was. They think the animal kept still in shallow water and struck when prey came close. It had feet with toes, not big flippers. When the first bones from its neck were found, a scientist thought they were wing bones from a pterosaur.',
+      sv: 'Det fanns flera arter. Här visas den stora, Tanystropheus hydroides. En annan blev bara två meter. Forskarna är inte överens om hur stel halsen var. De tror att djuret låg stilla i grunt vatten och högg när ett byte kom nära. Det hade fötter med tår, inga stora simfenor. När man hittade de första benen ur halsen trodde en forskare att de var vingben från en flygödla. Vikten har vi räknat ut själva, från ett mindre djur.',
+      en: 'There were several species. This is the big one, Tanystropheus hydroides. Another grew to only two metres. Scientists do not agree on how stiff the neck was. They think the animal kept still in shallow water and struck when prey came close. It had feet with toes, not big flippers. When the first bones from its neck were found, a scientist thought they were wing bones from a pterosaur. We worked out the weight ourselves, from a smaller animal.',
     },
     facts: [
       { sv: 'Halsen var nästan tre gånger så lång som biten mellan axlarna och höfterna, men hade bara 13 ben i sig. Du har 7.', en: 'Its neck was almost three times as long as the part between its shoulders and hips, but had only 13 bones in it. You have 7.' },
