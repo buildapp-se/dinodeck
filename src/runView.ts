@@ -270,9 +270,9 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     });
     walker?.draw(flies ? ran / 230 : ran / 88, up && !flies ? 0.5 : flies ? Math.max(0.35, going) : going);
     runner.style.transform = `translate(${x}px, ${f.ground - f.height - run.h * f.jump - bob * f.height}px)`;
-    const spin = whirl < WHIRL_MS ? -360 * ease(whirl / WHIRL_MS) : 0;
+    const spin = whirl < WHIRL_MS ? -20 * Math.sin((2 * Math.PI * whirl) / WHIRL_MS) : 0;
     const [sx, sy] = [1 + squash * 0.7, 1 - squash];
-    // A somersault turns about the middle of the body, the rest about the feet.
+    // The second jump rocks it about the middle of the body, the rest about the feet. No somersault: the mouth has to stay by the food.
     rock.style.transform = `translateY(-50%) rotate(${spin}deg) translateY(50%) rotate(${tilt}deg) scale(${sx}, ${sy})`;
     const turned = (px: number, py: number, deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [px * Math.cos(a) - py * Math.sin(a), px * Math.sin(a) + py * Math.cos(a)]; };
     const [tx, ty] = turned((0.5 - look.mouth.x) * f.width * sx, -(1 - look.mouth.y) * f.height * sy, tilt);
