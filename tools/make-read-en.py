@@ -50,6 +50,13 @@ def spoken(text: str) -> str:
     return re.sub(rf"\b({'|'.join(sorted(map(re.escape, CATALOGUE), key=len, reverse=True))})(['’]s?)?(?!\w)", say, text)
 
 
+def at16k(y: np.ndarray, sr: int) -> np.ndarray:
+    import torch
+    import torchaudio
+
+    return torchaudio.functional.resample(torch.from_numpy(y.astype(np.float32)), sr, 16000).numpy()
+
+
 def main() -> None:
     from faster_whisper import WhisperModel
 
@@ -75,7 +82,7 @@ def main() -> None:
         y, text = np.concatenate(parts[:-1]), " ".join(texts)
         wav = SRC / f"{name}.wav"
         sf.write(wav, y, sr)
-        heard = " ".join(s.text for s in asr.transcribe(str(wav), language="en")[0])
+        heard = " ".join(s.text for s in asr.transcribe(at16k(y, sr), language="en")[0])
         plain = lambda s: re.sub(r"[^a-z]", "", s.lower())  # noqa: E731  numbers are heard as digits or words, so letters only
         score, secs = difflib.SequenceMatcher(None, plain(text), plain(heard), autojunk=False).ratio(), len(y) / sr
         if score < 0.75 or not 0.04 * len(text) <= secs <= 0.13 * len(text) + 2:
