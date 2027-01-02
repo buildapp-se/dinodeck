@@ -29,10 +29,11 @@ import { renderRun } from './runView.ts';
 import { renderScene } from './sceneView.ts';
 import { PAINT_KEY, paintStore } from './paint.ts';
 import { renderPaint, showPainted } from './paintView.ts';
+import { MOON, sleeper } from './after.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang } from './dinos.ts';
-import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
+import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
@@ -48,6 +49,8 @@ const lang = (): Lang => state.lang;
 
 const isOpen = (d: Dino): boolean => d.starter || state.unlockAll || state.won.includes(d.id);
 const notWon = (d: Dino): boolean => !d.starter && !state.won.includes(d.id);
+/** The cards the child has, the first ones included: the one count shown everywhere. "All cards open" does not change it. */
+const collected = (won: readonly string[] = state.won): number => DINOS.filter((d) => d.starter || won.includes(d.id)).length;
 /** The cards still to win, the next one first: most children go for whichever card comes next. Cards with a baby to hatch come first. */
 const toWin = (): Dino[] => [...DINOS.filter((d) => notWon(d) && d.id in BABIES), ...DINOS.filter((d) => notWon(d) && !(d.id in BABIES))];
 const today = (): string => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in local time
@@ -289,7 +292,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       <div class="face back hint-back">
         <h3>${t(l, 'aHint')}</h3>
         <div class="loupe" data-land="${d.group === 'marine' ? 'sea' : d.period}"><img src="img/close/${d.id}.webp" alt=""></div>
-        <p>${t(l, 'winToSee')}</p>
+        <p>${t(l, 'winToSee')}${hasLine('clue') ? ` ${readLine('clue')}` : ''}</p>
         <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
       </div>`;
     showFace(card, false);
@@ -334,6 +337,7 @@ function showFace(card: HTMLElement, back: boolean): void {
 
 /** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
 const say = (key: string): void => { if (!state.muted && hasLine(key)) play(`audio/prompt-${key}-${lang()}.mp3`); };
+const readLine = (key: string): string => `<button type="button" class="say-btn" data-sound="prompt-${key}-${lang()}" aria-label="${t(lang(), 'listen')}">${icon('sound')}</button>`;
 const hasLine = (key: string): boolean => __PROMPTS__.includes(`${key}-${lang()}`);
 
 const NAME_MS = 1500;
@@ -358,6 +362,12 @@ function hop(id: string, baby: HTMLElement): void {
     { transform: 'scale(1.15, .84)', offset: 0.8 }, // land
     { transform: 'none' },
   ], 600);
+}
+
+/** The hop, and then whose baby it is. */
+function hello(id: string, baby: HTMLElement): void {
+  hop(id, baby);
+  setTimeout(() => { if (baby.isConnected) sayName(id); }, 700);
 }
 
 /** A dark shape pressed: it shakes, and the star under it jumps. That is where it is won. */
@@ -392,6 +402,7 @@ const handlers: DragHandlers = {
     if (wide.matches) return;
     const flipped = card.classList.toggle('flipped');
     showFace(card, flipped);
+    if (flipped && card.classList.contains('locked') && card.dataset.id) { if (hasLine('clue')) say('clue'); else sayName(card.dataset.id); }
     if (flipped && card.dataset.id && state.won.includes(card.dataset.id)) {
       const { id } = card.dataset;
       update(() => { state.seen = markSeen(state.seen, id); });
@@ -436,11 +447,7 @@ function fillDeck(): void {
     });
   }
   const top = topCard();
-  // The heart under the deck shows whether the top card is already a favourite.
-  const saved = !!top?.dataset.id && state.favorites.includes(top.dataset.id);
-  const save = view.querySelector('#save');
-  save?.classList.toggle('on', saved);
-  save?.setAttribute('aria-pressed', String(saved));
+  showHeart();
   if (top) {
     deck.append(top); // the top card paints last, above the rest and above a leaving card's shadow
     if (keyboardOnDeck) top.focus({ preventScroll: true }); // the card that had focus just flew off
@@ -463,25 +470,46 @@ setInterval(() => {
   if (!state.timer || document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
   if (performance.now() - touchedAt > IDLE_MS) return;
   update(() => { state.played = addPlay(state.played, today(), TICK); });
-  if (!timeUp(state.played.ms, state.timer)) return;
+  showMoon();
+  if (bedtime(state.played.ms, state.timer, busy()) === 'sleep') goToBed();
+}, TICK);
+
+/** In the middle of something: a challenge, a painting, a game with its last picture, an egg or the asteroid's story. Choosing an age is not. */
+const busy = (): boolean => !!view.querySelector('.quiz:not(:has(.levels:not(.win-actions))), .paint, .run, .bath') || !!document.querySelector('dialog[open]');
+const due = (): boolean => state.played.day === today() && timeUp(state.played.ms, state.timer);
+
+/** A moon by the parents' button for the last minute: no words, no sound, nothing to press. */
+function showMoon(): void {
+  const soon = !asleep() && !parentOpen && state.played.day === today() && bedtime(state.played.ms, state.timer, true) !== 'play';
+  const moon = document.querySelector('.bedtime');
+  if (!soon) moon?.remove();
+  else if (!moon) parentBtn.insertAdjacentHTML('beforebegin', `<span class="bedtime" role="img" aria-label="${t(lang(), 'soonAsleep')}">${MOON}</span>`);
+}
+
+function goToBed(): void {
   update(() => { state.sleptOn = today(); });
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
   // Away from a challenge or a card: its pending redraws check the address and stop.
   if (location.hash === '' || location.hash === '#/') render();
   else location.hash = '#/';
-}, TICK);
+}
+// Once more, after the time is up: that is a new round, not the one begun.
+view.addEventListener('click', (e) => {
+  if (!(e.target as Element).closest('.again') || !due()) return;
+  e.stopPropagation();
+  goToBed();
+}, true);
 
 /** Time is up: a calm night over the Jurassic painting, and nothing to press but the parent's cog. */
 function renderSleep(): void {
   const l = lang();
-  const d = byId.get(state.favorites[0] ?? '') ?? DINOS[0]!;
   view.innerHTML = `
     <section class="sleep">
       <h2>${t(l, 'asleep')}</h2>
       <p>${t(l, 'seeYou')}</p>
-      <img src="${artSrc(d.id, state.cute)}" alt="">
-      <span class="zzz" aria-hidden="true">z z z</span>
+      <div class="sleeper">${sleeper(state.cute)}<span class="zzz" aria-hidden="true">z z z</span></div>
     </section>`;
+  say('asleep');
 }
 
 const eggToday = (): boolean => eggChoices(today(), state.eggDay, DINOS.filter(isOpen).map((d) => d.id), state.hatched).length > 0;
@@ -509,7 +537,25 @@ function renderDeck(): void {
 }
 
 /** The heart and the arrow, as buttons and keys. A card still to win cannot be a favourite: the heart shows where to win it. */
-const turn = (card: HTMLElement, dir: 1 | -1): void => (dir > 0 && card.classList.contains('locked') ? wantMe(card) : flyOff(card, dir, handlers));
+function turn(card: HTMLElement, dir: 1 | -1): void {
+  const id = card.dataset.id!;
+  if (dir > 0 && card.classList.contains('locked')) wantMe(card);
+  else if (dir > 0 && state.favorites.includes(id)) {
+    // A filled heart is emptied, and the card stays: the child sees what happened and can change their mind.
+    update(() => { state.favorites = state.favorites.filter((x) => x !== id); });
+    showHeart();
+    renderNav();
+  } else flyOff(card, dir, handlers);
+}
+
+/** The heart under the deck shows whether the top card is already a favourite. */
+function showHeart(): void {
+  const id = topCard()?.dataset.id;
+  const saved = !!id && state.favorites.includes(id);
+  const save = view.querySelector('#save');
+  save?.classList.toggle('on', saved);
+  save?.setAttribute('aria-pressed', String(saved));
+}
 
 /** A card that is swiped away goes last, so the one before is the last of the deck. It comes back in from the left. */
 function previous(): void {
@@ -561,12 +607,13 @@ function hatch(): void {
   const id = choices[Math.floor(Math.random() * choices.length)];
   const d = id ? byId.get(id) : undefined;
   if (!id || !d) return;
+  const visit = state.hatched.includes(id);
   const dialog = document.createElement('dialog');
   dialog.className = 'hatch';
   dialog.innerHTML = `
     <button type="button" class="chip shut" aria-label="${t(l, 'close')}">${icon('close')}</button>
     <p class="hint">${t(l, 'tapEgg')}</p>
-    <button type="button" class="egg" aria-label="${t(l, 'tapEgg')}">
+    <button type="button" class="egg" autofocus aria-label="${t(l, 'tapEgg')}">
       <img class="baby-big" src="${babySrc(id, state.cute)}" alt="">
       <img class="half upper" src="img/baby/egg.webp" alt="">
       <img class="half lower" src="img/baby/egg.webp" alt="">
@@ -574,7 +621,7 @@ function hatch(): void {
       ${burstHtml()}
     </button>
     <div class="hatched" hidden>
-      <h2>${t(l, 'babyOf')} <span lang="la">${d.name}</span>!</h2>
+      <h2>${visit ? '' : `${t(l, 'babyOf')} `}<span lang="la">${d.name}</span>${visit ? ` ${t(l, 'visits')}` : ''}!</h2>
       <p>${readable(l, d, 'baby', BABIES[id]![l])}</p>
       ${state.won.length ? '' : `<a class="big first-win" href="#/utmaning">${icon('challenge')}${t(l, 'winFirst')}</a>`}
       <button type="button" class="big primary see">${icon('deck')}${t(l, 'seeCard')}</button>
@@ -600,7 +647,7 @@ function hatch(): void {
     update(() => {
       if (state.eggDay === today()) return; // the other copy's save, read in just now
       mine = true;
-      state.hatched = [...state.hatched, id];
+      state.hatched = [...state.hatched.filter((x) => x !== id), id];
       state.eggDay = today();
     });
     if (!mine) { dialog.close(); return; }
@@ -610,11 +657,13 @@ function hatch(): void {
     setTimeout(() => dialog.querySelectorAll('.half, .burst').forEach((el) => el.remove()), 1300);
     setTimeout(() => {
       if (!state.muted) chime('win');
-      setTimeout(() => hop(id, baby), 650); // the baby says hello after the fanfare
+      setTimeout(() => hello(id, baby), 650); // the baby says hello after the fanfare
       dialog.querySelector('.hint')!.textContent = '';
       dialog.querySelector<HTMLElement>('.hatched')!.hidden = false;
       dialog.querySelector<HTMLElement>('.first-win, .see')!.focus();
-      if (!state.won.length) setTimeout(() => { if (dialog.open) say('first'); }, 1500);
+      // Not while the child is already listening to something else in here.
+      const first = state.won.length ? 0 : window.setTimeout(() => { if (dialog.open) say('first'); }, 3400);
+      dialog.addEventListener('pointerdown', () => clearTimeout(first), { once: true });
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
   });
   dialog.querySelector('.see')!.addEventListener('click', () => {
@@ -650,16 +699,16 @@ function nestHtml(): string {
   const left = Object.keys(BABIES).filter((id) => !state.hatched.includes(id)).length;
   const waiting = eggToday();
   const babies = [...state.hatched].reverse().map((id) => { const d = byId.get(id); return d ? `<li><button type="button" data-baby="${id}"><img src="${babySrc(id, state.cute)}" alt="" loading="lazy"><span lang="la">${softName(d.name)}</span></button></li>` : ''; });
-  const eggs = Array.from({ length: left }, (_, i) => `<li><button type="button"${waiting && !i ? ' class="ready"' : ''} aria-label="${t(l, waiting && !i ? 'eggToday' : 'anEgg')}"><img src="img/baby/egg.webp" alt="" loading="lazy"></button></li>`);
+  const eggs = Array.from({ length: Math.max(left, waiting ? 1 : 0) }, (_, i) => `<li><button type="button"${waiting && !i ? ' class="ready"' : ''} aria-label="${t(l, waiting && !i ? 'eggToday' : 'anEgg')}"><img src="img/baby/egg.webp" alt="" loading="lazy"></button></li>`);
   if (waiting) babies.unshift(eggs.shift()!); // the one to open comes first
-  return `<section class="mine-row nest"><h2>${t(l, 'babies')}</h2><p role="status">${state.hatched.length} / ${Object.keys(BABIES).length}</p><ul>${babies.join('')}${eggs.join('')}</ul></section>`;
+  return `<section class="mine-row nest"><h2>${t(l, 'babies')}</h2><p role="status">${state.hatched.length} / ${Object.keys(BABIES).length}</p><ul>${babies.join('')}${eggs.join('')}</ul><p class="baby-fact" aria-live="polite" hidden></p></section>`;
 }
 
 /** The collection: every animal in a grid (locked ones as dark shapes that lead to their challenge), a search field and filters. */
 function renderFavorites(): void {
   const l = lang();
   if (filtering() && !filterDinos(DINOS, filter, state.favorites, l).length) clearFilter(); // never come back to an empty page
-  const open = DINOS.filter(isOpen).length;
+  const have = collected();
   const mine = DINOS.filter((d) => isOpen(d) && paintings.of(d.id).length);
   // A picture on every choice: a child who cannot read filters too.
   const pick = (key: 'period' | 'diet' | 'group', value: string, label: string, picture: string): string =>
@@ -668,7 +717,7 @@ function renderFavorites(): void {
   const food: Record<Diet, Parameters<typeof drawMeal>[0]['pics']> = { carnivore: ['meat'], herbivore: ['plants'], piscivore: ['fish'], omnivore: ['plants', 'lizard'] };
   view.innerHTML = `
     <section class="collection">
-      <p class="win-count wide" aria-label="${t(l, 'collected')}: ${open} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * open) / DINOS.length)}%"></i></span>${open} / ${DINOS.length}</p>
+      <p class="win-count wide" aria-label="${t(l, 'collected')}: ${have} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * have) / DINOS.length)}%"></i></span>${have} / ${DINOS.length}</p>
       ${mine.length ? `<section class="mine-row"><h2>${t(l, 'myPainted')}</h2><p>${t(l, 'myPaintedHow')}</p><ul>${mine.map((d) => `<li><a class="tile" href="#/mala/${d.id}">${artHtml(d)}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul></section>` : ''}
       ${nestHtml()}
       <details class="find"${filtering() ? ' open' : ''}>
@@ -689,10 +738,13 @@ function renderFavorites(): void {
   const found = view.querySelector<HTMLElement>('#found')!;
   let armed = 0;
   let armedAt = 0;
+  const withChoice = (b: HTMLElement): Filter => (b.dataset.f === 'fav' ? { ...filter, fav: true } : { ...filter, [b.dataset.f!]: b.dataset.v });
   const draw = (): void => {
     clearTimeout(armed); // the button is drawn anew, so a waiting confirm goes with the old one
     armed = 0;
     const shown = filterDinos(DINOS, filter, state.favorites, l);
+    // A choice that would leave nothing is dimmed. Pressed all the same, it starts over from itself (below), so no choice is dead or empty.
+    for (const b of view.querySelectorAll<HTMLElement>('[data-f]')) b.classList.toggle('none', b.getAttribute('aria-pressed') === 'false' && !filterDinos(DINOS, withChoice(b), state.favorites, l).length);
     view.querySelector('.collection .hint')!.textContent = `${shown.length} ${t(l, 'animals')}`;
     view.querySelector<HTMLElement>('.found-top')!.hidden = !filtering();
     found.innerHTML = shown.length
@@ -700,7 +752,7 @@ function renderFavorites(): void {
         ${filter.fav ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
       : filter.fav && !state.favorites.length
         ? `<div class="empty-favorites"><div class="empty-tile">${icon('heart')}</div><p>${t(l, 'noFavorites')}</p><a class="chip" href="#/">${t(l, 'deck')}</a></div>`
-        : `<p class="empty">${t(l, 'noMatch')}</p>`;
+        : `<div class="empty-favorites"><div class="empty-tile">${icon('search')}</div><p>${t(l, 'noMatch')}</p><button type="button" class="big primary show-all">${icon('again')}${t(l, 'emptyReset')}</button></div>`;
   };
   draw();
   q.addEventListener('input', () => { filter.q = q.value; draw(); });
@@ -708,13 +760,15 @@ function renderFavorites(): void {
     const btn = (e.target as Element).closest<HTMLElement>('[data-f]');
     if (!btn) return;
     const key = btn.dataset.f as 'fav' | 'period' | 'diet' | 'group';
+    if (btn.classList.contains('none')) { clearFilter(); q.value = ''; }
     // One choice of each kind; a second press on the chosen one takes it away.
     if (key === 'fav') filter.fav = !filter.fav;
     else (filter[key] as string) = filter[key] === btn.dataset.v ? '' : btn.dataset.v!;
     view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
     draw();
   });
-  view.querySelector('.show-all')!.addEventListener('click', () => {
+  view.querySelector('.collection')!.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('.show-all')) return;
     clearFilter();
     q.value = '';
     for (const b of view.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', 'false');
@@ -725,7 +779,15 @@ function renderFavorites(): void {
     const b = (e.target as Element).closest<HTMLElement>('button');
     if (!b) return;
     const img = b.querySelector('img')!;
-    if (b.dataset.baby) { hop(b.dataset.baby, img); return; }
+    const id = b.dataset.baby;
+    if (id) {
+      hello(id, img);
+      const fact = view.querySelector<HTMLElement>('.baby-fact')!;
+      fact.hidden = false;
+      fact.innerHTML = `<b lang="la">${byId.get(id)!.name}</b> ${readable(l, byId.get(id)!, 'baby', BABIES[id]![l])}`;
+      for (const o of view.querySelectorAll('[data-baby]')) o.classList.toggle('on', o === b);
+      return;
+    }
     if (eggToday()) { hatch(); return; }
     if (!state.muted) chime('crack');
     view.querySelector('.nest p')!.textContent = t(l, 'eggTomorrow');
@@ -855,11 +917,10 @@ function renderNav(): void {
   const h = location.hash;
   const card = backTo === '#/tidslinje' ? 'time' : backTo === '#/' ? 'deck' : 'fav';
   const here = parentOpen ? '' : h.startsWith('#/utmaning') ? 'play' : h.startsWith('#/scen') || h === '#/natt' ? 'scene' : h.startsWith('#/tidslinje') ? 'time' : h.startsWith('#/dino/') || (/^#\/(mala|spring|bada)\//.test(h) && paintFrom !== '#/') ? card : h.startsWith('#/favoriter') ? 'fav' : 'deck';
-  const toWin = DINOS.filter((d) => !d.starter).length;
   const cur = (k: string) => (k === here ? ' aria-current="page"' : '');
   nav.innerHTML = `
     <a href="#/"${cur('deck')}><span class="ico">${icon('deck')}</span><span>${t(l, 'deck')}</span></a>
-    <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${state.won.length} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="ico">${icon('challenge')}${(h === '' || h === '#/') && !state.won.length && state.hatched.length ? `<span class="point" aria-hidden="true">${icon('hand')}</span>` : ''}</span><span>${t(l, 'challenge')}</span></a>
+    <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${collected()} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="ico">${icon('challenge')}${(h === '' || h === '#/') && !state.won.length && state.hatched.length ? `<span class="point" aria-hidden="true">${icon('hand')}</span>` : ''}</span><span>${t(l, 'challenge')}</span></a>
     <a href="#/scen"${cur('scene')}><span class="ico">${icon('scene')}</span><span>${t(l, 'scene')}</span></a>
     <a href="#/tidslinje"${cur('time')}><span class="ico">${icon('timeline')}</span><span>${t(l, 'timeline')}</span></a>
     <a href="#/favoriter"${cur('fav')}><span class="ico">${icon('heart')}${state.favorites.length ? `<b class="badge">${state.favorites.length}<span class="visually-hidden"> ${t(l, 'favorites')}, </span></b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
@@ -887,6 +948,9 @@ function render(visit = true): void {
   drawn = hash;
   if (hash === '#/tidslinje' || hash === '#/favoriter') backTo = hash;
   if (hash !== '#/foralder') parentOpen = false;
+  // What was begun is left: the time that was up is up now.
+  if (visit && !parentOpen && due() && !asleep()) update(() => { state.sleptOn = today(); });
+  showMoon();
   nav.hidden = asleep() && !parentOpen;
   if (nav.hidden) return renderSleep();
   view.scrollTop = 0; // a long favourites list scrolled down would open the next view halfway down
@@ -925,8 +989,8 @@ function render(visit = true): void {
       // A getter: the summary is drawn again after every switch, and a reset empties it.
       get progress() {
         return {
-          won: state.won.length,
-          toWin: DINOS.filter((d) => !d.starter).length,
+          won: collected(),
+          toWin: DINOS.length,
           hatched: state.hatched.length,
           babies: Object.keys(BABIES).length,
           latest: state.won.slice(-3).reverse().map((id) => softName(byId.get(id)?.name ?? id)),
@@ -948,7 +1012,7 @@ function render(visit = true): void {
       setTimer: (minutes) => saved(() => { state.timer = minutes; state.played = { day: '', ms: 0 }; }),
       reset: () => saved(() => { Object.assign(state, resetCollection(state)); paintings.reset(); }),
       backup: () => JSON.stringify({ ...state, played: undefined, paint: paintings.file() }),
-      wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
+      wonIn: (raw) => collected(parseState(raw, ids, state.lang).won),
       restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played }); paintings.restore(raw); }),
     });
   } else if (dino && isOpen(dino)) {
@@ -956,6 +1020,8 @@ function render(visit = true): void {
     document.title = `${dino.name} | Dinodeck`;
     // A new page: a screen reader starts at its name, and Tab goes on from there.
     if (visit && before && before !== hash) view.querySelector<HTMLElement>('h2')!.focus({ preventScroll: true });
+    // Its name, once, for a child who came from the collection. Not when stepping from animal to animal: that would be a chant.
+    if (visit && before === '#/favoriter') sayName(dino.id);
   }
   else if (dino) renderChallenge(dino.id);
   else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
@@ -971,7 +1037,7 @@ function render(visit = true): void {
     const [, , selectId, mine] = hash.split('/');
     const open = DINOS.filter(isOpen);
     renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
-  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute), say, hasLine, chime: (kind) => { if (!state.muted) chime(kind); }, peep: () => { if (!state.muted) peep('bird', 1); } });
+  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute), say, hasLine, chime: (kind) => { if (!state.muted) chime(kind); }, peep: () => { if (!state.muted) peep('bird', 1); }, latest: state.won.at(-1), meet: (key) => { if (!state.muted && (key === 'sabre' || key === 'mammoth')) play(`audio/after-${key}.mp3`, undefined, () => say(key)); else say(key); } });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
     if (backInGrid) {
@@ -1023,6 +1089,13 @@ document.addEventListener('keydown', (e) => {
   view.querySelector<HTMLAnchorElement>(`.step[rel="${dir > 0 ? 'next' : 'prev'}"]`)?.click();
   // On the timeline they go along the strip.
   view.querySelector('.strip')?.scrollBy({ left: dir * innerWidth * 0.6, behavior: 'smooth' });
+});
+// Home and End: the first day of the timeline, and today.
+document.addEventListener('keydown', (e) => {
+  const strip = e.key === 'Home' || e.key === 'End' ? view.querySelector('.strip') : null;
+  if (!strip || document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  strip.scrollTo({ left: e.key === 'Home' ? 0 : strip.scrollWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 

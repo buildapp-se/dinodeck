@@ -274,6 +274,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .found-top .chip svg { width: 18px; height: 18px; }
 @media (min-width: 1000px) { .filters { grid-template-columns: repeat(3, max-content); gap: 10px 28px; } .filters > div { grid-auto-columns: 84px; } }
 @media (max-width: 420px) { .pick { padding-inline: 0; font-size: .8125rem; } .pick-pic { width: calc(100% - 10px); } }
+.pick.none .pick-pic > * { opacity: .25; filter: grayscale(1); } .pick.none { color: var(--muted); box-shadow: none; }
+.empty-favorites .show-all { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 72px; padding: 12px 28px; }
+.empty-favorites .show-all svg { width: 32px; height: 32px; }
+/* Nothing found: no row of dimmed pictures, only the way back. */
+.collection:has(#found .show-all) :is(.filters, .found-top) { display: none; }
+.nest .baby-fact { clear: both; margin: 4px 0 8px; padding: 12px 16px; border-radius: var(--r-m); background: var(--card); color: var(--ink); font-weight: 400; line-height: 1.5; }
+.nest [data-baby].on { box-shadow: 0 0 0 3px var(--forest); }
 /* While looking for something the rows above give their room to what is found. */
 .collection:has(.find[open]) .mine-row { display: none; }
 @media (min-width: 1132px) { .collection > :not(#found) { width: 1068px; margin-inline: auto; } }
@@ -281,9 +288,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .nest p { min-height: 1.5em; margin: 0 0 4px; color: var(--muted); font-weight: 700; }
 .nest h2 { float: left; margin-right: 12px; } .nest p { padding-top: .2em; } .nest ul { clear: both; }
 .mine-row.nest li { width: 84px; }
-.nest button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; height: 96px; padding: 6px 2px; border: 0; border-radius: var(--r-m); background: var(--card); color: var(--ink); font: inherit; font-size: min(.75rem, 15px); font-weight: 700; line-height: 1.1; box-shadow: var(--shadow-btn); cursor: pointer; }
+.nest li button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; height: 96px; padding: 6px 2px; border: 0; border-radius: var(--r-m); background: var(--card); color: var(--ink); font: inherit; font-size: min(.75rem, 15px); font-weight: 700; line-height: 1.1; box-shadow: var(--shadow-btn); cursor: pointer; }
 .nest img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; transform-origin: 50% 90%; }
-.nest button:not([data-baby], .ready) { background: var(--page-2); box-shadow: none; } .nest button:not([data-baby], .ready) img { padding: 12px 0 8px; opacity: .75; }
+.nest li button:not([data-baby], .ready) { background: var(--page-2); box-shadow: none; } .nest li button:not([data-baby], .ready) img { padding: 12px 0 8px; opacity: .75; }
 .nest .ready { background: var(--ochre); } .nest .ready img { animation: egg-nudge 2.4s ease-in-out infinite; }
 #found { display: flex; flex-direction: column; flex: 1; }
 .empty { margin: auto; padding: 32px; max-width: 30ch; color: var(--ink); text-align: center; font-size: 1.2rem; line-height: 1.5; }
@@ -364,7 +371,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* The back of a card still to win: a peek through the magnifying glass. */
 .hint-back { align-items: center; justify-content: center; gap: clamp(10px, 2.5vh, 24px); padding: 20px 24px; text-align: center; }
 .hint-back h3 { font-size: 1.6rem; }
-.hint-back .loupe { flex: 0 1 min(34vh, 380px); min-height: 0; }
+.hint-back .loupe { flex: 0 1 min(34vh, 380px); min-height: 0; margin-bottom: clamp(14px, 3vh, 32px); } /* room for the handle, which hangs out below */
 @media (max-height: 700px) { .hint-back.face { gap: 10px; padding: 12px 20px; } .hint-back h3 { font-size: 1.3rem; } .hint-back p { font-size: 1.1rem; } }
 .hint-back p { max-width: 26ch; text-wrap: balance; font-size: 1.25rem; line-height: 1.4; }
 .hint-back .win { min-height: 56px; margin: 0; padding: 14px 26px; font-size: 1.3rem; }
@@ -1021,6 +1028,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .challenge .parent-top h2 { margin: 0; font-size: 1.5rem; }
 .parent .parent-top .big { min-height: 48px; margin: 0; padding: 8px 24px; font-size: 1.1rem; }
 .parent .hint:empty { display: none; }
+.parent .hint { margin: 0; padding: 12px 16px; border-radius: var(--r-m); background: #f6e3b8; color: var(--ink); font-weight: 700; }
+.summary dt:has(+ .names), .summary .names { grid-column: 1 / -1; } .summary .names { margin-top: -4px; }
+.summary summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--forest); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .groups { display: grid; gap: 28px; }
 .groups > section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .groups h3 { font-size: 1.15rem; } .groups .summary { margin: 0; } .groups .row.danger { margin-top: 12px; }
@@ -1067,8 +1077,18 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .nav[hidden] { display: none; }
 .sleep { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 100%; padding: 15vh 24px 24px; overflow: hidden; background: linear-gradient(rgba(16, 26, 58, .78), rgba(16, 26, 58, .6)), url('/img/bg-jurassic.webp') center / cover; color: #f4efe2; text-align: center; }
 .sleep h2 { font-size: 1.75rem; overflow-wrap: anywhere; }
-.sleep img { position: absolute; bottom: 6%; left: 50%; width: min(70%, 420px); max-height: 38%; object-fit: contain; translate: -50% 0; rotate: 4deg; filter: brightness(.45) saturate(.6); }
-.sleep .zzz { position: absolute; bottom: 36%; left: 62%; font-size: 1.5rem; font-weight: 800; letter-spacing: .3em; opacity: .8; }
+.sleeper { position: absolute; bottom: 7%; left: 50%; width: min(86%, 560px); translate: -50% 0; filter: brightness(.78) saturate(.85); }
+.sleeper svg { display: block; width: 100%; max-height: 46vh; transform-origin: 50% 92%; animation: breathe 4.5s ease-in-out infinite; }
+@keyframes breathe { 50% { scale: 1.012 1.035; } }
+.sleeper .zzz { position: absolute; bottom: 62%; left: 12%; font-size: 1.75rem; font-weight: 800; letter-spacing: .3em; rotate: -14deg; opacity: .85; }
+/* The last minute of play time. It comes in large, then waits by the parents' button. */
+.top:has(.bedtime) { z-index: 9; } /* on its way it passes in front of the card */
+.bedtime { flex: none; width: 48px; height: 48px; margin: 0 12px 0 auto; transform-origin: 100% 0; animation: moonrise 2.6s var(--ease-out); pointer-events: none; }
+.bedtime svg { display: block; width: 100%; height: 100%; }
+@keyframes moonrise { 0% { translate: var(--in, -20vw) 40vh; scale: .6; opacity: 0; } 35%, 60% { translate: var(--in, -14vw) 12vh; scale: 3; opacity: 1; } }
+/* A phone on its side: the menu is as wide as the button, so the moon sits on its corner. */
+@media (orientation: landscape) and (max-height: 540px) { .bedtime { --in: 30vw; position: absolute; top: -6px; right: -12px; width: 28px; height: 28px; margin: 0; } }
+@media (prefers-reduced-motion: reduce) { .bedtime, .sleeper svg { animation: none; } }
 .row.confirm { box-shadow: inset 0 0 0 2px var(--heart); }
 .parent .big { min-height: 56px; font-size: 1.25rem; }
 .print-pick summary { list-style: none; }
@@ -1115,24 +1135,24 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .strip { position: relative; flex: 1; min-height: 320px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; cursor: grab; user-select: none; scrollbar-width: none; }
 .track { position: absolute; top: 0; bottom: 0; left: 0; }
 .band { position: absolute; top: 0; bottom: 0; padding: 6px 12px; box-shadow: inset 2px 0 rgb(0 0 0 / 0.25); }
-.band b { position: sticky; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: min(1.1rem, 18px); color: var(--ink); }
+.band b { position: sticky; z-index: 2; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: min(1.1rem, 18px); color: var(--ink); }
 .tick { position: absolute; bottom: 6px; padding-left: 6px; border-left: 2px solid var(--ink); background: rgb(255 250 240 / .7); padding-right: 6px; color: var(--ink); font-size: min(.875rem, 15px); font-weight: 700; white-space: nowrap; }
-/* Row pitch matches ROW in timelineView.ts. 70px = band label above the rows plus the year ticks below them.
+/* --pitch, --item and --scale come from timelineView.ts. 70px = band label above the rows plus the year ticks below them.
    ponytail: that 70px is fixed, so the band label and the ticks stop growing at 18 and 15 px with 200 % text. */
 .tl-item {
-  --row: min(102px, (100% - 70px) / var(--lanes));
+  --row: min(var(--pitch), (100% - 70px) / var(--lanes));
   position: absolute;
   top: calc(38px + (100% - 70px - var(--row) * var(--lanes)) / 2 + var(--row) * var(--lane)); /* rows centred in the band */
   height: calc(var(--row) - 6px);
-  width: 104px;
-  margin-left: -52px;
+  width: var(--item);
+  margin-left: calc(var(--item) / -2);
   display: flex;
   flex-direction: column;
   padding: 4px 4px 6px;
   border-radius: var(--r-m);
   background: var(--paper);
   color: var(--ink);
-  font-size: min(.8125rem, 15px); /* ponytail: the tile is a fixed box laid out in px (timelineView.ts); larger names push the picture out. Ceiling: 200 % text stops at 15 px here */
+  font-size: calc(min(.8125rem, 15px) * min(var(--scale), 1.3)); /* ponytail: the tile is a fixed box laid out in px (timelineView.ts); larger names push the picture out. Ceiling: 200 % text stops at 15 px here */
   line-height: 1.15;
   font-weight: 700;
   text-align: center;
@@ -1147,6 +1167,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* A stretch without animals: pleated paper with zigzag edges, three footprints across it and the years it hides. */
 .fold { position: absolute; top: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink); text-align: center; line-height: 1.1; background: repeating-linear-gradient(90deg, rgb(46 42 32 / .13) 0, transparent 5px 14px), var(--page); -webkit-mask: conic-gradient(from 45deg at left, transparent, #000 1deg 89deg, transparent 90deg) 0 0 / 51% 18px repeat-y, conic-gradient(from -135deg at right, transparent, #000 1deg 89deg, transparent 90deg) 100% 0 / 51% 18px repeat-y; mask: conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) 0 0 / 51% 18px repeat-y, conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) 100% 0 / 51% 18px repeat-y; }
 .fold b { font-size: 1.5rem; }
+.band b .say-btn { pointer-events: auto; margin-block: -8px; } .say-mark { display: inline-block; vertical-align: -5px; color: var(--forest); } .say-mark svg { width: 22px; height: 22px; } .muted .say-mark { display: none; }
 .fold small { max-width: 64px; font-size: min(.875rem, 15px); font-weight: 700; }
 .tracks { display: grid; margin-bottom: 10px; color: var(--ochre-ink); }
 .tracks svg { width: 24px; height: 24px; rotate: -80deg; translate: -12px; }
@@ -1163,7 +1184,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .impact-name svg { width: 20px; height: 20px; }
 /* After the dinosaurs: one picture a step. */
 .timeline .band.after { background: #b9cf9d; box-shadow: none; pointer-events: none; z-index: 2; background: none; }
-.stop { width: 250px; background: var(--page-2); text-align: center; }
+.stop { width: var(--stop); background: var(--page-2); text-align: center; }
 .stop::before { content: ''; position: absolute; inset: 0; background: url('/img/bg-cretaceous.webp') 30% 50% / auto 100%; }
 .stop[data-key='sabre']::before { background-image: url('/img/bg-triassic.webp'); background-position: 20% 50%; filter: saturate(.75) hue-rotate(14deg) brightness(1.08); }
 .stop[data-key='mammoth']::before { background-position: 60% 50%; filter: saturate(.28) hue-rotate(160deg) brightness(1.4); }
@@ -1173,7 +1194,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .stop-text b { font-size: min(1.15rem, 22px); }
 .stop-text i { color: var(--muted); font-size: min(.9rem, 16px); font-style: normal; font-weight: 700; }
 .stop-text > span { font-size: min(1rem, 18px); }
-.stop-art { position: absolute; left: 10px; right: 10px; bottom: 7%; height: min(38%, 180px); transform-origin: 50% 100%; filter: drop-shadow(0 6px 4px rgb(46 26 12 / .35)); }
+.stop-art { position: absolute; left: 10px; right: 10px; bottom: 7%; height: min(38%, 180px * var(--scale)); transform-origin: 50% 100%; filter: drop-shadow(0 6px 4px rgb(46 26 12 / .35)); }
 .stop-art > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
 .stop-art .camp { left: auto; right: -2%; width: 22%; height: 38%; bottom: -5%; }
 .stop-art .home-pic { position: absolute; left: -4%; bottom: 14%; width: 62%; height: 74%; }
@@ -1224,7 +1245,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .impact-dots .now { background: var(--ochre); box-shadow: inset 0 0 0 1.5px var(--ochre-ink); }
 .impact .source { margin: 10px 20px 0; }
 @media (orientation: landscape) and (max-height: 540px) { .hatch.impact[open]:not(.x) { display: grid; grid-template-columns: 1fr 1fr; align-items: center; width: min(96vw, 860px); padding: 0; } .impact-pic { grid-row: 1 / 4; height: 100%; min-height: 84vh; aspect-ratio: auto; } .impact-text { padding-right: 44px; } .impact .source { margin-top: 0; } }
-@media (min-width: 900px) { .tl-item { --row: min(110px, (100% - 70px) / var(--lanes)); width: 112px; margin-left: -56px; } }
 @media (orientation: portrait) {
   .scene .stage { flex: 1; aspect-ratio: auto; max-height: none; min-height: 160px; }
   .scene .tray { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2,80px); gap: 8px; }

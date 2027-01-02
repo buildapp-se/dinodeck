@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { addPlay, advance, deckOrder, enter, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, minutesLeft, onlyPlayed, resetCollection, saveState, timeUp, type SceneItem, type State, toggleFavorite, updateState, wonThisWeek } from './state.ts';
+import { addPlay, advance, bedtime, deckOrder, enter, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, minutesLeft, onlyPlayed, resetCollection, saveState, timeUp, type SceneItem, type State, toggleFavorite, updateState, wonThisWeek } from './state.ts';
 
 const ids = DINOS.map((d) => d.id);
 const noLater = { favorites: [], won: [], seen: [], hatched: [], wonOn: {} };
@@ -327,4 +327,15 @@ test('play time used today is saved: a reload goes on counting, a save from befo
   const a = read({ timer: 20 });
   assert.equal(onlyPlayed(a, { ...a, played: { day, ms: 5000 } }), true);
   assert.equal(onlyPlayed(a, { ...a, muted: true }), false);
+});
+
+test('bedtime: a moon the last minute, a begun round may be finished, but not for ever', () => {
+  const m = 60_000;
+  assert.equal(bedtime(8.9 * m, 10, true), 'play');
+  assert.equal(bedtime(9 * m, 10, false), 'soon');
+  assert.equal(bedtime(10 * m, 10, false), 'sleep');
+  assert.equal(bedtime(10 * m, 10, true), 'soon');
+  assert.equal(bedtime(14.9 * m, 10, true), 'soon');
+  assert.equal(bedtime(15 * m, 10, true), 'sleep');
+  assert.equal(bedtime(99 * m, 0, false), 'play');
 });

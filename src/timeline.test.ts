@@ -21,11 +21,11 @@ test('T. rex lived closer to today than to Stegosaurus', () => {
 
 test('compact timeline fits phone and tablet rows without overlap or crossing the asteroid', () => {
   // Phone, short phone (timelineView drops to four rows) and tablet. Same scale ceiling as timelineView.
-  for (const [px, width, lanes] of [[18, 104, 5], [18, 104, 4], [14, 112, 4]] as const) {
+  for (const [px, width, lanes] of [[18, 104, 5], [18, 104, 4], [18, 104, 3], [14, 112, 4], [18, 166, 5]] as const) {
     let placed: ReturnType<typeof layoutTimelineCompact> | null = null;
     let chosenScale = px;
     let lastError = '';
-    for (let scale = px; scale <= MAX_PX_PER_MYA; scale += 2) {
+    for (let scale = px; scale <= MAX_PX_PER_MYA * Math.max(1, width / 112); scale += 2) {
       try { placed = layoutTimelineCompact(DINOS, scale, width, lanes); chosenScale = scale; break; } catch (error) { lastError = String(error); }
     }
     assert.ok(placed, `no layout with ${lanes} rows from ${px} to ${MAX_PX_PER_MYA} px: ${lastError}`);
@@ -38,7 +38,7 @@ test('compact timeline fits phone and tablet rows without overlap or crossing th
     }
     for (const item of placed.items) {
       const d = DINOS.find((animal) => animal.id === item.id)!;
-      assert.ok(Math.abs(item.x - xOf(midMya(d), chosenScale)) <= maxShift(lanes), `${d.id} moved more than ${maxShift(lanes)} px`);
+      assert.ok(Math.abs(item.x - xOf(midMya(d), chosenScale)) <= maxShift(lanes, width), `${d.id} moved more than ${maxShift(lanes, width)} px`);
       if (d.toMya === 66) assert.ok(item.x + width / 2 <= xOf(66, chosenScale) - 8);
     }
   }

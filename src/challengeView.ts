@@ -192,7 +192,9 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const here = location.hash;
   const game = ++latest;
   const gone = (): boolean => location.hash !== here || game !== latest;
-  const toWin = ctx.dinos.filter((d) => !d.starter).length;
+  // The same count as in the collection and parent mode: every card the child has, the first ones included.
+  const total = ctx.dinos.length;
+  const have = Math.min(total, ctx.dinos.filter((d) => d.starter).length + ctx.wonCount + (ctx.repeat ? 0 : 1));
   const byId = new Map(ctx.dinos.map((d) => [d.id, d]));
   const l = ctx.lang;
   let right = ctx.begun?.level === level ? ctx.begun.right : 0;
@@ -464,7 +466,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         ${stars(WINS_NEEDED, l)}
         <div class="prize reveal">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
         <h2>${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}</h2>
-        <p class="win-count" aria-label="${Math.min(toWin, ctx.wonCount + (ctx.repeat ? 0 : 1))} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="collect"><i style="width:${Math.round((100 * (ctx.wonCount + (ctx.repeat ? 0 : 1))) / toWin)}%"></i></span>${ctx.wonCount + (ctx.repeat ? 0 : 1)} / ${toWin}</p>
+        <p class="win-count" aria-label="${have} ${l === 'sv' ? 'av' : 'of'} ${total}"><span class="collect"><i style="width:${Math.round((100 * have) / total)}%"></i></span>${have} / ${total}</p>
         <div class="levels win-actions" hidden>
           <a class="big primary" href="#/scen/${ctx.target.id}">${icon('scene')}${t(l, 'display')}</a>
           <button type="button" class="big again">${icon('challenge')}${t(l, 'oneMore')}</button>

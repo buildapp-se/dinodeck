@@ -38,8 +38,8 @@ export function busiest(items: readonly { x: number; open: boolean }[], width: n
 /** Scale ceiling: 70 animals need 62 px at most (2026-12-23). */
 export const MAX_PX_PER_MYA = 70;
 
-/** How far from its true date a card may stand, in px. Four rows get more: at 60 one crowded spot doubled the whole strip. */
-export const maxShift = (lanes: number): number => (lanes === 4 ? 90 : 60);
+/** How far from its true date a card may stand, in px. Fewer rows get more: at 60 one crowded spot doubled the whole strip. Larger cards stand on a longer strip, so the same years are more px. */
+export const maxShift = (lanes: number, itemW = 112): number => (lanes === 3 ? 120 : lanes === 4 ? 90 : 60) * Math.max(1, itemW / 112);
 
 /** Fixed number of rows for the compact strip. Never let an animal cross the asteroid marker. */
 export function layoutTimelineCompact(dinos: readonly Dino[], pxPerMya: number, itemW: number, maxLanes: number): { items: Placed[]; lanes: number } {
@@ -58,7 +58,7 @@ export function layoutTimelineCompact(dinos: readonly Dino[], pxPerMya: number, 
         const x = Math.min(desired, rightEdge - itemW / 2, starts[lane]! - itemW / 2 - gap);
         if (x - itemW / 2 < leftEdge) continue;
         const shift = Math.abs(x - desired);
-        if (shift > maxShift(maxLanes)) continue;
+        if (shift > maxShift(maxLanes, itemW)) continue;
         if (!best || shift < best.shift) best = { lane, x, shift };
       }
       if (!best) throw new Error(`Timeline has no room for ${d.id} at ${pxPerMya} px/million years`);

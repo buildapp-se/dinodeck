@@ -6,12 +6,12 @@ export const UI = {
   deck: { sv: 'Kort', en: 'Cards' },
   favorites: { sv: 'Favoriter', en: 'Favourites' },
   collection: { sv: 'Samling', en: 'Collection' },
-  collected: { sv: 'Öppna kort', en: 'Open cards' },
+  collected: { sv: 'Kort i samlingen', en: 'Cards in the collection' },
   find: { sv: 'Leta', en: 'Find' },
   search: { sv: 'Sök: namn, flyg, horn …', en: 'Search: name, flying, horn …' },
   searchLabel: { sv: 'Sök på namn eller på något djuret hade eller gjorde', en: 'Search by name, or by something the animal had or did' },
   animals: { sv: 'djur', en: 'animals' },
-  noMatch: { sv: 'Inga djur passar. Ta bort ett val eller ändra sökningen.', en: 'No animals match. Take away a choice or change the search.' },
+  noMatch: { sv: 'Inga djur här.', en: 'No animals here.' },
   noFavorites: {
     sv: 'Inga favoriter än. Svep ett kort åt höger eller tryck på hjärtat.',
     en: 'No favourites yet. Swipe a card right or tap the heart.',
@@ -154,7 +154,6 @@ export const UI = {
   babyOf: { sv: 'Det är en unge till', en: "It's a baby" },
   theBaby: { sv: 'Ungen', en: 'The baby' },
   baby: { sv: 'Unge', en: 'Baby' },
-  cardsWon: { sv: 'Vunna kort', en: 'Cards won' },
   babiesHatched: { sv: 'Kläckta ungar', en: 'Babies hatched' },
   latestWon: { sv: 'Senast vunna', en: 'Latest won' },
   noneYet: { sv: 'Inga än', en: 'None yet' },
@@ -184,15 +183,15 @@ export const UI = {
   playTime: { sv: 'Speltid', en: 'Play time' },
   timerOff: { sv: 'Av', en: 'Off' },
   playTimeHint: {
-    sv: 'Tiden räknas bara när någon spelar. När den är slut somnar dinosaurierna för resten av dagen. Tryck på en tid för att börja om från den. Håll in knappen uppe till höger i 3 sekunder för att väcka dem.',
-    en: 'Time counts only while someone is playing. When it is up the dinosaurs sleep for the rest of the day. Tap a time to start over from it. Hold the button at the top right for 3 seconds to wake them.',
+    sv: 'Tiden räknas bara när någon spelar. Den sista minuten visas en måne. När tiden är slut får barnet göra klart det som är påbörjat, högst fem minuter, och sedan sover dinosaurierna resten av dagen. Tryck på en tid för att börja om från den. Håll in knappen uppe till höger i 3 sekunder för att väcka dem.',
+    en: 'Time counts only while someone is playing. The last minute shows a moon. When the time is up your child may finish what has been started, for at most five minutes, and then the dinosaurs sleep for the rest of the day. Tap a time to start over from it. Hold the button at the top right for 3 seconds to wake them.',
   },
   asleep: { sv: 'Nu sover dinosaurierna', en: 'The dinosaurs are asleep now' },
   seeYou: { sv: 'Vi ses snart igen!', en: 'See you again soon!' },
   saveFile: { sv: 'Spara samlingen som fil', en: 'Save the collection as a file' },
   loadFile: { sv: 'Läs in en sparad fil', en: 'Load a saved file' },
   loadSure: { sv: 'Tryck igen för att byta ut samlingen mot filens', en: "Tap again to replace the collection with the file's" },
-  fileCards: { sv: 'Vunna kort i filen', en: 'Cards won in the file' },
+  fileCards: { sv: 'Kort i filen', en: 'Cards in the file' },
   loadBad: {
     sv: 'Filen är ingen sparad Dinodeck-samling. Inget har ändrats.',
     en: 'That file is not a saved Dinodeck collection. Nothing was changed.',
@@ -249,6 +248,10 @@ export const UI = {
   // The five games.
   tiny: { sv: 'En liten', en: 'A little' },
   paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
+  visits: { sv: 'hälsar på igen', en: 'is back to visit' },
+  emptyReset: { sv: 'Visa alla djur', en: 'Show all animals' },
+  soonAsleep: { sv: 'Snart somnar dinosaurierna', en: 'The dinosaurs will soon fall asleep' },
+  showNames: { sv: 'visa', en: 'show' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
   // The challenge.
   scientist: { sv: 'Forskare', en: 'Scientist' },
@@ -362,8 +365,8 @@ export function when(lang: Lang, d: Pick<Dino, 'period' | 'fromMya' | 'toMya'>):
 /** What a child may type in the collection's search instead of a name: the kind of animal, what it ate, its time. */
 const WORDS: Record<Group | Diet, Record<Lang, string>> = {
   dinosaur: { sv: 'dinosaurie dinosaurier', en: 'dinosaurs' },
-  pterosaur: { sv: 'flygödla flygödlor flygreptiler', en: 'flying reptiles pterosaurs' },
-  marine: { sv: 'havsreptiler havsödlor', en: 'sea reptiles marine' },
+  pterosaur: { sv: 'flygödla flygödlor flygreptiler flyga flyger', en: 'flying reptiles pterosaurs fly flies' },
+  marine: { sv: 'havsreptiler havsödlor simma simmar', en: 'sea reptiles marine swim swims swimming' },
   carnivore: { sv: 'köttätare kött rovdjur', en: 'meat-eaters meateaters carnivores' },
   herbivore: { sv: 'växtätare växter gräsätare', en: 'plant-eaters planteaters plants herbivores' },
   piscivore: { sv: 'fiskätare fisk', en: 'fish-eaters fisheaters' },

@@ -31,6 +31,14 @@ const FAMILY: Record<string, Record<Lang, string>> = {
 const kinds = (lang: Lang, d: Dino): string[] =>
   [...searchWords(lang, d), ...(LINE[d.id] ?? []).flatMap((step) => FAMILY[step]?.[lang].split(' ') ?? [])].map(plain);
 
+/** "Störst" is not written on a card: these words put the heaviest, or the lightest, first. */
+const SIZES: readonly (readonly [1 | -1, Record<Lang, string>])[] = [
+  [1, { sv: 'stor stora stort störst största större jättestor jättestora', en: 'big bigger biggest large larger largest huge giant' }],
+  [-1, { sv: 'liten litet lilla små minst minsta mindre', en: 'small smaller smallest little tiny tiniest' }],
+];
+/** As many as "the big ones" can be before the word means nothing. */
+const SIZED = 12;
+
 /** Letters to change, add or take away before `typed` is the beginning of `name`. */
 function slips(typed: string, name: string): number {
   let row = Array.from({ length: name.length + 1 }, (_, i) => i);
@@ -57,8 +65,18 @@ const forms = (w: string): string[] => [w, ...(/[^aeiouy]e[lnr]$/.test(w) ? [w.s
  * then animals where every word is in the name or begins a word for its kind, food or time ("flygödla krita");
  * then those whose own texts have the words ("horn"). A word that is part of a name or stands for a kind is never looked up in the texts:
  * "rex" is not every card that mentions T. rex, nor "flyg" the birds that could not.
+ * A word for size sorts what the other words find: "störst", "stor flygödla".
  */
 export function filterDinos(dinos: readonly Dino[], f: Filter, favorites: readonly string[], lang: Lang): Dino[] {
+  const words = f.q.split(/[\s,-]+/);
+  const size = SIZES.find(([, own]) => words.some((w) => own[lang].split(' ').map(plain).includes(plain(w))));
+  if (!size) return find(dinos, f, favorites, lang);
+  const own = size[1][lang].split(' ').map(plain);
+  const q = words.filter((w) => !own.includes(plain(w))).join(' ');
+  return find(dinos, { ...f, q }, favorites, lang).sort((a, b) => size[0] * (b.weightKg - a.weightKg)).slice(0, SIZED);
+}
+
+function find(dinos: readonly Dino[], f: Filter, favorites: readonly string[], lang: Lang): Dino[] {
   const q = plain(f.q);
   const typed = f.q.split(/[\s,-]+/).map(plain).filter(Boolean);
   // Two letters are a name being typed, not a word yet.
