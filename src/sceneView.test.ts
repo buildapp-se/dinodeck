@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { test } from 'node:test';
 
-import { fitAcross, itemStyle, keepInView, renderScene, shownItems } from './sceneView.ts';
+import { fitAcross, itemStyle, keepInView, outsized, renderScene, shownItems } from './sceneView.ts';
 import { DINOS } from './catalog.ts';
 import { LANDS } from './landscape.ts';
 import { MAX_SCENE_ITEMS, parseState, type Scene } from './state.ts';
@@ -30,6 +30,12 @@ test('shownItems: an animal locked again (parent mode turned "every card open" o
   assert.deepEqual(shownItems(items, open).map((i) => i.id), ['triceratops', 'allosaurus']);
   assert.equal(items.length, 3, 'the locked one is hidden, not deleted: turning the switch on again brings it back');
   assert.equal(shownItems(items, open)[0], items[1], 'the same objects, so a drag still moves the saved item');
+});
+
+test('outsized: a small animal behind a large one comes forward when chosen, the large one does not', () => {
+  const [small, large, last] = [0.1, 0.4, 0.2].map((size) => ({ id: 'triceratops', x: 0.5, y: 0.5, size, flip: false }));
+  const items = [small!, large!, last!];
+  assert.deepEqual(items.map((i) => outsized(items, i)), [true, false, false]);
 });
 
 test('keepInView: an upright phone shows only the middle of the scene, and an animal cannot be moved out of what it shows', () => {

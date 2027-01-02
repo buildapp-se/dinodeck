@@ -594,6 +594,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .eat-note:not(.up):has(~ .undo-note:not([hidden])) { left: 8px; translate: none; max-width: calc(100% - 200px); }
 /* Who just left, and the way back: one tap. In the corner: no animal hides behind it, and it is far from the red cross, or a double tap on that would take it back at once. */
 .undo-note { position: absolute; right: 8px; bottom: 8px; z-index: 3; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 20px 4px 12px; border: 0; border-radius: var(--r-pill); background: var(--forest); color: var(--card); box-shadow: var(--shadow-btn); font: inherit; font-size: 1.15rem; font-weight: 700; white-space: nowrap; cursor: pointer; animation: star-in 300ms var(--ease-out); }
+/* A phone has no room for both side by side: the words stand above the way back, clear of the food. */
+@media (max-width: 480px) { .eat-note:not(.up):has(~ .undo-note:not([hidden])) { left: 68px; bottom: 72px; max-width: calc(100% - 76px); } }
 .undo-note[hidden] { display: none; }
 .undo-note img { width: 56px; height: 44px; object-fit: contain; }
 .undo-note svg { width: 28px; height: 28px; }
@@ -619,6 +621,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .kinds svg { width: 34px; height: 34px; }
 .kinds button[aria-pressed='true'] { background: var(--ochre); }
 .kinds:has([aria-pressed='true']) button[aria-pressed='false'] { opacity: .5; }
+.kinds .kind-step { display: none; }
 .tray [hidden] { display: none; }
 .tray::-webkit-scrollbar, .strip::-webkit-scrollbar { display: none; }
 .tray button {
@@ -1076,8 +1079,8 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .detail-sources .more { margin-top: 0; }
 .more summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; cursor: pointer; list-style: none; }
 .more summary::-webkit-details-marker { display: none; }
-.more summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: 0 8px 4px; border: solid var(--forest); border-width: 0 3px 3px 0; transform: rotate(45deg); }
-.more[open] summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+:is(.more, .groups > details, .print-pick) > summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: 0 8px 4px; border: solid var(--forest); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+:is(.more, .groups > details, .print-pick)[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
 .more summary h3 { margin: 0; }
 .more > :last-child { padding-bottom: 14px; }
 .more ul { margin: 0; padding: 0; list-style: none; }
@@ -1250,14 +1253,13 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .groups > details[open] > :not(summary):not(:last-child) { margin-bottom: 10px; }
 .groups > details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; cursor: pointer; }
 .groups > details > summary::-webkit-details-marker { display: none; }
-.groups > details > summary::after { content: '▾'; font-size: 1.3rem; } .groups > details[open] > summary::after { content: '▴'; }
 .groups > details > .row { width: 100%; }
 .groups h3 { font-size: 1.15rem; } .groups .summary { margin: 0; } .groups .row.danger { margin-top: 12px; }
 .adults p, .adults dd { margin: 0; line-height: 1.45; }
 .adults dl { display: grid; gap: 10px; margin: 0; } .adults dt { font-weight: 700; }
 .row.timer p { margin: 0; font-size: 1rem; }
 .row.timer .seg { flex: 1 1 100%; gap: 4px; } .row.timer .seg button { flex: 1 1 auto; padding-inline: 2px; }
-@media (max-width: 380px) { .row.timer { padding-inline: 6px; } .row.timer .seg button { font-size: .8125rem; } .summary { padding-inline: 12px; column-gap: 8px; } .summary dt, .summary dd { font-size: .9375rem; } }
+@media (max-width: 380px) { .row.timer { padding-inline: 6px; } .row.timer .seg button { font-size: .875rem; } .summary { padding-inline: 12px; column-gap: 8px; } .summary dt, .summary dd { font-size: .9375rem; } }
 .row.timer { padding-inline: 10px; } .groups .source { margin: 0; }
 .parent .source a { color: inherit; display: inline-block; padding-block: 12px; } .parent .summary .collect { min-width: 24px; }
 @media (min-width: 760px) {
@@ -1281,8 +1283,11 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   text-align: left;
   cursor: pointer;
 }
-.row b { padding: 4px 14px; border-radius: var(--r-pill); background: var(--bg); color: var(--paper); white-space: nowrap; }
-.row[aria-pressed='false'] b { background: var(--muted); }
+/* One or the other, both in sight. */
+.row.lang { padding-right: 6px; cursor: default; }
+.two { display: flex; padding: 3px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.two button { min-height: 48px; padding: 4px 14px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; font-size: 1rem; cursor: pointer; }
+.two button[aria-pressed='true'] { background: var(--forest); color: var(--card); }
 .switch { position: relative; width: 56px; height: 32px; border-radius: var(--r-pill); background: #a89c84; flex: none; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--card); transition: translate var(--t-card) var(--ease-out); }
 [aria-checked='true'] .switch { background: var(--forest); }
@@ -1312,11 +1317,9 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .parent .big { min-height: 56px; font-size: 1.25rem; }
 .print-pick summary { list-style: none; }
 .print-pick summary::-webkit-details-marker { display: none; }
-.print-pick summary::after { content: '▾'; }
-.print-pick[open] summary::after { content: '▴'; }
 .pick-tools { display: flex; gap: 8px; margin-top: 12px; }
 .pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 8px; margin: 8px 0 12px; padding: 0; list-style: none; text-align: left; }
-.pick-list label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.pick-list label { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
 .pick-list input { flex: none; width: 22px; height: 22px; accent-color: var(--forest); }
 .print-pick button.big { position: sticky; bottom: 8px; width: 100%; min-height: 56px; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
 .print-pick button.big[hidden] { display: none; }
@@ -1332,6 +1335,8 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .mini { margin: 0 16px; color: var(--ink); }
 .mini-bands { position: relative; display: flex; height: 36px; border-radius: var(--r-s); background: var(--page-2); touch-action: none; cursor: grab; }
 .mini-bands * { pointer-events: none; }
+.mini-bands i { display: flex; align-items: center; justify-content: center; min-width: 0; font-style: normal; }
+.mini-bands b { font-size: min(.875rem, 15px); line-height: 20px; }
 .mini-bands i:first-child { border-radius: var(--r-s) 0 0 var(--r-s); }
 .mini-bands img { position: absolute; bottom: 0; height: 100%; transform: translateX(-50%); }
 .mini-bands svg { position: absolute; right: 7px; bottom: 2px; height: 30px; fill: var(--forest); }
@@ -1342,26 +1347,33 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   top: 0;
   border-top: 3px solid var(--ochre);
   padding-top: 4px;
-  font-size: .8125rem;
-  font-weight: 800;
+  line-height: 1.15;
+  font-weight: 700;
   text-align: center;
   white-space: nowrap;
-  font-size: min(.8125rem, 15px); /* ponytail: fixed-width bars over the mini map; larger text overlaps the neighbour. Ceiling: 200 % text stops at 15 px here */
+  font-size: min(.875rem, 15px); /* ponytail: fixed-width bars over the mini map; larger text overlaps the neighbour. Ceiling: 200 % text stops at 15 px here */
 }
-@media (max-width: 380px) { .mini-gaps span { font-size: 11px; } } /* "77 million years" ran into its neighbour */
+/* A phone: no room beside the two animals for the names, nor for a number and its word on one line. */
+@media (max-width: 699px) {
+  .mini-bands { height: 54px; } .mini-bands i { align-items: flex-end; }
+  .mini-bands img { bottom: 18px; height: 36px; }
+  .mini-gaps { height: 46px; } .mini-gaps b { display: block; }
+}
+@media (max-width: 380px) { .mini-bands b { letter-spacing: -.02em; } }
 .mini-gaps span + span { border-color: var(--forest); }
 .mini-note { font-size: 1rem; font-weight: 700; text-align: center; text-wrap: balance; }
-.strip { position: relative; flex: 1; min-height: 320px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; cursor: grab; user-select: none; scrollbar-width: none; }
+@media (max-height: 700px) { .mini-note { max-height: 90px; overflow: hidden; transition: max-height 240ms var(--ease-out), opacity 160ms; } .fact-seen .mini-note { max-height: 0; opacity: 0; visibility: hidden; } }
+.strip { position: relative; flex: 1; min-height: 260px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; cursor: grab; user-select: none; scrollbar-width: none; }
 .track { position: absolute; top: 0; bottom: 0; left: 0; }
 .band { position: absolute; top: 0; bottom: 0; padding: 6px 12px; box-shadow: inset 2px 0 rgb(0 0 0 / 0.25); }
 .band b { position: sticky; z-index: 2; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: min(1.1rem, 18px); color: var(--ink); }
 .tick { position: absolute; bottom: 6px; padding-left: 6px; border-left: 2px solid var(--ink); background: rgb(255 250 240 / .7); padding-right: 6px; color: var(--ink); font-size: min(.875rem, 15px); font-weight: 700; white-space: nowrap; }
-/* --pitch, --item and --scale come from timelineView.ts. 70px = band label above the rows plus the year ticks below them.
-   ponytail: that 70px is fixed, so the band label and the ticks stop growing at 18 and 15 px with 200 % text. */
+/* --pitch, --item and --scale come from timelineView.ts. 90px = the band's name with 12 px of air above the rows, plus the year ticks below them.
+   ponytail: that 90px is fixed, so the band label and the ticks stop growing at 18 and 15 px with 200 % text. */
 .tl-item {
-  --row: min(var(--pitch), (100% - 70px) / var(--lanes));
+  --row: min(var(--pitch), (100% - 90px) / var(--lanes));
   position: absolute;
-  top: calc(38px + (100% - 70px - var(--row) * var(--lanes)) / 2 + var(--row) * var(--lane)); /* rows centred in the band */
+  top: calc(58px + (100% - 90px - var(--row) * var(--lanes)) / 2 + var(--row) * var(--lane)); /* rows centred in the band */
   height: calc(var(--row) - 6px);
   width: var(--item);
   margin-left: calc(var(--item) / -2);
@@ -1409,7 +1421,7 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .stop[data-key='mammoth']::before { background-position: 60% 50%; filter: saturate(.28) hue-rotate(160deg) brightness(1.4); }
 .stop[data-key='people']::before { background-image: linear-gradient(rgb(240 140 60 / .35), rgb(240 180 90 / .1)), url('/img/bg-triassic.webp'); background-position: 0 0, 76% 50%; background-size: auto, auto 100%; }
 .stop[data-key='child']::before { background: radial-gradient(circle at 82% 30%, #fff3c4 0 22px, transparent 24px), radial-gradient(ellipse 70% 20% at 20% 62%, #7fae62 98%, transparent), radial-gradient(ellipse 80% 24% at 90% 64%, #93bd6f 98%, transparent), linear-gradient(#9fd2ec 0 60%, #86b465 60%, #6c9c4e); }
-.stop-text { position: absolute; z-index: 1; left: 10px; right: 10px; top: 44px; display: grid; gap: 2px; padding: 8px 10px 10px; border-radius: var(--r-m); background: var(--card); box-shadow: var(--shadow-btn); line-height: 1.25; text-wrap: balance; }
+.stop-text { position: absolute; z-index: 1; left: 10px; right: 10px; top: 52px; display: grid; gap: 2px; padding: 8px 10px 10px; border-radius: var(--r-m); background: var(--card); box-shadow: var(--shadow-btn); line-height: 1.25; text-wrap: balance; }
 .stop-text b { font-size: min(1.15rem, 22px); }
 .stop-text i { color: var(--muted); font-size: min(.9rem, 16px); font-style: normal; font-weight: 700; }
 .stop-text > span { font-size: min(1rem, 18px); }
@@ -1467,7 +1479,7 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 @media (orientation: portrait) {
   .scene .stage { flex: 1; aspect-ratio: auto; max-height: none; min-height: 160px; }
   .scene .tray { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2,80px); gap: 8px; }
-  @media (max-height: 700px) { .scene .tray { grid-template-rows: 80px; } .kinds { gap: 0; } .kinds button { width: 44px; border-radius: 0; box-shadow: none; pointer-events: none; } .kinds button:first-child { border-radius: var(--r-m) var(--r-m) 0 0; } .kinds button:last-child { border-radius: 0 0 var(--r-m) var(--r-m); } .kinds svg { width: 24px; height: 24px; } .kinds:has([aria-pressed='true']) button[aria-pressed='false'] { display: none; } .kinds button[aria-pressed='true'] { border-radius: var(--r-m); } .kinds [aria-pressed='true'] svg { width: 36px; height: 36px; } }
+  @media (max-height: 700px) { .scene .tray { grid-template-rows: 80px; } .kinds button { display: none; } .kinds .kind-step { display: grid; align-content: center; gap: 6px; width: 52px; height: 80px; background: var(--card); } .kinds .kind-step.on { background: var(--ochre); } .kind-step svg { width: 40px; height: 40px; } .kind-step svg + svg { width: 20px; height: 20px; color: var(--forest); } .kind-step.on svg + svg { color: var(--ink); } }
   @media (min-width: 700px) { .scene .tray { grid-template-rows: repeat(2,112px); gap: 12px; } .scene .tray button { width: 136px; height: 112px; } .kinds button { width: 68px; } .kinds svg { width: 46px; height: 46px; } }
 }
 /* A wide screen: the tray stands beside the scene, which shows its whole painting, the top of the mountain too. The tools stand beside that top. */
@@ -1533,7 +1545,8 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 /* Colouring pages: only the sheet built by src/print.ts reaches the paper. */
 .print-btn, .paint-btn { display: inline-flex; align-items: center; gap: 8px; }
 :is(.print-btn, .paint-btn) svg { width: 22px; height: 22px; flex: none; }
-.scene .seg .print-btn { min-width: 44px; padding: 6px; justify-content: center; }
+.scene .seg .print-btn { flex: none; width: 48px; height: 48px; margin-block: -2px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; }
+.scene .seg:has([data-hint]) { position: relative; z-index: 9; }
 #print { display: none; }
 @media print {
   /* Most animals and every scene are wider than tall: A4 landscape, 273 x 186 mm inside the margins.
@@ -1547,6 +1560,14 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   @container (max-width: 200mm) {
     .colouring .print-sheet:not(.tall) { width: 265mm; max-width: none; height: 180mm; transform-origin: 0 0; transform: translateX(180mm) rotate(90deg); }
   }
+  /* Paper that ignores the margins above, or has none: the sheet brings its own. */
+  @container (min-width: 201mm) and (max-width: 230mm) {
+    .colouring .print-sheet:not(.tall) { width: 265mm; max-width: none; height: 180mm; transform-origin: 0 0; transform: translate(195mm, 14mm) rotate(90deg); }
+    .colouring .print-sheet.tall { margin: 12mm auto 0; }
+  }
+  /* A tall one on paper that stayed landscape. Not in a mixed batch: there this measures the first sheet's page, not its own. */
+  @container (min-width: 240mm) { .colouring #print:not(:has(> :not(.tall))) .tall { max-width: 273mm; height: 180mm; } }
+  @container (min-width: 275mm) { .colouring .print-sheet { margin: 12mm auto 0; } }
   .colouring body > :not(#print) { display: none !important; }
   .colouring #print { display: block; color: #000; text-align: center; }
   .print-sheet { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 273mm; height: 180mm; break-after: page; }

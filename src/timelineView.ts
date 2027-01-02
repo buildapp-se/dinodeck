@@ -33,6 +33,8 @@ const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').match
 
 // Kept between visits, so coming back from a card lands where the child was. A share of the strip: its length follows the screen.
 let keptScroll = -1;
+// The fact above the strip has been seen: on a low screen it makes room for the animals once the child moves the strip.
+let factSeen = false;
 // The win already shown.
 let shownWin: string | undefined;
 
@@ -77,8 +79,8 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   const stego = byId.get('stegosaurus');
   const gaps = rex && stego
     ? `<div class="mini-gaps">
-        <span style="left:${pct(stego.toMya)}%;width:${pct(rex.fromMya) - pct(stego.toMya)}%">${stego.toMya - rex.fromMya} ${t(l, 'myShort')}</span>
-        <span style="left:${pct(rex.toMya)}%;width:${100 - pct(rex.toMya)}%">${rex.toMya} ${t(l, 'myShort')}</span>
+        <span style="left:${pct(stego.toMya)}%;width:${pct(rex.fromMya) - pct(stego.toMya)}%"><b>${stego.toMya - rex.fromMya}</b> ${t(l, 'myShort')}</span>
+        <span style="left:${pct(rex.toMya)}%;width:${100 - pct(rex.toMya)}%"><b>${rex.toMya}</b> ${t(l, 'myShort')}</span>
       </div>
       <p class="mini-note">${t(l, 'closer')}${sayBtn(ctx, 'closer')}</p>`
     : '';
@@ -98,10 +100,10 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   });
 
   view.innerHTML = `
-    <section class="timeline">
+    <section class="timeline${factSeen ? ' fact-seen' : ''}">
       <div class="mini">
         <div class="mini-bands">
-          ${PERIODS.map((p) => `<i data-bg="${p}" style="flex:${BOUNDS[p][0] - BOUNDS[p][1]}"></i>`).join('')}
+          ${PERIODS.map((p) => `<i data-bg="${p}" style="flex:${BOUNDS[p][0] - BOUNDS[p][1]}"><b>${periodName(l, p)}</b></i>`).join('')}
           <i style="flex:${BOUNDS.cretaceous[1]}"></i>
           ${miniIcon(stego, stego?.toMya ?? 0)}${miniIcon(rex, rex?.toMya ?? 0)}<svg viewBox="0 0 30 100">${PERSON}</svg>
           <span class="mini-view"></span>
@@ -126,8 +128,8 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
 
   const strip = view.querySelector<HTMLElement>('.strip')!;
   // A short phone screen (browser bars showing) cannot hold five rows: use four on a longer strip.
-  // 70 = band label above the rows plus the year ticks below them, as in style.css.
-  const room = (strip.clientHeight - 70) / lanes;
+  // 90 = the band's name above the rows plus the year ticks below them, as in style.css.
+  const room = (strip.clientHeight - 90) / lanes;
   if (lanes > 4 && room < ROW) return renderTimeline(view, ctx, 4);
   // Shorter still: three, or the animals above the names are too small to tell apart.
   if (lanes > 3 && room < 76) return renderTimeline(view, ctx, 3);
@@ -156,13 +158,18 @@ export function renderTimeline(view: HTMLElement, ctx: TimelineContext, maxLanes
   }
   // Each time the child comes into a new period, its name is said once the strip has come to rest.
   let period = periodHere();
+  // The strip also glides by itself: only the child's own move puts the fact away.
+  let byHand = false;
+  for (const kind of ['pointerdown', 'wheel', 'keydown']) view.querySelector('.timeline')!.addEventListener(kind, () => { byHand = true; }, { passive: true });
   let rest = 0;
   strip.addEventListener('scroll', () => {
     keptScroll = strip.scrollLeft / width;
     showWhere();
     clearTimeout(rest);
     rest = window.setTimeout(() => {
-      if (!strip.isConnected || periodHere() === period) return;
+      if (!strip.isConnected) return;
+      if (byHand) { factSeen = true; view.querySelector('.timeline')!.classList.add('fact-seen'); }
+      if (periodHere() === period) return;
       period = periodHere();
       ctx.say(`period-${period}`);
       if (!calm()) strip.querySelector(`.band${period === 'after' ? '.after' : `[data-bg="${period}"]`} b`)?.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], 420);
