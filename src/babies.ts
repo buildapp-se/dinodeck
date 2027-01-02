@@ -36,8 +36,8 @@ export const BABIES: Record<string, L> = {
     en: 'No baby Ankylosaurus has been found. Many young of its relative Pinacosaurus were found together, so researchers think the young lived in groups.',
   },
   pteranodon: {
-    sv: 'Inga ungar av Pteranodon har hittats. Släktingen Hamipterus lade mjuka, böjliga ägg, och forskare tror att flygödleungar kunde flyga nästan direkt.',
-    en: 'No baby Pteranodon has been found. Its relative Hamipterus laid soft, bendy eggs, and researchers think baby pterosaurs could fly almost right away.',
+    sv: 'Den minsta Pteranodon man har hittat var en unge med knappt två meter breda vingar. Den kunde redan flyga långt. Släktingen Hamipterus lade mjuka, böjliga ägg, och forskare tror att flygödleungar kunde flyga nästan direkt.',
+    en: 'The smallest Pteranodon ever found was a young one with wings just under two metres across. It could already fly far. Its relative Hamipterus laid soft, bendy eggs, and researchers think baby pterosaurs could fly almost right away.',
   },
   maiasaura: {
     sv: 'Namnet betyder "god moderödla". Man har hittat bon med ungar, och forskare tror att föräldrarna tog med mat till dem.',
@@ -52,7 +52,7 @@ export const BABIES: Record<string, L> = {
     en: 'A young Parasaurolophus called Joe had only a small bump on its head. The long crest grew later.',
   },
   oviraptor: {
-    sv: 'Namnet betyder "äggtjuv", men den låg på ägg av sin egen sort. Forskare tror att den ruvade, och en unge som kallas Baby Yingliang låg hoprullad i ägget som en fågelunge.',
-    en: 'The name means "egg thief", but it was lying on eggs of its own kind. Researchers think it was keeping them warm, and a baby called Baby Yingliang lay curled up in its egg like a bird chick.',
+    sv: 'Namnet betyder "äggtjuv", men den låg på ägg av sin egen sort. Forskare tror att den ruvade. I Kina har man hittat en unge av en släkting, hoprullad i ägget som en fågelunge. Den kallas Baby Yingliang.',
+    en: 'The name means "egg thief", but it was lying on eggs of its own kind. Researchers think it was keeping them warm. In China a baby of one of its relatives was found curled up in its egg like a bird chick. It is called Baby Yingliang.',
   },
 };

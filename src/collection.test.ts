@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
+import type { Lang } from './dinos.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
 const none: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
-const ids = (f: Partial<Filter>, favs: string[] = []): string[] => filterDinos(DINOS, { ...none, ...f }, favs).map((d) => d.id);
+const ids = (f: Partial<Filter>, favs: string[] = [], lang: Lang = 'sv'): string[] => filterDinos(DINOS, { ...none, ...f }, favs, lang).map((d) => d.id);
 
 test('no filter shows the whole catalogue in its own order', () => {
   assert.deepEqual(ids({}), DINOS.map((d) => d.id));
@@ -38,4 +39,19 @@ test('every filter button finds at least one animal, and each kind of button cov
 test('search finds an animal by its short name, with or without the dot, space or dash', () => {
   for (const q of ['T. rex', 't rex', 'trex', 'T-rex', 'tyranno saurus']) assert.deepEqual(ids({ q }), ['tyrannosaurus-rex'], q);
   assert.deepEqual(ids({ q: '.' }), DINOS.map((d) => d.id));
+});
+
+test('search also takes the words for a kind of animal, its food and its time, in the chosen language only', () => {
+  const where = (f: (d: (typeof DINOS)[number]) => boolean): string[] => DINOS.filter(f).map((d) => d.id);
+  const flyers = where((d) => d.group === 'pterosaur');
+  for (const q of ['flygödla', 'Flygödlor', 'flyg']) assert.deepEqual(ids({ q }), flyers, q);
+  assert.deepEqual(ids({ q: 'flying reptile' }, [], 'en'), flyers);
+  assert.deepEqual(ids({ q: 'flygödla' }, [], 'en'), []);
+  assert.deepEqual(ids({ q: 'köttätare' }), where((d) => d.diet === 'carnivore'));
+  assert.deepEqual(ids({ q: 'meat-eater' }, [], 'en'), where((d) => d.diet === 'carnivore'));
+  assert.deepEqual(ids({ q: 'trias' }), where((d) => d.period === 'triassic'));
+  assert.deepEqual(ids({ q: 'dinosaurie' }), where((d) => d.group === 'dinosaur'), 'a flying reptile is not one');
+  assert.deepEqual(ids({ q: 'flygödla krita' }), where((d) => d.group === 'pterosaur' && d.period === 'cretaceous'));
+  // Two letters are still a name being typed.
+  assert.ok(ids({ q: 'kr' }).length < 5);
 });

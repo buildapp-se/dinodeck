@@ -21,6 +21,20 @@ export interface Placed {
   lane: number;
 }
 
+/**
+ * Where a view `width` px wide shows the most animals, as the middle of that stretch: the child's own count first, then all.
+ * The start of the Triassic is nearly empty, and a timeline that opens there looks as if there was nothing on it.
+ */
+export function busiest(items: readonly { x: number; open: boolean }[], width: number): number {
+  let best = { score: -1, mid: 0 };
+  for (const from of items) {
+    const seen = items.filter((i) => i.x >= from.x && i.x <= from.x + width);
+    const score = seen.filter((i) => i.open).length * 1000 + seen.length;
+    if (score > best.score) best = { score, mid: (Math.min(...seen.map((i) => i.x)) + Math.max(...seen.map((i) => i.x))) / 2 };
+  }
+  return best.mid;
+}
+
 /** Scale ceiling: 70 animals need 62 px at most (2026-12-23). */
 export const MAX_PX_PER_MYA = 70;
 

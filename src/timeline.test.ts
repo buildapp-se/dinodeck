@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
-import { BOUNDS, MAX_PX_PER_MYA, layoutTimelineCompact, maxShift, midMya, xOf } from './timeline.ts';
+import { busiest, BOUNDS, MAX_PX_PER_MYA, layoutTimelineCompact, maxShift, midMya, xOf } from './timeline.ts';
 
 test('every animal sits inside the period its card names', () => {
   for (const d of DINOS) {
@@ -119,4 +119,10 @@ test('throws descriptive error when timeline has no room for an animal', () => {
       return true;
     }
   );
+});
+
+test('the timeline opens where the child has most animals, and among equals where there is most to see', () => {
+  const at = (x: number, open: boolean) => ({ x, open });
+  assert.equal(busiest([at(0, true), at(500, true), at(560, true), at(900, false), at(910, false), at(920, false)], 100), 530);
+  assert.equal(busiest([at(0, true), at(500, true), at(540, false)], 100), 520);
 });

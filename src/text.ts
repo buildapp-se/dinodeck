@@ -6,7 +6,8 @@ export const UI = {
   collection: { sv: 'Samling', en: 'Collection' },
   collected: { sv: 'Öppna kort', en: 'Open cards' },
   find: { sv: 'Leta', en: 'Find' },
-  search: { sv: 'Sök djur', en: 'Search animals' },
+  search: { sv: 'Sök: namn, flygödla, krita …', en: 'Search: name, flying, meat …' },
+  searchLabel: { sv: 'Sök på namn, djurgrupp, mat eller tid', en: 'Search by name, kind, food or time' },
   animals: { sv: 'djur', en: 'animals' },
   noMatch: { sv: 'Inga djur passar. Ta bort ett val eller ändra sökningen.', en: 'No animals match. Take away a choice or change the search.' },
   noFavorites: {
@@ -21,14 +22,8 @@ export const UI = {
   clearFavsSure: { sv: 'Tryck igen för att ta bort alla', en: 'Tap again to remove them all' },
   back: { sv: 'Tillbaka', en: 'Back' },
   means: { sv: 'Namnet betyder', en: 'The name means' },
-  lived: { sv: 'Levde', en: 'Lived' },
   mya: { sv: 'miljoner år sedan', en: 'million years ago' },
-  length: { sv: 'Längd', en: 'Length' },
-  wingspan: { sv: 'Vingbredd', en: 'Wingspan' },
-  weight: { sv: 'Vikt', en: 'Weight' },
   about: { sv: 'ungefär', en: 'about' },
-  ate: { sv: 'Åt', en: 'Ate' },
-  found: { sv: 'Hittad i', en: 'Found in' },
   sound: { sv: 'Hur lät den?', en: 'What did it sound like?' },
   listen: { sv: 'Lyssna', en: 'Listen' },
   sayName: { sv: 'Hör namnet', en: 'Hear the name' },
@@ -49,14 +44,30 @@ export const UI = {
   removePainting: { sv: 'Ta bort', en: 'Delete' },
   myPainted: { sv: 'Mina målade djur', en: 'My painted animals' },
   myPaintedHow: { sv: 'Målningarna sparas av sig själva. Tryck på en för att måla mer eller ta bort den.', en: 'Paintings save themselves. Tap one to paint more or delete it.' },
-  tapAgain: { sv: 'Tryck igen', en: 'Tap again' },
   paintMissing: { sv: 'Bilden gick inte att hämta. Gå tillbaka och försök igen.', en: 'The picture could not be loaded. Go back and try again.' },
   printMany: { sv: 'Skriv ut målarbilder', en: 'Print colouring pages' },
-  printGo: { sv: 'Skriv ut', en: 'Print' },
   pickAll: { sv: 'Alla', en: 'All' },
   pickNone: { sv: 'Inga', en: 'None' },
   howBig: { sv: 'Hur stor var den?', en: 'How big was it?' },
-  child: { sv: 'Ett barn', en: 'A child' },
+  childIs: { sv: 'Barnet är', en: 'The child is' },
+  like: { sv: 'som', en: 'like' },
+  inRow: { sv: 'på rad', en: 'in a row' },
+  asMuch: { sv: 'lika mycket som', en: 'as much as' },
+  shapeFrom: { sv: 'Formen är lånad från', en: 'The shape is borrowed from' },
+  relative: { sv: 'släktingen', en: 'its relative' },
+  whenLived: { sv: 'När levde den?', en: 'When did it live?' },
+  whereFound: { sv: 'Var har man hittat den?', en: 'Where has it been found?' },
+  mapNote: { sv: 'Kartan visar världen i dag. Huset är Sverige.', en: 'The map shows the world today.' },
+  howHeavy: { sv: 'Hur tung var den?', en: 'How heavy was it?' },
+  whatAte: { sv: 'Vad åt den?', en: 'What did it eat?' },
+  seaFood: { sv: 'Andra djur i havet', en: 'Other sea animals' },
+  insects: { sv: 'Insekter', en: 'Insects' },
+  print: { sv: 'Skriv ut', en: 'Print' },
+  kin: { sv: 'Släktingar', en: 'Relatives' },
+  moreSea: { sv: 'Fler havsreptiler', en: 'More sea reptiles' },
+  sameTime: { sv: 'Levde samtidigt', en: 'Lived at the same time' },
+  prevAnimal: { sv: 'Förra djuret', en: 'Previous animal' },
+  nextAnimal: { sv: 'Nästa djur', en: 'Next animal' },
   tall: { sv: 'hög', en: 'tall' },
   long: { sv: 'lång', en: 'long' },
   and: { sv: 'och', en: 'and' },
@@ -183,6 +194,9 @@ export const UI = {
   },
   done: { sv: 'Klar', en: 'Done' },
   version: { sv: 'Version', en: 'Version' },
+  // The five games.
+  tiny: { sv: 'En liten', en: 'A little' },
+  paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
   // The challenge.
   scientist: { sv: 'Forskare', en: 'Scientist' },
@@ -264,12 +278,40 @@ export const nameHtml = (name: string, mark = ''): string => `<span class="name"
 export const buildTime = (lang: Lang, iso: string): string =>
   new Date(iso).toLocaleString(locale(lang), { timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short' });
 
-export function weight(lang: Lang, kg: number): string {
-  return kg >= 1000 ? `${num(lang, kg / 1000)} ${lang === 'sv' ? 'ton' : 'tonnes'}` : `${num(lang, kg)} kg`;
+/** Rounded to a step. The catalogue keeps its exact values: a child reads "35 cm", not "0,35 m". */
+const to = (n: number, step: number): number => Math.round(Math.round((n / step) * 1e6) / 1e6) * step;
+/** At most one decimal, and none from ten up. */
+const short = (lang: Lang, n: number): string => num(lang, n < 9.95 ? to(n * 10, 1) / 10 : to(n, 1));
+
+/** A hard space before the unit, so a line never ends between them. */
+export function metres(lang: Lang, m: number): string {
+  return m < 0.975 ? `${to(m * 100, 5)}\u00a0cm` : `${short(lang, m)}\u00a0m`;
 }
 
-/** A single date when only one is known (Shonisaurus), and decimal commas in Swedish. */
-export function when(lang: Lang, d: Dino): string {
-  const span = d.fromMya === d.toMya ? num(lang, d.fromMya) : `${num(lang, d.fromMya)} ${lang === 'sv' ? 'till' : 'to'} ${num(lang, d.toMya)}`;
+export function weight(lang: Lang, kg: number): string {
+  if (kg < 0.995) return `${to(kg * 1000, 10)}\u00a0g`;
+  if (kg < 10) return `${num(lang, to(kg, 0.5))}\u00a0kg`;
+  if (kg < 995) return `${num(lang, to(kg, kg < 100 ? 1 : 10))}\u00a0kg`;
+  const tonnes = short(lang, kg / 1000);
+  return `${tonnes}\u00a0${lang === 'sv' ? 'ton' : tonnes === '1' ? 'tonne' : 'tonnes'}`;
+}
+
+/** Whole million years, and a single date when the span is shorter than that. */
+export function when(lang: Lang, d: Pick<Dino, 'period' | 'fromMya' | 'toMya'>): string {
+  const [from, until] = [to(d.fromMya, 1), to(d.toMya, 1)];
+  const span = from === until ? `${from}` : `${from} ${lang === 'sv' ? 'till' : 'to'} ${until}`;
   return `${periodName(lang, d.period)}, ${lang === 'sv' ? 'för ' : ''}${span} ${t(lang, 'mya')}`;
 }
+
+/** What a child may type in the collection's search instead of a name: the kind of animal, what it ate, its time. */
+const WORDS: Record<Group | Diet, Record<Lang, string>> = {
+  dinosaur: { sv: 'dinosaurie dinosaurier', en: 'dinosaurs' },
+  pterosaur: { sv: 'flygödla flygödlor flygreptiler', en: 'flying reptiles pterosaurs' },
+  marine: { sv: 'havsreptiler havsödlor', en: 'sea reptiles marine' },
+  carnivore: { sv: 'köttätare kött rovdjur', en: 'meat-eaters meateaters carnivores' },
+  herbivore: { sv: 'växtätare växter gräsätare', en: 'plant-eaters planteaters plants herbivores' },
+  piscivore: { sv: 'fiskätare fisk', en: 'fish-eaters fisheaters' },
+  omnivore: { sv: 'allätare växter smådjur', en: 'omnivores plants animals' },
+};
+export const searchWords = (lang: Lang, d: Pick<Dino, 'group' | 'diet' | 'period'>): string[] =>
+  `${WORDS[d.group][lang]} ${WORDS[d.diet][lang]} ${PERIOD[d.period][lang]}`.toLowerCase().split(/[ -]/);

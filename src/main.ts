@@ -1,8 +1,14 @@
 import './style.css';
 import { attachDrag, flyOff, type DragHandlers } from './deck.ts';
-import { onPicture } from './picture.ts';
+import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
-import { CHILD_ASPECT, CHILD_M, pxPerMetre } from './scale.ts';
+import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
+import { BEETLE, HEAVY, PERSON, drawRow, lengthRow, rowName, rowOf } from './compare.ts';
+import { sideOf, sideSrc } from './side.ts';
+import { PLACES, onMap } from './places.ts';
+import { related } from './kin.ts';
+import { menu } from './feed.ts';
+import { BOUNDS, START_MYA, midMya } from './timeline.ts';
 import { dinoSheet, printSheet, sceneSheet } from './print.ts';
 import { renderBath } from './bathView.ts';
 import { chime, hush, peep, play, wakeSound } from './sound.ts';
@@ -23,7 +29,7 @@ import { renderTimeline } from './timelineView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
-import { colourNote, dietName, groupName, groupNote, num, periodName, softName, t, weight, when } from './text.ts';
+import { colourNote, dietName, groupName, groupNote, metres, periodName, softName, t, weight, when } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
 const ids = DINOS.map((d) => d.id);
@@ -79,38 +85,92 @@ function artHtml(d: Dino, withBaby = false): string {
 /** The way from a card to the scene: the child's own painting of the animal goes there when there is one. */
 const sceneLink = (d: Dino): string => `#/scen/${d.id}${paintings.of(d.id).length ? '/min' : ''}`;
 
-/** Animal as a dark shape beside a child, same scale. Sized by fitScale once it is in the page. */
+/** The animal from the side as a dark shape beside a child, and under it a tape and a row of things a child knows, both exactly as long as the animal. All one scale, set by fitScale once it is in the page. */
 function scaleHtml(d: Dino): string {
   const l = lang();
+  const { from } = sideOf(d);
+  const borrowed = from ? ` ${t(l, 'shapeFrom')} ${typeof from === 'string' ? `${t(l, 'relative')} ${from}` : from[l]}.` : '';
+  const row = lengthRow(d.lengthM);
+  // What the text compares with length or weight, the pictures show more exactly.
+  const like = /läng|lång|bredare|tung|lätt/i.test(d.sizeLike.sv) ? '' : `${d.sizeLike[l]}. `;
   return `
-    <h3>${t(l, 'howBig')}</h3>
-    <div class="scale" aria-hidden="true">
-      <img class="scale-dino" src="img/${d.id}.webp" alt="">
-      <svg class="scale-child" viewBox="0 0 30 100"><circle cx="15" cy="11" r="10"/><path d="M8 24h14l6 30-5 2-3-14v20l3 36h-7l-1-30-1 30H7l3-36V42L7 56l-5-2z"/></svg>
-    </div>
-    <p class="scale-note">${sizeNote(d)}</p>`;
+    <section class="pic-size">
+      <h3>${t(l, 'howBig')}</h3>
+      <div class="scale" aria-hidden="true">
+        <div class="scale-in">
+          <div class="scale-pair"><img class="scale-dino" src="${sideSrc(d.id)}" alt=""><svg class="scale-child" viewBox="0 0 30 100">${PERSON}</svg></div>
+          <div class="tape"><b>${metres(l, d.lengthM)}</b></div>
+          <div class="scale-row">${drawRow(row)}</div>
+        </div>
+      </div>
+      <p>${like}${sizeNote(d)}, ${t(l, 'like')} ${rowName(l, row)}${row.count > 1 ? ` ${t(l, 'inRow')}` : ''}.</p>
+      <p class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}.${borrowed}</p>
+    </section>`;
 }
-
-/** The picture's height stands for the animal's height, and the child is drawn at the same scale. */
+/** The animal, the tape and the row under it get one and the same width, the animal's length; the child is at the same scale. */
 function fitScale(root: ParentNode, d: Dino): void {
   const box = root.querySelector<HTMLElement>('.scale');
   if (!box) return;
-  const shape = box.querySelector<HTMLImageElement>('.scale-dino')!;
-  const child = box.querySelector<SVGElement>('.scale-child')!;
+  const part = <E extends HTMLElement | SVGElement>(name: string): E => box.querySelector<E>(name)!;
+  const highM = d.lengthM * sideOf(d).h;
+  const { count } = lengthRow(d.lengthM);
   const fit = (): void => {
-    if (!shape.naturalHeight || !box.clientWidth) return;
-    const widthM = (d.heightM * shape.naturalWidth) / shape.naturalHeight;
-    const u = pxPerMetre(box.clientWidth, box.clientHeight, widthM, d.heightM, 10);
-    shape.style.height = `${u * d.heightM}px`;
-    child.style.height = `${u * CHILD_M}px`;
-    child.style.width = `${u * CHILD_M * CHILD_ASPECT}px`;
+    if (!box.clientWidth) return;
+    const u = pxPerMetre(box.clientWidth, scaleH(d.lengthM), d.lengthM, highM, 10);
+    const long = u * d.lengthM;
+    part('.scale-pair').style.height = `${u * Math.max(CHILD_M, highM)}px`; // no empty room over a long, low one
+    for (const name of ['.scale-dino', '.tape', '.scale-row']) part(name).style.width = `${long}px`;
+    part('.scale-dino').style.height = `${u * highM}px`;
+    part('.scale-child').style.height = `${u * CHILD_M}px`;
+    part('.scale-child').style.width = `${u * CHILD_M * CHILD_ASPECT}px`;
+    part('.tape').classList.toggle('short', long < 64); // no room for the number on it
+    for (const one of box.querySelectorAll<SVGElement>('.scale-row svg')) one.style.width = `${long / count}px`;
   };
   // A card is built before it is in the page, so the box has no size yet: fit when it gets one.
   // Disconnected once the card is gone (a removed box reports one last size change).
   const watch = new ResizeObserver(() => (box.isConnected ? fit() : watch.disconnect()));
   watch.observe(box);
-  shape.addEventListener('load', fit);
 }
+
+/** The facts as pictures, each with its words: size, time, place, weight and food. */
+function picsHtml(d: Dino): string {
+  const l = lang();
+  const pct = (mya: number): number => ((START_MYA - mya) / START_MYA) * 100;
+  const heavy = rowOf(HEAVY, d.weightKg, 12);
+  const food = menu(d);
+  return `<div class="pics">
+    ${scaleHtml(d)}
+    <section class="pic-time">
+      <h3>${t(l, 'whenLived')}</h3>
+      <div class="when" aria-hidden="true">
+        <div class="when-top" style="--at:${pct(midMya(d))}%"><img src="${artSrc(d.id, state.cute)}" alt=""><svg viewBox="0 0 30 100">${PERSON}</svg></div>
+        <div class="when-bar">${PERIODS.map((p) => `<i data-period="${p}" style="flex:${BOUNDS[p][0] - BOUNDS[p][1]}"></i>`).join('')}<i style="flex:${BOUNDS.cretaceous[1]}"></i><b style="left:${pct(d.fromMya)}%;width:${pct(d.toMya) - pct(d.fromMya)}%"></b></div>
+        <div class="when-names">${PERIODS.map((p) => `<span${p === d.period ? ' class="on"' : ''} style="flex:${BOUNDS[p][0] - BOUNDS[p][1]}">${periodName(l, p)}</span>`).join('')}<span style="flex:${BOUNDS.cretaceous[1]}">${t(l, 'today')}</span></div>
+      </div>
+      <p>${when(l, d)}.</p>
+    </section>
+    <section class="pic-place">
+      <h3>${t(l, 'whereFound')}</h3>
+      <div class="map" aria-hidden="true"><img src="img/world.svg" alt="" width="295" height="174">${l === 'sv' ? pin('home', 61, 15.5) : ''}${PLACES[d.id]!.map(([, lat, lon]) => pin('dig', lat, lon)).join('')}</div>
+      <p>${d.found[l]}. <span class="small">${t(l, 'mapNote')}</span></p>
+    </section>
+    <section class="pic-weight">
+      <h3>${t(l, 'howHeavy')}</h3>
+      <div class="amount" data-n="${heavy.count > 5 ? 'many' : heavy.count > 2 ? 'some' : 'few'}" aria-hidden="true">${drawRow(heavy)}</div>
+      <p>${capital(t(l, 'about'))} ${weight(l, d.weightKg)}, ${t(l, 'asMuch')} ${rowName(l, heavy)}.</p>
+    </section>
+    <section class="pic-food">
+      <h3>${t(l, 'whatAte')}</h3>
+      <div class="amount ate" aria-hidden="true">${food.pics.map((f) => (f === 'beetle' ? BEETLE : `<img src="img/food/${f}.webp" alt="">`)).join('')}</div>
+      <p>${food.words ? t(l, food.words) : dietName(l, d.diet)}.</p>
+    </section>
+  </div>`;
+}
+const pin = (kind: 'home' | 'dig', lat: number, lon: number): string => {
+  const { x, y } = onMap(lat, lon);
+  return `<i class="${kind}" style="left:${x}%;top:${y}%">${kind === 'home' ? '<svg viewBox="0 0 20 20"><path d="M10 1L1 9.5h2.500V19h13V9.5H19z"/></svg>' : ''}</i>`;
+};
+const capital = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
 
 /** Card text a beginning reader can hear: each word in a span, lit up while the voice says it (tools/make-read-sv.py).
  *  Swedish only so far; a text changed since its clip was made stays plain until the clip is made again. */
@@ -124,7 +184,11 @@ const readBtn = (l: Lang, clip: string): string => ` <button type="button" class
 
 function readable(l: Lang, d: Dino, key: string, text: string): string {
   const times = clipFor(l, d, key, text);
-  return times ? spans(`${d.id}-${key}`, text, times) + readBtn(l, `${d.id}-${key}`) : text;
+  if (!times) return text;
+  // The button stays on the line of the last word.
+  const words = spans(`${d.id}-${key}`, text, times);
+  const last = words.lastIndexOf('<span class="w"');
+  return `${words.slice(0, last)}<span class="last">${words.slice(last)}${readBtn(l, `${d.id}-${key}`)}</span>`;
 }
 
 /** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. */
@@ -136,32 +200,31 @@ function didYouKnow(l: Lang, d: Dino): string {
   return `<h3>${t(l, 'didYouKnow')}${times ? readBtn(l, `${d.id}-facts`) : ''}</h3><ul>${items.join('')}</ul>`;
 }
 
-function factsHtml(d: Dino, compact = false): string {
+/** Name, what it means, how to say it, and the first thing to know: the top of the page and of the card's back. */
+function introHtml(d: Dino): string {
   const l = lang();
   const note = groupNote(l, d.group);
-  const size = `${t(l, 'about')} ${num(l, d.lengthM)} m`;
   return `
-    ${compact ? '' : `<p class="say">${d.pronounce[l]} <button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}">${icon('sound')}</button></p>`}
+    <h2 lang="la" tabindex="-1">${d.name}</h2>
+    <p class="say">${d.pronounce[l]} <button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}">${icon('sound')}</button></p>
     ${note ? `<p class="note">${note}</p>` : ''}
-    ${compact ? '' : `<p class="lead">${readable(l, d, 'short', d.short[l])}</p>${scaleHtml(d)}`}
-    <dl class="facts">
-      <dt>${t(l, 'means')}</dt><dd>${d.meaning[l]}</dd>
-      <dt>${t(l, 'lived')}</dt><dd>${when(l, d)}</dd>
-      <dt>${t(l, d.wingspan ? 'wingspan' : 'length')}</dt><dd>${size}. ${d.sizeLike[l]}.</dd>
-      <dt>${t(l, 'weight')}</dt><dd>${t(l, 'about')} ${weight(l, d.weightKg)}</dd>
-      <dt>${t(l, 'ate')}</dt><dd>${dietName(l, d.diet)}</dd>
-      <dt>${t(l, 'found')}</dt><dd>${d.found[l]}</dd>
-    </dl>
+    <p class="means">${t(l, 'means')}: <b>${d.meaning[l]}</b></p>
+    <p class="lead">${readable(l, d, 'short', d.short[l])}</p>`;
+}
+
+function readHtml(d: Dino): string {
+  const l = lang();
+  return `
     ${didYouKnow(l, d)}
     ${state.hatched.includes(d.id) && BABIES[d.id] ? `<h3>${t(l, 'theBaby')}</h3><p>${readable(l, d, 'baby', BABIES[d.id]![l])}</p>` : ''}
-    <h3>${t(l, 'sound')}</h3>
-    <p>${d.sound[l]}</p>
-    <button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button>
-    <p class="guess">${t(l, 'soundGuess')}</p>
-    <h3>${t(l, 'colour')}</h3>
-    <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
     <h3>${t(l, 'more')}</h3>
     <p>${readable(l, d, 'long', d.long[l])}</p>
+    <h3>${t(l, 'sound')}</h3>
+    <p>${d.sound[l]}</p>
+    <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p>
+    <h3>${t(l, 'colour')}</h3>
+    <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
+    ${d.colourFact ? `<p class="colour-note">${d.colourFact[l]}</p>` : ''}
     <p class="source">${t(l, 'source')}: <button type="button" class="link" data-gate="${d.source.url}">${d.source.label}</button></p>`;
 }
 
@@ -209,7 +272,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       <span class="cue cue-skip" aria-hidden="true">→</span>
     </div>
     <div class="face back">
-      <div class="scroll"><h2 lang="la">${d.name}</h2>${factsHtml(d)}</div>
+      <div class="scroll">${introHtml(d)}${picsHtml(d)}${readHtml(d)}</div>
     </div>`;
   showFace(card, false);
   fitScale(card, d);
@@ -224,12 +287,15 @@ function showFace(card: HTMLElement, back: boolean): void {
   card.querySelector<HTMLElement>('.back')!.inert = !back;
 }
 
-/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). */
-const say = (key: string): void => { if (!state.muted) play(`audio/prompt-${key}-${lang()}.mp3`); };
+/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
+const say = (key: string): void => { if (!state.muted && __PROMPTS__.includes(`${key}-${lang()}`)) play(`audio/prompt-${key}-${lang()}.mp3`); };
 
-/** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. */
-function roar(id: string, picture: HTMLElement): void {
-  if (!state.muted) play(roarSrc(id, state.cute));
+const NAME_MS = 1500;
+const sayName = (id: string): void => { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); };
+/** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. `named`: then its name, soon enough to be heard before the next find. */
+function roar(id: string, picture: HTMLElement, named = false): void {
+  const name = (): void => { if (named && picture.isConnected) sayName(id); };
+  if (!state.muted) play(roarSrc(id, state.cute), (elapsed) => { setTimeout(() => { if (elapsed() !== null) name(); }, NAME_MS); }, name);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   picture.animate([{ transform: 'none' }, { transform: 'scale(1.07) rotate(-2deg)' }, { transform: 'none' }], { duration: 350, composite: 'add' }); // added to the place and turn an animal in the scene already has
 }
@@ -259,8 +325,7 @@ const handlers: DragHandlers = {
       return;
     }
     if (!state.muted && img instanceof HTMLImageElement && img.closest('.front .art') && card.dataset.id) {
-      const box = img.getBoundingClientRect();
-      if (onPicture(box.width, box.height, img.naturalWidth, img.naturalHeight, at!.x - box.left, at!.y - box.top)) {
+      if (onAnimal(img, at!.x, at!.y)) {
         roar(card.dataset.id, img);
         return;
       }
@@ -509,7 +574,7 @@ function renderFavorites(): void {
       ${mine.length ? `<section class="mine-row"><h2>${t(l, 'myPainted')}</h2><p>${t(l, 'myPaintedHow')}</p><ul>${mine.map((d) => `<li><a class="tile" href="#/mala/${d.id}">${artHtml(d)}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul></section>` : ''}
       <details class="find"${filter.q || filter.fav || filter.period || filter.diet || filter.group ? ' open' : ''}>
       <summary class="chip">${icon('search')} ${t(l, 'find')}</summary>
-      <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'search')}" autocomplete="off" enterkeyhint="search">
+      <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'searchLabel')}" autocomplete="off" enterkeyhint="search">
       <div class="filters">
         <div><button type="button" class="chip" data-f="fav" aria-pressed="${filter.fav}">${icon('heart')} ${t(l, 'favorites')}</button>${GROUPS.map((g) => chip('group', g, groupName(l, g))).join('')}</div>
         <div>${PERIODS.map((p) => chip('period', p, periodName(l, p))).join('')}</div>
@@ -528,10 +593,10 @@ function renderFavorites(): void {
   const draw = (): void => {
     clearTimeout(armed); // the button is drawn anew, so a waiting confirm goes with the old one
     armed = 0;
-    const shown = filterDinos(DINOS, filter, state.favorites);
+    const shown = filterDinos(DINOS, filter, state.favorites, l);
     view.querySelector('.collection .hint')!.textContent = `${shown.length} ${t(l, 'animals')}`;
     found.innerHTML = shown.length
-      ? `<ul class="grid">${shown.map((d) => `<li><a class="tile${isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}">${artHtml(d).replace('<img ', '<img loading="lazy" ')}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul>
+      ? `<ul class="grid">${shown.map((d) => `<li>${tileHtml(d)}</li>`).join('')}</ul>
         ${filter.fav ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
       : filter.fav && !state.favorites.length
         ? `<div class="empty-favorites"><div class="empty-tile">${icon('heart')}</div><p>${t(l, 'noFavorites')}</p><a class="chip" href="#/">${t(l, 'deck')}</a></div>`
@@ -572,38 +637,58 @@ function renderFavorites(): void {
 /** The line under the size comparison. Height is only stated for animals that stand on the ground. */
 function sizeNote(d: Dino): string {
   const l = lang();
-  const about = t(l, 'about');
   const size = d.wingspan
-    ? `${about} ${num(l, d.lengthM)} m ${t(l, 'wingTips')}`
+    ? `${metres(l, d.lengthM)} ${t(l, 'wingTips')}`
     : d.group === 'dinosaur'
-      ? `${about} ${num(l, d.heightM)} m ${t(l, 'tall')} ${t(l, 'and')} ${num(l, d.lengthM)} m ${t(l, 'long')}`
-      : `${about} ${num(l, d.lengthM)} m ${t(l, 'long')}`;
-  return `${t(l, 'child')}: ${num(l, CHILD_M)} m. ${d.name}: ${size}.`;
+      ? `${metres(l, d.heightM)} ${t(l, 'tall')} ${t(l, 'and')} ${metres(l, d.lengthM)} ${t(l, 'long')}`
+      : `${metres(l, d.lengthM)} ${t(l, 'long')}`;
+  return `${capital(t(l, 'about'))} ${size}`;
+}
+
+/** An animal as a tile that leads to its page, or to its challenge when it is not won yet. */
+const tileHtml = (d: Dino): string => `<a class="tile${isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}">${artHtml(d).replace('<img ', '<img loading="lazy" ')}<span lang="la">${softName(d.name)}</span></a>`;
+
+/** The open animal before or after this one, round and round in the collection's order. A locked one would be a challenge in the middle of a walk. */
+function neighbour(d: Dino, step: 1 | -1): Dino {
+  const open = DINOS.filter(isOpen);
+  return open[(open.indexOf(d) + step + open.length) % open.length]!;
 }
 
 function renderDetail(d: Dino): void {
   const l = lang();
   const isFav = state.favorites.includes(d.id);
+  const [before, after] = [neighbour(d, -1), neighbour(d, 1)];
+  const { kin, seaOnly, sameTime } = related(d, DINOS);
+  const row = (title: string, animals: Dino[]): string => (animals.length ? `<section><h3>${title}</h3><ul>${animals.map((o) => `<li>${tileHtml(o)}</li>`).join('')}</ul></section>` : '');
+  const go = (rel: 'prev' | 'next', o: Dino, key: 'prevAnimal' | 'nextAnimal'): string =>
+    `<a class="go-${rel}" rel="${rel}" href="#/dino/${o.id}"><img src="${artSrc(o.id, state.cute)}" alt="" loading="lazy"><span>${t(l, key)}<b lang="la">${softName(o.name)}</b></span></a>`;
   view.innerHTML = `
     <article class="detail">
-      <div class="detail-top"><a class="chip" href="${backTo}">${icon('next')} ${t(l, 'back')}</a><button type="button" id="fav" class="round heart${isFav ? ' on' : ''}" aria-pressed="${isFav}" aria-label="${t(l, 'favourite')}">${icon('heart')}</button></div>
-      ${artHtml(d, true)}
-      <h2 lang="la">${d.name}</h2>
-      <p class="say">${d.pronounce[l]} <button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}">${icon('sound')}</button></p>
-      <p class="lead">${readable(l, d, 'short', d.short[l])}</p>
-      <div class="detail-do">
-        <a class="chip paint-btn" href="#/mala/${d.id}">${icon('brush')} ${t(l, 'paint')}</a>
-        <a class="chip paint-btn" href="${sceneLink(d)}">${icon('scene')} ${t(l, 'display')}</a>
-        ${canRun(d) ? `<a class="chip paint-btn" href="#/spring/${d.id}">${icon('run')} ${t(l, 'run')}</a>` : ''}
-        <a class="chip paint-btn" href="#/bada/${d.id}">${icon('shower')} ${t(l, 'bath')}</a>
-        <button type="button" id="print-dino" class="chip print-btn">${icon('print')} ${t(l, 'printColour')}</button>
+      <div class="detail-top">
+        <a class="chip" href="${backTo}">${icon('next')} ${t(l, 'back')}</a>
+        <a class="round step" rel="prev" href="#/dino/${before.id}" aria-label="${t(l, 'prevAnimal')}: ${before.name}">${icon('left')}</a>
+        <a class="round step" rel="next" href="#/dino/${after.id}" aria-label="${t(l, 'nextAnimal')}: ${after.name}">${icon('right')}</a>
+        <button type="button" id="fav" class="round heart${isFav ? ' on' : ''}" aria-pressed="${isFav}" aria-label="${t(l, 'favourite')}">${icon('heart')}</button>
       </div>
-      ${scaleHtml(d)}
-      ${factsHtml(d, true)}
+      <div class="detail-head">
+        ${artHtml(d, true)}
+        ${introHtml(d)}
+        <div class="detail-do">
+          <a class="paint-link" href="#/mala/${d.id}"><i>${icon('brush')}</i>${t(l, 'paint')}</a>
+          <a class="scene-link" href="${sceneLink(d)}"><i>${icon('scene')}</i>${t(l, 'display')}</a>
+          ${canRun(d) ? `<a class="run-link" href="#/spring/${d.id}"><i>${icon('run')}</i>${t(l, 'run')}</a>` : ''}
+          <a class="bath-link" href="#/bada/${d.id}"><i>${icon('shower')}</i>${t(l, 'bath')}</a>
+          <button type="button" id="print-dino" aria-label="${t(l, 'printColour')}"><i>${icon('print')}</i>${t(l, 'print')}</button>
+        </div>
+      </div>
+      ${picsHtml(d)}
+      <div class="detail-read">${readHtml(d)}</div>
+      <div class="related">${row(t(l, seaOnly ? 'moreSea' : 'kin'), kin)}${row(t(l, 'sameTime'), sameTime)}</div>
+      <div class="pager">${go('prev', before, 'prevAnimal')}${go('next', after, 'nextAnimal')}</div>
     </article>`;
   fitScale(view, d);
-  const picture = view.querySelector<HTMLElement>('.detail .art img');
-  picture?.addEventListener('click', () => { if (!state.muted) roar(d.id, picture); });
+  const picture = view.querySelector<HTMLImageElement>('.detail .art img');
+  picture?.addEventListener('click', (e) => { if (!state.muted && onAnimal(picture, e.clientX, e.clientY)) roar(d.id, picture); });
   const baby = view.querySelector<HTMLElement>('.detail .art img.baby');
   baby?.addEventListener('click', () => hop(d.id, baby));
   view.querySelector('#print-dino')!.addEventListener('click', () => void printSheet(dinoSheet(d)));
@@ -654,7 +739,7 @@ function renderChallenge(id: string, level?: Level): void {
     roar(d) { if (!state.muted) play(roarSrc(d.id, state.cute)); },
     chime(kind, step) { if (!state.muted) chime(kind, step); },
     say,
-    hasClip: (key) => __CLIPS__.includes(`${key}-${lang()}`),
+    hasClip: (key) => __PROMPTS__.includes(`${key}-${lang()}`),
     sayName(id) { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); },
   });
 }
@@ -689,7 +774,9 @@ let drawn = '';
 function render(visit = true): void {
   applySettings();
   const hash = location.hash;
-  const backInGrid = hash === '#/favoriter' && backTo === hash && drawn === `#/dino/${leftAt.id}`;
+  // The animal to come back to in the grid: the one whose page was open last, which the arrows may have moved on from the one tapped.
+  const last = drawn.startsWith('#/dino/') ? drawn.slice('#/dino/'.length) : '';
+  const backInGrid = hash === '#/favoriter' && backTo === hash && !!last && !!leftAt.id;
   const before = drawn;
   drawn = hash;
   if (hash === '#/tidslinje' || hash === '#/favoriter') backTo = hash;
@@ -756,16 +843,21 @@ function render(visit = true): void {
       wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
       restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); paintings.restore(raw); }),
     });
-  } else if (dino && isOpen(dino)) renderDetail(dino);
+  } else if (dino && isOpen(dino)) {
+    renderDetail(dino);
+    document.title = `${dino.name} | Dinodeck`;
+    // A new page: a screen reader starts at its name, and Tab goes on from there.
+    if (visit && before && before !== hash) view.querySelector<HTMLElement>('h2')!.focus({ preventScroll: true });
+  }
   else if (dino) renderChallenge(dino.id);
   else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
   else if (toPaint) renderChallenge(toPaint.id);
-  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); } });
+  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, say, others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
   else if (toRun) renderChallenge(toRun.id);
-  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
+  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush, say });
   else if (toBath) renderChallenge(toBath.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
-  else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), roar, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say });
+  else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), babies: DINOS.filter((d) => isOpen(d) && d.id in BABIES).map((d) => d.id), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), baby: (id) => babySrc(id, state.cute), roar: (id, el) => roar(id, el, true), hop: (id, el) => { hop(id, el); setTimeout(() => { if (el.isConnected) sayName(id); }, 700); }, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say });
   else if (hash.startsWith('#/scen')) {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
     const [, , selectId, mine] = hash.split('/');
@@ -776,7 +868,9 @@ function render(visit = true): void {
     renderFavorites();
     if (backInGrid) {
       view.scrollTop = leftAt.top;
-      view.querySelector<HTMLElement>(`.tile[href="#/dino/${leftAt.id}"]`)?.focus({ preventScroll: true }); // the keyboard goes on from the same card
+      const tile = view.querySelector<HTMLElement>(`#found .tile[href="#/dino/${last}"]`);
+      tile?.focus({ preventScroll: true }); // the keyboard goes on from the same card
+      if (last !== leftAt.id) tile?.scrollIntoView({ block: 'nearest' });
     }
   }
   else renderDeck();
@@ -811,6 +905,8 @@ document.addEventListener('keydown', (e) => {
   if (!dir || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element).classList.contains('card') || document.querySelector('dialog[open]')) return;
   const card = view.querySelector('#deck') && topCard();
   if (card) flyOff(card, dir, handlers);
+  // On an animal's page they turn to the next or the previous one.
+  view.querySelector<HTMLAnchorElement>(`.step[rel="${dir > 0 ? 'next' : 'prev'}"]`)?.click();
 });
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 

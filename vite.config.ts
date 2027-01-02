@@ -23,8 +23,8 @@ function serviceWorker(): Plugin {
   };
 }
 
-// The read-aloud lines that are recorded, "odd-sv" for prompt-odd-sv.mp3: a new file in public/audio plays from the next build, a missing one is never asked for.
-const CLIPS = readdirSync('public/audio').flatMap((f) => /^prompt-(.+)\.mp3$/.exec(f)?.[1] ?? []);
+/** The spoken lines that exist, as <key>-<lang>. One that is not recorded yet is silence, not a failed request. */
+const PROMPTS = readdirSync('public/audio').flatMap((f) => /^prompt-(.+)\.mp3$/.exec(f)?.[1] ?? []);
 
 // Relative base: the site lives on a subpath (buildapp.se/dinodeck/).
-export default defineConfig({ base: './', define: { __BUILD__: JSON.stringify(BUILD), __CLIPS__: JSON.stringify(CLIPS) }, plugins: [serviceWorker()] });
+export default defineConfig({ base: './', define: { __BUILD__: JSON.stringify(BUILD), __PROMPTS__: JSON.stringify(PROMPTS) }, plugins: [serviceWorker()] });

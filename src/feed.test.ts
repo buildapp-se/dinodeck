@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
-import { FOODS, MOUTHS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall } from './feed.ts';
+import { FOODS, MOUTHS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, menu } from './feed.ts';
 import { startSize } from './sceneView.ts';
 
 const dino = (id: string) => DINOS.find((d) => d.id === id)!;
@@ -96,4 +96,14 @@ test('fitNew: a new animal shows from head to feet on a wide, low stage', () => 
   }
   assert.deepEqual(fitNew({ worldWidth: 600, worldHeight: 400, left: -100, top: 0 }, { y: 0.7, size: 0.2 }, 0.6), { y: 0.7, size: 0.2 }, 'one that fits is left alone');
   assert.ok(floor(wide) < bottom);
+});
+
+test('the page shows food the card stands for: never a steak in the sea, insects where the text says so', () => {
+  for (const d of DINOS) {
+    const { pics, words } = menu(d);
+    assert.ok(pics.length, d.id);
+    assert.equal(pics.includes('meat'), d.diet === 'carnivore' && d.group !== 'marine' && words !== 'insects', d.id);
+    assert.equal(pics.includes('plants'), d.diet === 'herbivore' || d.diet === 'omnivore', d.id);
+    if (words === 'insects') assert.match(JSON.stringify(d), /insekt/i, d.id);
+  }
 });
