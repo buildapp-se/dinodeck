@@ -331,6 +331,20 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .detail-do .run-link { --do: #a8561a; }
 .detail-do .bath-link { --do: #1b7583; }
 .detail .lead { font-weight: 400; }
+/* Reads the whole page. While it reads, the button hangs over the page, so stopping is always one press away. */
+.read-all { height: 48px; margin-top: 14px; }
+.read-all .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding-inline: 16px 20px; background: var(--forest); color: #fff; }
+.read-all svg { width: 24px; height: 24px; }
+.read-all .chip[aria-pressed='true'] { position: fixed; z-index: 3; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px); right: max(20px, env(safe-area-inset-right)); background: var(--heart); box-shadow: var(--shadow-card); }
+.detail :is(section, details, .lead) { scroll-margin: 16px 0 76px; }
+@media (orientation: landscape) and (max-height: 540px) { .read-all .chip[aria-pressed='true'] { bottom: 12px; } }
+/* On a phone the header lies over the page, so it can go away on the way down without the page moving (main.ts, .down). */
+@media (max-width: 699px) and (orientation: portrait) {
+  body:has(.detail) .top { position: fixed; z-index: 3; inset: 0 0 auto; background: var(--page); transition: translate .22s var(--ease-out); }
+  body.down:has(.detail) .top:not(:focus-within) { translate: 0 -100%; }
+  #view:has(.detail) { padding-top: calc(max(12px, env(safe-area-inset-top)) + 56px); }
+  .detail section, .detail details, .detail .lead { scroll-margin-top: 80px; }
+}
 
 .nav {
   display: grid;
@@ -921,11 +935,19 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .loupe::before { content: ''; position: absolute; z-index: -2; left: 88%; top: 92%; width: 30%; height: 11%; border-radius: 4px 12px 12px 4px; background: #a8742c; box-shadow: inset 0 -5px 0 rgb(46 26 12 / .25); transform: rotate(45deg); transform-origin: 0 50%; }
 .loupe img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
-/* A picture beside its words: what the sound came from. */
-.know li.beside { margin: 10px 0 10px -20px; }
+/* A picture beside its words. */
+li.beside { margin: 10px 0 10px -20px; }
 .beside { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 10px; }
 .sound-pic { display: block; padding: 8px 4px 4px 8px; border-radius: var(--r-m); background: #f6eedc; overflow: hidden; }
 .sound-pic svg { display: block; width: 100%; height: auto; }
+/* The animal's own head, held by its mouth or its eye (soundPics.ts). */
+.sound-pic.own { position: relative; aspect-ratio: 1.4; padding: 0; }
+.sound-pic.own > * { position: absolute; }
+.sound-pic.own svg { inset: 0; }
+.sound-pic.own .little { left: 4%; bottom: 6%; width: 32%; }
+.sound-pic[data-kind='water'] { background: #8fc6d4; }
+.pic-sound .guess { flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; }
+.pic-sound > p { margin-top: 10px; }
 /* The colours of the painting, dabbed out like paint, and how sure they are. */
 .paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 8px; }
 .paints span { display: flex; }
@@ -960,15 +982,23 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .pager .go-prev img { scale: -1 1; }
 .pager span { min-width: 0; font-size: .9rem; }
 .pager b { display: block; font-size: 1.05rem; overflow-wrap: anywhere; }
-@media (max-width: 380px) { :is(.scroll, .detail) h3 { font-size: 1.15rem; } }
+@media (max-width: 380px) { :is(.scroll, .detail) h3 { font-size: 1.15rem; } .detail-do > * { font-size: .8125rem; white-space: nowrap; } }
 @media (max-width: 480px) { .pager img { display: none; } }
+@media (max-width: 340px) { .detail-top { gap: 4px; } .detail-top .chip { padding-inline: 8px 12px; } .pager b { font-size: .92rem; } .pager a { padding-inline: 8px; } }
 /* Food and weight share a row on a phone. */
 @media (max-width: 699px) {
   .detail .pics { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
   .detail .pics > :not(.pic-food, .pic-weight) { grid-column: 1 / -1; }
   .detail .plate-of { gap: 6px; padding: 10px 8px; background: #f6eedc; }
-  .detail :is(.pic-food, .pic-weight) h3 { font-size: 1.1rem; }
-  .related .tile .art { aspect-ratio: 2 / 1; }
+  .detail :is(.pic-food, .pic-weight) h3 { font-size: clamp(.98rem, 4.5vw, 1.1rem); white-space: nowrap; }
+  .related .tile .art { aspect-ratio: 9 / 4; }
+  .detail { margin: 4px auto 12px; padding: 12px 18px 18px; }
+  .detail .art { aspect-ratio: 900 / 560; margin-block: 10px 10px; }
+  .detail h3 { margin-top: 20px; }
+  .detail-long .more { margin-top: 16px; }
+  .pager { margin-top: 18px; }
+  .detail .beside { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+  .closer { padding-bottom: 12px; } /* the handle stays clear of the next heading's button */
   .detail .amount { height: 116px; margin-top: 10px; padding: 8px; justify-content: center; align-content: center; gap: 6px 4px; border-radius: var(--r-m); background: #f6eedc; }
   .detail .amount[data-of='slim'] svg { height: 54px; }
   .detail .amount[data-of='slim']:has(svg:nth-child(4)) svg { height: 44px; }
@@ -993,7 +1023,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .detail > :is(.detail-head, .detail-read, .detail-long) { float: left; clear: left; width: calc(47% - 20px); }
   .detail > :is(.pics, .detail-sources) { float: right; clear: right; width: calc(53% - 20px); }
   .detail > :is(.related, .pager) { clear: both; }
-  .detail-sources { padding-top: 12px; }
+  .detail-sources { padding-top: 40px; } /* clear of the magnifying glass's handle */
+  .detail > .detail-sources.left { float: left; clear: left; width: calc(47% - 20px); padding-top: 0; }
   .related { padding-top: 24px; }
   .detail .art { aspect-ratio: 900 / 500; /* the row of buttons above the fold at 1280x800 */ }
   .related .tile { font-size: .9rem; }
@@ -1030,7 +1061,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   vertical-align: middle;
   cursor: pointer;
 }
-.muted .snd, .muted .listen, .muted .guess, .muted .say-btn { display: none; }
+.muted .read-all, .muted .snd, .muted .listen, .muted .guess, .muted .say-btn { display: none; }
 /* The word being read aloud, so a beginning reader can follow along (main.ts, readable). */
 .w { border-radius: 4px; transition: background-color 0.08s; }
 .w.now { background: var(--accent); color: var(--ink); }

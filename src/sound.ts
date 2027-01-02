@@ -8,6 +8,8 @@ const decoded = new Map<string, Promise<AudioBuffer>>();
 // Decoded sound is raw samples, about 20 times the mp3: keep only the most recent ones.
 const KEEP = 24;
 let taps = 0;
+/** Told when the reading in progress is cut off. */
+let lost: (() => void) | undefined;
 
 /** The shared audio context, or undefined where the browser has no Web Audio: then the app runs silent instead of failing. */
 function audioCtx(): AudioContext | undefined {
@@ -41,23 +43,38 @@ export const STOP_MS = 400;
 
 /**
  * Plays sentences put together from clips, one after the other. Another sound, or `alive` turning false, ends it where it is.
- * `onPart` comes as each clip starts, counted over all sentences, so a picture can follow. `done` only when all of it was heard.
+ * `onPart` comes as each clip starts, counted over all sentences, so a picture can follow. `done` only when all of it was heard, `onCut` when another sound or a missing clip ended it.
  */
-export function playLines(lines: readonly (readonly string[])[], alive: () => boolean, onPart?: (i: number) => void, done?: () => void): void {
+export function playLines(lines: readonly (readonly string[])[], alive: () => boolean, onPart?: (i: number, elapsed: () => number | null) => void, done?: () => void, onCut?: () => void): void {
   const audio = audioCtx();
   if (!audio) { done?.(); return; }
   const clips = lines.flatMap((line) => line.map((url, i) => ({ url, pause: i < line.length - 1 ? JOIN_MS : STOP_MS })));
   for (const { url } of clips) load(audio, url).catch(() => {}); // fetched ahead: the pauses are ours, not the network's
   const next = (i: number): void => {
     const clip = clips[i];
+    lost = undefined; // the next clip is not another sound
     if (!alive()) return;
     if (!clip) return done?.();
-    play(clip.url, () => onPart?.(i), () => {
+    play(clip.url, (elapsed) => onPart?.(i, elapsed), () => {
       const now = taps;
       setTimeout(() => { if (now === taps) next(i + 1); }, clip.pause);
     });
+    lost = onCut;
   };
   next(0);
+}
+
+/** Stops what is playing, and what is still loading. */
+export function quiet(): void {
+  taps++;
+  const cut = lost;
+  lost = undefined;
+  if (ctx) {
+    volume?.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    playing?.stop(ctx.currentTime + 0.15);
+  }
+  playing = undefined;
+  cut?.();
 }
 
 /** Plays one sound, cutting off the one before it. Has to be called from a tap: browsers allow no sound before one.
@@ -67,10 +84,8 @@ export function play(url: string, onStart?: (elapsed: () => number | null) => vo
   const audio = audioCtx();
   if (!audio) return;
   // The last tap wins: stop now, and a slower sound that finishes loading later stays quiet.
-  const tap = ++taps;
-  volume?.gain.setTargetAtTime(0, audio.currentTime, 0.03);
-  playing?.stop(audio.currentTime + 0.15);
-  playing = undefined;
+  quiet();
+  const tap = taps;
   const buffer = load(audio, url);
   buffer
     .then((b) => {
@@ -86,7 +101,10 @@ export function play(url: string, onStart?: (elapsed: () => number | null) => vo
       onStart?.(() => (playing === source ? audio.currentTime - t0 : null));
     })
     // No sound this time (offline before the files were saved, say). The card works without it, so nothing is shown.
-    .catch(() => decoded.delete(url));
+    .catch(() => {
+      decoded.delete(url);
+      if (tap === taps) quiet();
+    });
 }
 
 // Five notes of a major scale: each star in the challenge rings one step higher.

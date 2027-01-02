@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { JOIN_MS, STOP_MS, chime, hush, peep, play, playLines } from './sound.ts';
+import { JOIN_MS, STOP_MS, chime, hush, peep, play, playLines, quiet } from './sound.ts';
 
 // Node has no Web Audio, like WebKit (Playwright) on Windows: the sounds stay silent instead of throwing.
 test('sounds without Web Audio do nothing and do not throw', () => {
@@ -49,11 +49,22 @@ test('a sentence from clips: in order, a short pause inside it and a longer one 
   t.mock.timers.tick(STOP_MS);
   assert.deepEqual([heard, parts, done], [['name', 'ate', 'others'], [0, 1, 2], 1]);
 
-  playLines([['one', 'two']], () => true, undefined, () => done++);
+  let cut = 0;
+  playLines([['one', 'two']], () => true, undefined, () => done++, () => cut++);
   await settle();
   const one = current!;
   play('tap'); await settle();
   one.onended!();
   t.mock.timers.tick(5000); await settle();
-  assert.deepEqual([heard.slice(3), done], [['one', 'tap'], 1]);
+  assert.deepEqual([heard.slice(3), done, cut], [['one', 'tap'], 1, 1]);
+
+  // The whole page read aloud: the same button stops it, in a clip or in the pause after one.
+  for (const inPause of [false, true]) {
+    playLines([['a'], ['b']], () => true, undefined, () => done++, () => cut++);
+    await settle();
+    if (inPause) current!.onended!();
+    quiet();
+    t.mock.timers.tick(5000); await settle();
+  }
+  assert.deepEqual([heard.slice(5), done, cut], [['a', 'a'], 1, 3]);
 });

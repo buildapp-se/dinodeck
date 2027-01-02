@@ -29,6 +29,8 @@ export const UI = {
   about: { sv: 'ungefär', en: 'about' },
   sound: { sv: 'Hur lät den?', en: 'What did it sound like?' },
   listen: { sv: 'Lyssna', en: 'Listen' },
+  readAll: { sv: 'Läs för mig', en: 'Read to me' },
+  stopReading: { sv: 'Sluta läsa', en: 'Stop reading' },
   sayName: { sv: 'Hör namnet', en: 'Hear the name' },
   soundGuess: {
     sv: 'Ingen har hört djuret på riktigt. Ljudet är en gissning.',
@@ -332,7 +334,7 @@ export const num = (lang: Lang, n: number): string => new Intl.NumberFormat(loca
 
 /** The name with a soft hyphen before its last part, so a narrow box breaks it as "Compso-gnathus", not "Compsognathu s". */
 export const softName = (name: string): string =>
-  name.replace(/(\p{L})((?:saurus|lophus|gnathus|pterus|pteryx|ceratops|rhynchus|coatlus)(?: |$))/u, '$1\u00ad$2');
+  name.replace(/(\p{L})((?:saurus|lophus|gnathus|pterus|pteryx|ceratops|rhynchus|coatlus|stropheus)(?: |$))/u, '$1\u00ad$2');
 
 /** A name inside a sentence, with the mark after it: moves to the next line in one piece, and breaks at its soft hyphen only when wider than the box. */
 export const nameHtml = (name: string, mark = ''): string => `<span class="name">${softName(name)}${mark}</span>`;

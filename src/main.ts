@@ -3,11 +3,11 @@ import { attachDrag, flyOff, keyMove, type DragHandlers } from './deck.ts';
 import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
-import { FACT_PICS } from './factPics.ts';
+import { FACT_PICS, MORE_PICS } from './factPics.ts';
 import { PERSON, drawRow, lengthRow } from './compare.ts';
 import { CLOSER } from './closer.ts';
 import { drawMeal, mealOf } from './meals.ts';
-import { SOUND_KIND, SOUND_PICS } from './soundPics.ts';
+import { soundPic } from './soundPics.ts';
 import { SIZE_NOTE, sourcesOf, type Part } from './sources.ts';
 import { SWATCHES } from './swatches.ts';
 import { sideOf, sideSrc } from './side.ts';
@@ -16,7 +16,7 @@ import { related } from './kin.ts';
 import { BOUNDS, START_MYA, midMya } from './timeline.ts';
 import { dinoSheet, printSheet, sceneSheet } from './print.ts';
 import { renderBath } from './bathView.ts';
-import { chime, hush, peep, play, playLines, wakeSound } from './sound.ts';
+import { chime, hush, peep, play, playLines, quiet, wakeSound } from './sound.ts';
 import { DINOS } from './catalog.ts';
 import READ_EN from './read-en.json';
 import READ_SV from './read-sv.json';
@@ -218,14 +218,16 @@ function readable(l: Lang, d: Dino, key: string, text: string): string {
   return `${words.slice(0, last)}<span class="last">${words.slice(last)}${readBtn(l, clipName(l, d, key))}</span>`;
 }
 
-/** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. The first has a picture. */
+/** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. The first has a picture, often one more. */
 function didYouKnow(l: Lang, d: Dino): string {
   const facts = d.facts.map((f) => f[l]);
   const times = clipFor(l, d, 'facts', facts.join(' '));
   let at = 0;
   const items = facts.map((f, i) => {
     const words = times ? spans(clipName(l, d, 'facts'), f, times.slice(at, (at += f.split(' ').length))) : f;
-    return i ? `<li>${words}</li>` : `<li class="beside"><span class="sound-pic" aria-hidden="true">${FACT_PICS[d.id]}</span><span>${words}</span></li>`;
+    const more = MORE_PICS[d.id];
+    const picture = i ? more?.[0] === i && more[2] : FACT_PICS[d.id];
+    return picture ? `<li class="beside"><span class="sound-pic" aria-hidden="true">${picture}</span><span>${words}</span></li>` : `<li>${words}</li>`;
   });
   return `<h3>${t(l, 'didYouKnow')}${times ? readBtn(l, clipName(l, d, 'facts')) : ''}</h3><ul>${items.join('')}</ul>`;
 }
@@ -245,15 +247,15 @@ function introHtml(d: Dino, picture = ''): string {
     ${picture ? means : ''}`;
 }
 
-/** How it may have sounded: which part of the body the text is about, as a small picture, and a guess to listen to. */
+/** How it may have sounded: its own head with the part the text is about, a guess to listen to, and the text across the whole width. */
 function soundHtml(d: Dino): string {
   const l = lang();
   return `
     <section class="pic-sound">
       <h3>${t(l, 'sound')}</h3>
-      <div class="beside"><span class="sound-pic" aria-hidden="true">${SOUND_PICS[SOUND_KIND[d.id]!]}</span>
-      <p>${own(d, 'sound')}</p></div>
-      <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p>
+      <div class="beside">${soundPic(d.id, artSrc(d.id, state.cute), state.cute, babySrc(d.id in BABIES ? d.id : 'egg', state.cute && d.id in BABIES))}
+      <p class="guess"><button type="button" class="chip listen" data-sound="${d.id}-call">${icon('sound')} ${t(l, 'listen')}</button><span>${t(l, 'soundGuess')}</span></p></div>
+      <p>${own(d, 'sound')}</p>
     </section>`;
 }
 
@@ -709,6 +711,9 @@ wide.addEventListener('change', () => { if (view.querySelector('#deck')) render(
 const filter: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
 // The card opened from the grid and how far down it was: 70 animals are a long way to scroll again.
 const leftAt = { id: '', top: 0 };
+// How far down each animal's page was when it was left, for the browser's Back.
+const pageTops = new Map<string, number>();
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const filtering = (): boolean => !!(filter.q || filter.fav || filter.period || filter.diet || filter.group);
 const clearFilter = (): void => void Object.assign(filter, { q: '', fav: false, period: '', diet: '', group: '' } satisfies Filter);
@@ -861,6 +866,7 @@ function renderDetail(d: Dino): void {
       <div class="detail-head">
         ${artHtml(d, true)}
         ${introHtml(d)}
+        <div class="read-all"><button type="button" class="chip" aria-pressed="false">${icon('sound')}<span>${t(l, 'readAll')}</span></button></div>
         <div class="detail-do">
           <a class="paint-link" href="#/mala/${d.id}"><i>${icon('brush')}</i>${t(l, 'paint')}</a>
           <a class="scene-link" href="${sceneLink(d)}"><i>${icon('scene')}</i>${t(l, 'display')}</a>
@@ -877,6 +883,12 @@ function renderDetail(d: Dino): void {
       <div class="pager">${go('prev', before, 'prevAnimal')}${go('next', after, 'nextAnimal')}</div>
     </article>`;
   fitScale(view, d);
+  // Two columns are never equally long: the sources go under the shorter one (style.css, .detail-sources.left).
+  const [pics, long, sources] = ['.pics', '.detail-long', '.detail-sources'].map((s) => view.querySelector<HTMLElement>(s)!) as [HTMLElement, HTMLElement, HTMLElement];
+  new ResizeObserver(() => sources.classList.toggle('left', long.getBoundingClientRect().bottom < pics.getBoundingClientRect().bottom)).observe(pics);
+  const readAll = view.querySelector<HTMLElement>('.read-all')!;
+  if (view.querySelectorAll('.detail [data-read]').length < 2) readAll.remove();
+  else readAll.firstElementChild!.addEventListener('click', () => readPage(readAll.firstElementChild as HTMLButtonElement));
   const picture = view.querySelector<HTMLImageElement>('.detail .art img');
   picture?.addEventListener('click', (e) => { if (!state.muted && onAnimal(picture, e.clientX, e.clientY)) roar(d.id, picture); });
   const baby = view.querySelector<HTMLElement>('.detail .art img.baby');
@@ -887,6 +899,25 @@ function renderDetail(d: Dino): void {
     render();
     view.querySelector<HTMLElement>('#fav')?.focus(); // the page is rebuilt: keep keyboard and screen reader on the heart
   });
+}
+
+/** Reads every part of the page that has a clip, one after the other, and brings each into sight. The same button, any other sound or leaving the page ends it. */
+function readPage(btn: HTMLButtonElement): void {
+  const show = (on: boolean): void => {
+    btn.setAttribute('aria-pressed', String(on));
+    btn.innerHTML = `${icon(on ? 'stop' : 'sound')}<span>${t(lang(), on ? 'stopReading' : 'readAll')}</span>`;
+  };
+  if (btn.ariaPressed === 'true') return quiet();
+  const parts = [...view.querySelectorAll<HTMLElement>('.detail [data-read]')];
+  const stop = (): void => show(false);
+  show(true);
+  playLines(parts.map((p) => [readSrc(p.dataset.read!)]), () => btn.isConnected, (i, elapsed) => {
+    const part = parts[i]!;
+    part.closest('details')?.setAttribute('open', '');
+    const section = part.closest<HTMLElement>('section, details, .lead')!;
+    (section.offsetHeight < view.clientHeight * 0.8 ? section : part.closest('p') ?? section).scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+    lightWords(part.dataset.read!, elapsed);
+  }, stop, stop);
 }
 
 /** `id` is the card asked for with "Vinn mig"; without it the card of a round already begun is the prize, or else the next one to win. */
@@ -978,12 +1009,15 @@ function render(visit = true): void {
   // What was begun is left: the time that was up is up now.
   if (visit && !parentOpen && due() && !asleep()) update(() => { state.sleptOn = today(); });
   showMoon();
+  if (view.querySelector('.read-all [aria-pressed="true"]')) quiet(); // the page being read is left
+  if (before.startsWith('#/dino/')) pageTops.set(before, view.scrollTop);
   nav.hidden = asleep() && !parentOpen;
   if (nav.hidden) return renderSleep();
   view.scrollTop = 0; // a long favourites list scrolled down would open the next view halfway down
   const dino = hash.startsWith('#/dino/') ? byId.get(hash.slice('#/dino/'.length)) : undefined;
   // A card keeps its list in the history entry, so "back" still leads there after a reload or a return from another page.
-  if (dino) { if (typeof history.state?.backTo === 'string') backTo = history.state.backTo; else history.replaceState({ backTo }, ''); }
+  const beenHere = typeof history.state?.backTo === 'string'; // a new visit has no state yet
+  if (dino) { if (beenHere) backTo = history.state.backTo; else history.replaceState({ backTo }, ''); }
   const toPaint = hash.startsWith('#/mala/') ? byId.get(hash.slice('#/mala/'.length)) : undefined;
   const running = hash.startsWith('#/spring/') ? byId.get(hash.slice('#/spring/'.length)) : undefined;
   const toRun = running && canRun(running) ? running : undefined;
@@ -1044,6 +1078,7 @@ function render(visit = true): void {
     });
   } else if (dino && isOpen(dino)) {
     renderDetail(dino);
+    if (beenHere) view.scrollTop = pageTops.get(hash) ?? 0;
     document.title = `${dino.name} | Dinodeck`;
     // A new page: a screen reader starts at its name, and Tab goes on from there.
     if (visit && before && before !== hash) view.querySelector<HTMLElement>('h2')!.focus({ preventScroll: true });
@@ -1122,7 +1157,7 @@ document.addEventListener('keydown', (e) => {
   const strip = e.key === 'Home' || e.key === 'End' ? view.querySelector('.strip') : null;
   if (!strip || document.querySelector('dialog[open]')) return;
   e.preventDefault();
-  strip.scrollTo({ left: e.key === 'Home' ? 0 : strip.scrollWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  strip.scrollTo({ left: e.key === 'Home' ? 0 : strip.scrollWidth, behavior: calm.matches ? 'auto' : 'smooth' });
 });
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 
@@ -1135,16 +1170,28 @@ document.addEventListener('click', (e) => {
   if (sound && !state.muted) play(`audio/${sound}.mp3`);
   const read = (e.target as Element).closest<HTMLElement>('[data-read]');
   if (!read || state.muted) return;
-  const words = [...document.querySelectorAll<HTMLElement>(`.w[data-clip="${read.dataset.read}"]`)];
-  play(`audio/read/${read.dataset.read}.mp3`, (elapsed) => {
-    const tick = (): void => {
-      const s = elapsed();
-      for (const w of words) w.classList.toggle('now', s !== null && s >= +w.dataset.at! && s < +w.dataset.to!);
-      if (s !== null) requestAnimationFrame(tick);
-    };
-    tick();
-  });
+  play(readSrc(read.dataset.read!), (elapsed) => lightWords(read.dataset.read!, elapsed));
 });
+const readSrc = (clip: string): string => `audio/read/${clip}.mp3`;
+/** Lights each word while the voice says it. */
+function lightWords(clip: string, elapsed: () => number | null): void {
+  const words = [...document.querySelectorAll<HTMLElement>(`.w[data-clip="${clip}"]`)];
+  const tick = (): void => {
+    const s = elapsed();
+    for (const w of words) w.classList.toggle('now', s !== null && s >= +w.dataset.at! && s < +w.dataset.to!);
+    if (s !== null) requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+// An animal's page is long and a phone is small: the header goes away on the way down and comes back on the way up (style.css, .down).
+let scrolledTo = 0;
+view.addEventListener('scroll', () => {
+  const top = Math.min(Math.max(view.scrollTop, 0), view.scrollHeight - view.clientHeight); // a bounce at either end is no turn
+  if (Math.abs(top - scrolledTo) < 8) return;
+  document.body.classList.toggle('down', top > scrolledTo && top > 70);
+  scrolledTo = top;
+}, { passive: true });
 
 // A second tab tap before the first animation ends skips that animation (render still runs) and rejects its `ready`: not an error.
 // A throwing render still surfaces through `updateCallbackDone`.
