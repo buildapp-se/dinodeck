@@ -63,14 +63,14 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
 export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched' | 'gold', string[]> & { wonOn: Record<string, string> };
 const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], gold: [], wonOn: {} });
 
-/** How far an animal has come in the games: runs and baths finished, each new one has something new in it, and the flowers it keeps. */
-export interface Games { runs: number; baths: number; charms: number }
-export const NO_GAMES: Games = { runs: 0, baths: 0, charms: 0 };
+/** How far an animal has come in the games: runs and baths finished, each new one has something new in it, the flowers it keeps, and how many thirds of the next one it has. */
+export interface Games { runs: number; baths: number; charms: number; petals: number }
+export const NO_GAMES: Games = { runs: 0, baths: 0, charms: 0, petals: 0 };
 function parseGames(raw: unknown): Record<string, Games> {
   const count = (v: unknown): number => (Number.isInteger(v) ? clamp(v, 0, 999, 0) : 0);
   const all = typeof raw === 'object' && raw !== null ? Object.entries(raw) : [];
   // Also for an animal only a newer version knows: nothing here lists them.
-  return Object.fromEntries(all.filter(([id, g]) => isId(id) && typeof g === 'object' && g !== null).slice(0, MAX_LATER).map(([id, g]) => [id, { runs: count(g.runs), baths: count(g.baths), charms: count(g.charms) }]));
+  return Object.fromEntries(all.filter(([id, g]) => isId(id) && typeof g === 'object' && g !== null).slice(0, MAX_LATER).map(([id, g]) => [id, { runs: count(g.runs), baths: count(g.baths), charms: count(g.charms), petals: Math.min(2, count(g.petals)) }]));
 }
 
 /** A challenge begun but not won: picking the same age for the same card goes on from its stars. */

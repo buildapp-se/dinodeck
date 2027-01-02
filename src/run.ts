@@ -187,6 +187,8 @@ export function lesson(run: Run): { item: Item; left: number } | null {
 const FINE = 0.88;
 /** So many well-timed jumps in a run fill the flower. A whole trail or the golden piece does it alone. */
 export const FILL = 3;
+/** How full the flower is after a run that began with `before` and had `got` well-timed jumps: always a little fuller, so a child who only hammers or watches gets one as well, more seldom. */
+export const fuller = (before: number, got: number): number => Math.min(FILL, before + Math.max(1, got));
 /** What a jump that was waited for is at its top over, since `before`. */
 export const timed = (run: Run, before: number): Item[] => (run.neat && run.h > FINE ? run.items.filter((i) => (i.kind === 'high' || i.kind === 'top' || i.kind === 'mud' || i.kind === 'log') && i.at > before && i.at <= run.now) : []);
 
