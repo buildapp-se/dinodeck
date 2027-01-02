@@ -116,7 +116,7 @@ export function bathFrame(w: number, h: number, ratio: number, panel = 0): { wid
   const side = low && panel ? Math.min(0.45 * w, 300) : 0;
   const room = 0.92 * h - foot - (panel ? 12 : 62); // over its head: the words that say what to do
   const width = Math.min(0.94 * (w - side), 900, room / ratio);
-  return { width, lift: foot + (panel ? 0.5 : 0.3) * Math.max(0, room - width * ratio), side };
+  return { width, lift: foot + (panel ? 0.1 : 0.3) * Math.max(0, room - width * ratio), side };
 }
 
 export function renderBath(view: HTMLElement, ctx: BathContext): void {
@@ -127,7 +127,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     <section class="bath">
       <h2 class="visually-hidden">${t(l, 'bath')} <span lang="la">${d.name}</span></h2>
       <div class="run-top"><a class="chip" href="${ctx.back}">${icon('next')} ${t(l, 'back')}</a></div>
-      <div class="stage bath-stage">
+      <div class="stage bath-stage${d.group === 'marine' ? ' swims' : ''}">
         <img class="bg" src="img/bg-spring.webp" alt="">
         <div class="washed"><div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><canvas aria-hidden="true"></canvas></div><div class="stuck" aria-hidden="true"></div></div>
         <img class="bg shallow" src="img/bg-spring.webp" alt="">
