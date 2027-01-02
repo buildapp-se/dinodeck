@@ -15,6 +15,8 @@ interface Land {
   sky: Box;
   /** Sand in the middle of the water: a splash there moves up to the river behind it. */
   bank?: Box;
+  /** Open water wide enough for an animal: from x, the waterline, to x. */
+  swim: readonly [number, number, number];
   /** Open water where a fish leaps on its own. */
   pool: Point;
   /** The ways lava runs down the slope. None: that mountain is a mesa, and boulders fall instead. */
@@ -25,14 +27,14 @@ const line = (...p: number[]): Point[] => Array.from({ length: p.length / 2 }, (
 
 export const LANDS: Record<Period, Land> = {
   triassic: {
-    peak: [0.1, 0.12, 0.42, 0.3], top: { x: 0.285, y: 0.14 }, water: [0.05, 0.4, 1, 0.49], sky: [0.46, 0.04, 0.76, 0.3], pool: { x: 0.56, y: 0.445 }, dust: '#d9905f',
+    peak: [0.1, 0.12, 0.42, 0.3], top: { x: 0.285, y: 0.14 }, water: [0.05, 0.4, 1, 0.49], sky: [0.46, 0.04, 0.76, 0.3], swim: [0.16, 0.462, 0.98], pool: { x: 0.56, y: 0.445 }, dust: '#d9905f',
   },
   jurassic: {
-    peak: [0.52, 0.17, 0.74, 0.31], top: { x: 0.628, y: 0.193 }, water: [0.22, 0.41, 0.74, 0.52], sky: [0.26, 0.04, 0.5, 0.3], pool: { x: 0.5, y: 0.47 }, dust: '#d3a066',
+    peak: [0.52, 0.17, 0.74, 0.31], top: { x: 0.628, y: 0.193 }, water: [0.22, 0.41, 0.74, 0.52], sky: [0.26, 0.04, 0.5, 0.3], swim: [0.27, 0.49, 0.7], pool: { x: 0.5, y: 0.47 }, dust: '#d3a066',
     lava: [line(0.622, 0.192, 0.614, 0.222, 0.598, 0.248, 0.58, 0.282), line(0.63, 0.194, 0.634, 0.225, 0.628, 0.255, 0.634, 0.292), line(0.638, 0.192, 0.644, 0.206, 0.65, 0.222, 0.654, 0.24)],
   },
   cretaceous: {
-    peak: [0.58, 0.14, 0.84, 0.31], top: { x: 0.717, y: 0.157 }, water: [0.27, 0.37, 1, 0.5], sky: [0.28, 0.03, 0.56, 0.3], bank: [0.27, 0.42, 0.66, 0.475], pool: { x: 0.68, y: 0.45 }, dust: '#e0bd80',
+    peak: [0.58, 0.14, 0.84, 0.31], top: { x: 0.717, y: 0.157 }, water: [0.27, 0.37, 1, 0.5], sky: [0.28, 0.03, 0.56, 0.3], bank: [0.27, 0.42, 0.66, 0.475], swim: [0.54, 0.462, 0.97], pool: { x: 0.68, y: 0.45 }, dust: '#e0bd80',
     lava: [line(0.705, 0.158, 0.696, 0.195, 0.676, 0.225, 0.65, 0.258), line(0.717, 0.16, 0.72, 0.2, 0.713, 0.235, 0.72, 0.28), line(0.729, 0.158, 0.738, 0.18, 0.75, 0.2, 0.762, 0.216)],
   },
 };

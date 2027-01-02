@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
 import { eats } from './feed.ts';
-import { GOAL, HIGH, JUMP_MS, REACH, canRun, foodFor, hopTo, jump, newRun, step, type Run } from './run.ts';
+import { GOAL, HIGH, JUMP_MS, REACH, canRun, cleared, foodFor, hopTo, jump, lesson, newRun, step, type Run } from './run.ts';
 import { runFrame } from './runView.ts';
 
 /** Seeded, so a failing course can be run again. */
@@ -83,7 +83,7 @@ test('1 000 courses: all of it can be reached, and the run ends without a single
     assert.equal(good.mud, 0, `seed ${seed}: clean when it jumps the puddles`);
     assert.ok(good.s > 16 && good.s < 30, `seed ${seed}: ${good.s} s`);
     const still = play(newRun(flies, seeded(seed)), false);
-    assert.ok(still.s < 90, `seed ${seed}: ${still.s} s without a tap`);
+    assert.ok(still.s < 62, `seed ${seed}: ${still.s} s without a tap`);
   }
 });
 
@@ -95,6 +95,24 @@ test('the course: time to land and jump again between any two, food in every thr
     const [ats, kinds] = [[...all.keys()], [...all.values()]];
     ats.slice(1).forEach((at, i) => assert.ok(at - ats[i]! > 2 * JUMP_MS));
     kinds.slice(2).forEach((_, i) => assert.ok(kinds.slice(i, i + 3).some((k) => k !== 'mud')));
+  }
+});
+
+test('the first jump: the second piece always hangs high, the lesson ends with the first jump, and dry feet are noticed once', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const run = newRun(false, seeded(seed));
+    assert.deepEqual(run.items.slice(0, 2).map((i) => i.kind), ['low', 'high']);
+    assert.equal(lesson(run)!.item, run.items[1]);
+    jump(run);
+    assert.equal(lesson(run), null);
+  }
+  for (const dry of [true, false]) {
+    const run = newRun(false, seeded(1));
+    Object.assign(run, { now: 5000, items: [{ kind: 'mud', at: 5000 + JUMP_MS / 2 }, { kind: 'low', at: 20_000 }] });
+    if (dry) jump(run);
+    let times = 0;
+    for (let i = 0; i < 100; i++) { const before = run.now; step(run, 16); times += cleared(run, before).length; }
+    assert.equal(times, dry ? 1 : 0);
   }
 });
 

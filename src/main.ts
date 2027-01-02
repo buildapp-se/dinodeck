@@ -302,12 +302,15 @@ function showFace(card: HTMLElement, back: boolean): void {
   card.querySelector<HTMLElement>('.back')!.inert = !back;
 }
 
-/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). */
-const say = (key: string): void => { if (!state.muted) play(`audio/prompt-${key}-${lang()}.mp3`); };
+/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
+const say = (key: string): void => { if (!state.muted && __PROMPTS__.includes(`${key}-${lang()}`)) play(`audio/prompt-${key}-${lang()}.mp3`); };
 
-/** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. */
-function roar(id: string, picture: HTMLElement): void {
-  if (!state.muted) play(roarSrc(id, state.cute));
+const NAME_MS = 1500;
+const sayName = (id: string): void => { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); };
+/** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. `named`: then its name, soon enough to be heard before the next find. */
+function roar(id: string, picture: HTMLElement, named = false): void {
+  const name = (): void => { if (named && picture.isConnected) sayName(id); };
+  if (!state.muted) play(roarSrc(id, state.cute), (elapsed) => { setTimeout(() => { if (elapsed() !== null) name(); }, NAME_MS); }, name);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   picture.animate([{ transform: 'none' }, { transform: 'scale(1.07) rotate(-2deg)' }, { transform: 'none' }], { duration: 350, composite: 'add' }); // added to the place and turn an animal in the scene already has
 }
@@ -851,12 +854,12 @@ function render(visit = true): void {
   else if (dino) renderChallenge(dino.id);
   else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
   else if (toPaint) renderChallenge(toPaint.id);
-  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); } });
+  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, say, others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
   else if (toRun) renderChallenge(toRun.id);
-  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
+  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush, say });
   else if (toBath) renderChallenge(toBath.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
-  else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), roar, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say });
+  else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), babies: DINOS.filter((d) => isOpen(d) && d.id in BABIES).map((d) => d.id), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), baby: (id) => babySrc(id, state.cute), roar: (id, el) => roar(id, el, true), hop: (id, el) => { hop(id, el); setTimeout(() => { if (el.isConnected) sayName(id); }, 700); }, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say });
   else if (hash.startsWith('#/scen')) {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
     const [, , selectId, mine] = hash.split('/');
