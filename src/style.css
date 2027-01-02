@@ -1035,7 +1035,7 @@ li.beside { margin: 10px 0 10px -20px; }
 .pager span { min-width: 0; font-size: .9rem; }
 .pager b { display: block; font-size: 1.05rem; overflow-wrap: anywhere; }
 @media (max-width: 380px) { :is(.scroll, .detail) h3 { font-size: 1.15rem; } .detail-do > * { font-size: .8125rem; white-space: nowrap; } }
-@media (max-width: 480px) { .pager img { display: none; } }
+@media (max-width: 480px) { .pager :is(.go-prev, .go-next) { flex-direction: column; justify-content: center; gap: 4px; text-align: center; } }
 @media (max-width: 340px) { .detail-top { gap: 4px; } .detail-top .chip { padding-inline: 8px 12px; } .pager b { font-size: .92rem; } .pager a { padding-inline: 8px; } }
 /* Food and weight share a row on a phone. */
 @media (max-width: 699px) {

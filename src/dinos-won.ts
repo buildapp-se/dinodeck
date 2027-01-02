@@ -484,8 +484,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'known',
     colourText: {
-      sv: 'Forskare har undersökt en enda fjäder. Den var troligen svart, men alla är inte säkra på att den kom från just Archaeopteryx. Det bruna och ljusa vet ingen något om.',
-      en: 'Scientists have studied a single feather. It was probably black, but not everyone is sure it came from Archaeopteryx. Nobody knows about the brown and pale parts.',
+      sv: 'Forskare har undersökt en enda fjäder. Den var troligen svart, men alla är inte säkra på att den kom från just Archaeopteryx. Ingen vet om resten var brunt och ljust, som i bilden.',
+      en: 'Scientists have studied a single feather. It was probably black, but not everyone is sure it came from Archaeopteryx. Nobody knows if the rest was brown and pale, as in the picture.',
     },
     colourDisputed: true,
   },
@@ -501,7 +501,7 @@ export const WON: Dino[] = [
     lengthM: 0.8,
     heightM: 0.5,
     weightKg: 1,
-    sizeLike: { sv: 'Stor som en kråka', en: 'The size of a crow' },
+    sizeLike: { sv: 'Tung som en liter mjölk', en: 'As heavy as a litre of milk' },
     diet: 'carnivore',
     found: { sv: 'Kina', en: 'China' },
     short: {
@@ -779,8 +779,8 @@ export const WON: Dino[] = [
       en: 'A dinosaur with a thick dome of bone on its head.',
     },
     long: {
-      sv: 'Skalltaket på Pachycephalosaurus kunde vara över 20 centimeter tjockt och omgavs av små knölar och taggar. Länge trodde man att de stångades med huvudena som baggar. Forskare är inte överens: en del tror att de i stället knuffade varandra i sidan. Skador som läkt på flera kupoler tyder på att huvudet verkligen användes i strid. Samtidigt, på samma platser, fanns Tyrannosaurus rex.',
-      en: 'The skull roof of Pachycephalosaurus could be over 20 centimetres thick and was ringed by small bumps and spikes. For a long time people thought they butted heads like rams. Scientists do not agree: some think they shoved each other in the side instead. Healed injuries on several domes suggest the head really was used in fights. Tyrannosaurus rex lived in the same places.',
+      sv: 'Skalltaket på Pachycephalosaurus kunde vara över 20 centimeter tjockt och omgavs av små knölar och taggar. Länge trodde man att de stångades med huvudena som baggar. Forskare är inte överens: en del tror att de i stället knuffade varandra i sidan. Skador som läkt på flera kupoler tyder på att huvudet verkligen användes i strid.',
+      en: 'The skull roof of Pachycephalosaurus could be over 20 centimetres thick and was ringed by small bumps and spikes. For a long time people thought they butted heads like rams. Scientists do not agree: some think they shoved each other in the side instead. Healed injuries on several domes suggest the head really was used in fights.',
     },
     facts: [
       {
@@ -1620,8 +1620,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Liopleurodon hade nog färg i huden, för det hade en släkting från Tyskland. Bara fläckarna är påhittade.',
-      en: 'Liopleurodon probably had coloured skin, because a relative from Germany did. Only the blotches are made up.',
+      sv: 'Liopleurodon hade nog färg i huden, för det hade en släkting från Tyskland. Vilken färg vet ingen, och fläckarna är påhittade.',
+      en: 'Liopleurodon probably had coloured skin, because a relative from Germany did. Which colour, nobody knows, and the blotches are made up.',
     },
   },
   {
@@ -1640,8 +1640,8 @@ export const WON: Dino[] = [
     diet: 'herbivore',
     found: { sv: 'Argentina', en: 'Argentina' },
     short: {
-      sv: 'En långhals med två rader höga bentaggar på halsen. Alla fyra benen bar den tunga kroppen.',
-      en: 'A long-necked dinosaur with two rows of tall bony spines on its neck. All four legs carried its heavy body.',
+      sv: 'En långhals med två rader höga bentaggar på halsen.',
+      en: 'A long-necked dinosaur with two rows of tall bony spines on its neck.',
     },
     long: {
       sv: 'Amargasaurus var mindre än många andra långhalsar, och halsen var ganska kort. Huvudet hölls ofta nära marken. Hur taggarna såg ut utanpå är en gåta. Kanske var de hårda som horn. Taggarna kan ha varit till för att skrämma rovdjur, eller för att visa upp sig.',
@@ -1820,8 +1820,8 @@ export const WON: Dino[] = [
     diet: 'herbivore',
     found: { sv: 'Kanada', en: 'Canada' },
     short: {
-      sv: 'En växtätare med pansar och långa taggar vid axlarna. Den ser ut som om den bara har somnat.',
-      en: 'A plant-eater with armour and long shoulder spikes. It looks as if it has just fallen asleep.',
+      sv: 'En växtätare med pansar och långa taggar vid axlarna. Fossilet ser ut som om djuret bara har somnat.',
+      en: 'A plant-eater with armour and long shoulder spikes. The fossil looks as if the animal has just fallen asleep.',
     },
     long: {
       sv: 'Fossilet är ett av de finaste i världen. Pansarplattorna sitter kvar där de satt på kroppen, med rester av hud emellan. När djuret dog spolades det ut i havet och sjönk till botten. Där täcktes det snabbt av lera och låg kvar i över 100 miljoner år.',
@@ -2566,7 +2566,7 @@ export const WON: Dino[] = [
       en: 'Flamingos honk and grunt to keep the flock together. Maybe Pterodaustro also lived close together and was just as noisy.',
     },
     starter: false,
-    colour: 'relatives',
+    colour: 'guess',
     colourText: {
       sv: 'Kanske blev den rosa av maten, som flamingor, tror en forskare. Bilden är brun i stället. Spår av färg finns i huden hos en annan flygödla, men vad de säger om den här vet ingen.',
       en: 'One scientist thinks its food may have turned it pink, like flamingos. The picture is brown instead. Traces of colour were found in the skin of another pterosaur, but nobody knows what they tell us about this one.',
@@ -2646,8 +2646,8 @@ export const WON: Dino[] = [
     },
     facts: [
       {
-        sv: 'Forskare byggde en robot som liknar Caudipteryx. När den viftade med sina fjädrar flydde fler gräshoppor.',
-        en: 'Scientists built a robot that looks like Caudipteryx. When it waved its feathers, more grasshoppers fled.',
+        sv: 'Forskare byggde en robot som liknar Caudipteryx. Med fjädrar på vingarna skrämde den fler gräshoppor än utan.',
+        en: 'Scientists built a robot that looks like Caudipteryx. With feathers on its wings it scared away more grasshoppers than without.',
       },
       {
         sv: 'Vissa av fjädrarna på armarna var ungefär lika långa som en penna.',
