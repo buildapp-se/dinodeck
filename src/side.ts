@@ -9,11 +9,11 @@ export interface Side {
   h: number;
   /** Set when no free silhouette of the animal itself exists: the relative whose shape this is. */
   from?: string | L;
-  /** The image on phylopic.org/images/<id>. Left out: the outline of our own painting, whose wings are spread. */
+  /** The image on phylopic.org/images/<id>. Left out: drawn by hand, or the outline of our own painting, whose wings are spread. */
   image?: string;
 }
 
-/** Two are changed by hand, as no free shape was close enough: Pachycephalosaurus is a Hypsilophodon with a dome and knobs, Pachyrhinosaurus a Centrosaurus without the nose horn. */
+/** Six are drawn by hand in tools/make-sides.py, because every free shape contradicted the page (Miragaia, Shunosaurus, Pachycephalosaurus, Hesperornis, Mosasaurus, Jakapil). Four borrowed ones are changed by hand: Borealopelta, Dilophosaurus and Einiosaurus got their spikes, crest and horn, Pachyrhinosaurus lost its nose horn. */
 export const SIDES: Record<string, Side> = {
   'tyrannosaurus-rex': { h: 0.301, image: '6a38b924-85c4-46b6-a04a-0e53f2f4d77f' },
   triceratops: { h: 0.427, image: 'c85d760c-f4ec-466b-906f-e9f43e7a1406' },
@@ -40,10 +40,10 @@ export const SIDES: Record<string, Side> = {
   iguanodon: { h: 0.413, image: '0fd97fa9-7d64-4a36-b713-a72e073866f7' },
   parasaurolophus: { h: 0.426, image: 'ef954cac-604a-4e1f-9b8d-bd92bf3cc3f6' },
   maiasaura: { h: 0.388, image: 'e564cbd6-352d-4bb4-804f-697f6e5c4f87' },
-  pachycephalosaurus: { h: 0.318, from: 'Hypsilophodon', image: '99794ff6-9199-47c8-88a4-8054c5a749a8' },
+  pachycephalosaurus: { h: 0.382 },
   protoceratops: { h: 0.419, image: '0848cef8-8984-4dab-aae3-fc06334c1f9a' },
   plateosaurus: { h: 0.301, image: '23027ce7-713d-4c28-97e2-aec0219266df' },
-  mosasaurus: { h: 0.241, from: { sv: 'en annan mosasaurie', en: 'another mosasaur' }, image: '7cebc9af-3379-4c7a-9276-d23c67b50984' },
+  mosasaurus: { h: 0.207 },
   plesiosaurus: { h: 0.246, from: 'Tuarangisaurus', image: 'd3a6f6eb-1b95-4d5f-9c3b-99d8b271911a' },
   coelophysis: { h: 0.393, image: '13cd74e3-5ced-4411-a39a-8f0a0feb428b' },
   herrerasaurus: { h: 0.312, image: '3d1b4e68-f523-47c2-8945-c701a5e5d40f' },
@@ -63,28 +63,28 @@ export const SIDES: Record<string, Side> = {
   ouranosaurus: { h: 0.372, image: '2d16ee00-8793-4c02-8208-94ed13b35dfe' },
   deinocheirus: { h: 0.434, image: '79676d45-ee23-469a-be96-2d79acfe6dcb' },
   psittacosaurus: { h: 0.514, image: '79ebd00e-2745-4b89-840a-641e62fe3341' },
-  borealopelta: { h: 0.281, from: 'Europelta', image: '9fc1ef9e-509c-4ba4-8809-11de1b7505aa' },
+  borealopelta: { h: 0.316, from: 'Europelta', image: '9fc1ef9e-509c-4ba4-8809-11de1b7505aa' },
   corythosaurus: { h: 0.473, image: '9f34bd6e-160b-4efc-91fd-d269441dd544' },
   tanystropheus: { h: 0.094, image: '2a60cfcf-6b46-42d1-9914-4eb9904ad9d2' },
   cartorhynchus: { h: 0.428, image: '59c50f5f-6c0f-4725-8d97-1e951cf96391' },
   heterodontosaurus: { h: 0.326, from: 'Laquintasaura', image: '1e8f0d85-cecf-49e9-8a3f-876d96b2929f' },
   scelidosaurus: { h: 0.244, from: 'Gargoyleosaurus', image: '4dce0a55-264e-46d9-9404-d79260da57c4' },
-  shunosaurus: { h: 0.274, from: 'Cetiosaurus', image: '2aef7918-8f7a-4b62-82e3-e88b8969d4a5' },
-  miragaia: { h: 0.362, from: 'Huayangosaurus', image: 'c24ebf93-5b97-4344-a8c5-d7db51323afa' },
+  shunosaurus: { h: 0.28 },
+  miragaia: { h: 0.355 },
   monolophosaurus: { h: 0.421, image: 'f6a21095-26cf-4a32-8943-832fdcf34783' },
   'yi-qi': { h: 0.745 },
   epidexipteryx: { h: 0.793, image: 'c1e18ba4-2b9c-46a8-9e6d-4082fe3d61f6' },
   kunpengopterus: { h: 0.711 },
   pachyrhinosaurus: { h: 0.484, from: 'Centrosaurus', image: '141e2aa7-d6a2-4b28-a347-322f7fbe5f9c' },
   archelon: { h: 0.617, image: '84447dd6-0a90-44ac-96d6-8668be2709a4' },
-  einiosaurus: { h: 0.435, from: 'Centrosaurus', image: '141e2aa7-d6a2-4b28-a347-322f7fbe5f9c' },
+  einiosaurus: { h: 0.528, from: 'Centrosaurus', image: '141e2aa7-d6a2-4b28-a347-322f7fbe5f9c' },
   kosmoceratops: { h: 0.43, from: 'Spiclypeus', image: 'e7872d91-5ebb-4647-8686-7cb77a41a86f' },
   pterodaustro: { h: 0.458, from: 'Pteranodon', image: '0b4b95c2-615a-45df-adaa-a63fbd039eb2' },
   nyctosaurus: { h: 0.71 },
   caudipteryx: { h: 0.674, from: 'Luoyanggia', image: 'f8df3f09-64ed-4982-8b96-ffc4996c22d1' },
   mononykus: { h: 0.643, from: 'Shuvuuia', image: 'e175b06d-60c1-4d0b-8596-fd2543738d19' },
-  hesperornis: { h: 0.423, from: { sv: 'en lom, en fågel som lever i dag', en: 'a loon, a bird alive today' }, image: 'db5c0243-52bf-4a2b-a27c-0a0c34469522' },
-  jakapil: { h: 0.216, from: 'Scutellosaurus', image: '9c95e2d1-bac4-4b61-a87f-22a34250acf1' },
+  hesperornis: { h: 0.201 },
+  jakapil: { h: 0.338 },
 };
 
 export const sideOf = (d: Pick<Dino, 'id'>): Side => SIDES[d.id]!;

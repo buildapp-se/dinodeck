@@ -19,8 +19,8 @@ Världskartan på djurens sidor är gjord av Natural Earth (naturalearthdata.com
 Fyndplatserna på kartan är kontrollerade mot Paleobiology Database (paleobiodb.org, CC0).
 
 Djuren från sidan i storleksbilden (img/side) kommer från PhyloPic (phylopic.org) och är fria: CC0, eller Public Domain Mark
-där det står PDM. Några är vända, förenklade, ställda på ett annat sätt eller ändrade så att de liknar en släkting. Tack till dem som har ritat:
-Amy Beauvois: Mosasauridae, Shonisaurus popularis
+där det står PDM. Sex är ritade för Dinodeck (Hesperornis, Jakapil, Miragaia, Mosasaurus, Pachycephalosaurus, Shunosaurus). Några är vända, förenklade, ställda på ett annat sätt eller ändrade så att de liknar en släkting. Tack till dem som har ritat:
+Amy Beauvois: Shonisaurus popularis
 Arthur S. Brum: Tuarangisaurus keyesi
 Brad McFeeters (vectorized by T. Michael Keesey): Cryolophosaurus ellioti, Luoyanggia liudianensis, Microraptor zhaoianus
 Caleb M. Gordon: Liopleurodon ferox
@@ -34,14 +34,13 @@ Itai Fein: Ankylosaurus magniventris, Anzu wyliei, Velociraptor mongoliensis
 Jack Mayer Wood: Guaibasaurus candelariensis, Plateosaurus
 Jagged Fang Designs: Apatosaurus louisae, Compsognathus longipes, Cristatusaurus lapparenti, Diplodocus carnegii, Gargoyleosaurus parkpinorum, Ichthyosaurus communis, Triceratops prorsus
 Manuel Brea Lueiro: Tyrannosaurus rex
-Marie Attard: Gavia immer (PDM)
-Michael P. Taylor: Brachiosaurus altithorax, Cetiosaurus oxoniensis
+Michael P. Taylor: Brachiosaurus altithorax
 Neil Kelley: Tanystropheus longobardicus
 Olivia Binfield: Stegosaurus stenops
 Pranav Iyer (grey ideas): Dromaeosaurus albertensis
 Richard Rich: Parasaurolophus
 Ryan Santos Soledade: Neuquensaurus australis
-Scott Hartman: Archaeopteryx lithographica, Europelta carbonensis, Hypsilophodon foxii, Laquintasaura venezuelae, Scutellosaurus lawleri (PDM)
+Scott Hartman: Archaeopteryx lithographica, Europelta carbonensis, Laquintasaura venezuelae
 T. Michael Keesey: Deinocheirus mirificus
 Tasman Dixon: Allosaurus jimmadseni, Bajadasaurus pronuspinax, Centrosaurus apertus, Ceratosaurus nasicornis, Coelophysis bauri, Dilophosaurus wetherilli, Giganotosaurus carolinii, Herrerasaurus ischigualastensis, Huayangosaurus taibaii, Iguanodon bernissartensis, Maiasaura peeblesorum, Monolophosaurus jiangi, Ouranosaurus nigeriensis, Psittacosaurus houi, Spiclypeus shipporum, Spinosaurus aegyptiacus
 artrociraptor: Edmontosaurus annectens
