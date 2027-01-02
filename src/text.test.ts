@@ -6,7 +6,8 @@ import { PAGE_KEYS, buildTime, colourNote, dietName, groupName, groupNote, heavy
 import type { Dino } from './dinos.ts';
 import { BABIES } from './babies.ts';
 import { CLOSER } from './closer.ts';
-import { FACT_PICS, MORE_PICS } from './factPics.ts';
+import { FACT_MAPS } from './factPics.ts';
+import { PAINTED_FACTS } from './painted.ts';
 import { mealOf } from './meals.ts';
 import { SOUND_KIND, soundPic } from './soundPics.ts';
 import { sourcesOf } from './sources.ts';
@@ -57,10 +58,9 @@ test('every animal has sources that say what they back, never Wikipedia alone, a
 
 test('every animal has a picture for each fact and for its sound, and four colours out of its painting', () => {
   const ids = DINOS.map((d) => d.id).sort();
-  assert.deepEqual(Object.keys(FACT_PICS).sort(), ids);
   assert.deepEqual(Object.keys(SOUND_KIND).sort(), ids);
-  assert.deepEqual(MORE_PICS.map(([id, fact]) => `${id} ${fact}`).sort(), ids.flatMap((id) => [`${id} 1`, `${id} 2`]).sort());
-  for (const [id, fact, word] of MORE_PICS) assert.ok(DINOS.find((d) => d.id === id)?.facts[fact]?.sv.includes(word), `${id}: the picture shows "${word}", fact ${fact + 1} does not say it`);
+  assert.deepEqual([...PAINTED_FACTS, ...FACT_MAPS.map(([id, fact]) => `${id}-${fact}`)].sort(), ids.flatMap((id) => [0, 1, 2].map((n) => `${id}-${n}`)).sort());
+  for (const [id, fact, word] of FACT_MAPS) assert.ok(DINOS.find((d) => d.id === id)?.facts[fact]?.sv.includes(word), `${id}: the picture shows "${word}", fact ${fact + 1} does not say it`);
   for (const d of DINOS) assert.doesNotThrow(() => [false, true].map((cute) => soundPic(d.id, '', cute, '')), d.id);
   assert.deepEqual(Object.keys(SWATCHES).sort(), ids);
 });

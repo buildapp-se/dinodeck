@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { GROWN_UP, HEAVY, LONG, PERSON, drawRow, lengthRow, rowName, rowOf } from './compare.ts';
+import { HEAVY, LONG, PERSON, drawRow, lengthRow, rowName, rowOf } from './compare.ts';
 
 test('every animal gets a short row of things that is true to within a sixth', () => {
   for (const d of DINOS) {
@@ -35,6 +35,6 @@ test('things are sorted, and a length is drawn with its real proportions', () =>
 });
 
 test('every painted thing has its picture', () => {
-  for (const art of [PERSON, GROWN_UP, ...[...LONG, ...HEAVY].map((t) => t.art)])
+  for (const art of [PERSON, ...[...LONG, ...HEAVY].map((t) => t.art)])
     for (const [, src] of art.matchAll(/href="([^"]+)"/g)) assert.ok(existsSync(`public/${src}`), src);
 });

@@ -17,9 +17,9 @@ reviewedAt: 2027-01-02
 ## 2027-01-02: målade bilder, hel svensk röst, UX-varv 1 (session, gren `claude/fakta-2027-01-01`, pågår)
 
 - reviewedAt 2027-01-02. Allt nedan ligger på main och live. Alla fjorton delar har fått minst 9 (Scen 9,0), men Patrik underkände skuggbilderna och faktabilderna efter det: de betygen gäller inte bilderna.
-- **Bilder:** alla 70 djur från sidan, barnet och 19 saker är målade, och 81 av 193 faktabilder (11 kartor stannar som SVG). Källor och prompter: `img-src/{side,fact,ting}` i huvudmappen, ej i git. Nya bilder in: `tools/make-pictures.py`. **Kvar att måla:** 112 faktabilder (Iguanodon-1 görs om, tanden var för stor), mus, mat (`src/meals.ts`) och djuren efter dinosaurierna (`src/after.ts`). Codex-kvoten tog slut, tillbaka 16:27. Gemini provat: annan stil, används inte. Driver och beskrivningar: `%TEMP%/aifabriken-lanes/dinodeck-nio/bilder/mala.mjs`.
+- **Bilder:** allt är målat: 70 djur från sidan, 199 faktabilder (11 kartor stannar som SVG), barnet och sakerna, maten och djuren efter dinosaurierna. Källor och prompter: `img-src/{side,fact,ting}` i huvudmappen, ej i git och bara på den här datorn. Nya bilder in: `tools/make-pictures.py`. Gemini provat: annan stil, används inte.
 - **Röst:** alla svenska texter och repliker är inlästa, alla 70 namn av kortets röst. Att lyssna på: Parasaurolophus, Baryonyx, Tanystropheus, Monolophosaurus, Kunpengopterus, Deinocheirus, Hesperornis.
-- **UX:** varv 1 (elva delar, betyg 7,2 till 8,8) är byggt. Nästa: ny granskare med `dinodeck-nio/ux/RUBRIC-UX.md` när bilderna är klara, tills allt är över 8.
+- **UX:** varv 1 (elva delar, betyg 7,2 till 8,8) är byggt. Nästa: ny granskare med `dinodeck-nio/ux/RUBRIC-UX.md` nu när bilderna är klara, tills allt är över 8.
 - **Verifierat i Chromium:** `npm test` 258/258, 13 läsknappar på alla 70 sidor live. **Ej provat:** riktig telefon, Safari, lyssning med öron.
 
 ## 2027-01-02: Spring, Scen och Bada, varv 3 (session, gren `claude/spel3-2027-01-02`, klart)

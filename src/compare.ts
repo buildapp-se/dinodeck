@@ -13,9 +13,8 @@ interface Thing {
 
 /** A painting (tools/make-pictures.py), cut out to its edges: the box is as high as the thing was painted. */
 const painted = (name: string, w: number, share: number): Pick<Thing, 'box' | 'art'> => ({ box: [w, w * share], art: `<image href="img/thing/${name}.webp" width="${w}" height="${w * share}" preserveAspectRatio="none"/>` });
-/** The child beside every animal and a grown-up, 100 high and centred in 30. */
+/** The child beside every animal, 100 high in a box 30 wide. */
 export const PERSON = '<image href="img/thing/child.webp" width="30" height="100"/>';
-export const GROWN_UP = '<image href="img/thing/grown-up.webp" x="-2.5" width="35" height="100"/>';
 const CAR: Omit<Thing, 'size'> = { name: { sv: ['en bil', 'bilar'], en: ['a car', 'cars'] }, ...painted('car', 45, 0.442) };
 
 /** Longest first. A bus is a city bus, a bike a grown-up's, a ruler the long one at school. */
