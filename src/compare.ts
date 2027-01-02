@@ -45,7 +45,7 @@ export const HEAVY: readonly Thing[] = [
   { size: 4.5, name: { sv: ['en katt', 'katter'], en: ['a cat', 'cats'] }, ...painted('cat', 36.7, 1.363) },
   { size: 1, name: { sv: ['ett mjölkpaket', 'mjölkpaket'], en: ['a carton of milk', 'cartons of milk'] }, ...painted('milk-carton', 24.9, 2.011) },
   { size: 0.06, name: { sv: ['ett ägg', 'ägg'], en: ['an egg', 'eggs'] }, ...painted('egg', 35.7, 1.4) },
-  { size: 0.02, name: { sv: ['en mus', 'möss'], en: ['a mouse', 'mice'] }, box: [60, 34], art: '<path d="M44 26c8 4 12-2 15-8" fill="none" stroke="#b58277" stroke-width="2.5" stroke-linecap="round"/><path d="M3 25C8 15 16 11 26 10c13-1 22 7 21 16 0 4-2 6-5 6H9c-4 0-7-3-6-7z" fill="#8b8175"/><circle cx="22" cy="11" r="7" fill="#b58277" stroke="#8b8175" stroke-width="2.5"/><circle cx="11" cy="21" r="1.7" fill="#2e2a20"/><circle cx="3" cy="26" r="2" fill="#b58277"/>' },
+  { size: 0.02, name: { sv: ['en mus', 'möss'], en: ['a mouse', 'mice'] }, ...painted('mouse', 60, 0.456) },
 ];
 
 export interface Row {

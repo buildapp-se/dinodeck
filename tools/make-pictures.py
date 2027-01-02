@@ -59,7 +59,7 @@ def thing(f):
         px = white.load()
         im = art.cut_out(im, [(x, y) for y in range(0, im.height, 6) for x in range(0, im.width, 6) if px[x, y]])
         im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 100 else 0).getbbox())
-        im.thumbnail((900, 700), Image.Resampling.LANCZOS)
+        im.thumbnail((420, 420) if f.stem.startswith("food-") else (900, 700), Image.Resampling.LANCZOS)
         save(im, out, 90_000, (82, 74, 66))
 
 def main():
