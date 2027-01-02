@@ -39,7 +39,7 @@ function game(t: TestContext) {
   const kept: unknown[] = [];
   const ctx = {
     lang: 'sv', dinos: DINOS, matchPool: starters, target, wonCount: 0, artHtml: () => '', art: (id) => id, baby: (id) => id,
-    oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d) => won.push(d.id), roar() {}, chime() {}, say() {}, sayName() {}, hasClip: () => false,
+    oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d) => won.push(d.id), roar() {}, chime() {}, say() {}, sayName() {}, speak: () => false, hasClip: () => false,
   } satisfies ChallengeContext;
   /** Presses the right answer, or a wrong one. */
   const answer = (right: boolean): void => {
@@ -108,4 +108,38 @@ test('a question answered after a miss comes back as a waiting star, nothing is 
     } else goOn();
   }
   assert.equal(questions, 10, 'five questions, and each once more');
+});
+
+test('with the voices recorded, the question, the clue and the explanation are said, and the next question waits for the last word', (t) => {
+  const { view, press, html, ctx, answer } = game(t);
+  const said: string[] = [];
+  let finish: (() => void) | undefined;
+  renderLevelPicker(view, { ...ctx, hasClip: () => true, speak(lines, _alive, _part, done) { said.push(lines.map((x) => x.join(' ')).join('. ')); finish = done; return true; } });
+  press('level', 'mid');
+  mock.timers.tick(300);
+  const [, a, op, b] = /(\d+) ([+−]) (\d+) = \?/.exec(html())!;
+  const sum = `number-${a} ${op === '+' ? 'plus' : 'minus'} number-${b}`;
+  assert.deepEqual(said, [`${sum}. sum`]);
+  answer(false);
+  assert.match(said[1]!, op === '+' ? /^clue-count/ : /^clue-left/);
+  answer(true);
+  mock.timers.tick(700);
+  assert.equal(said[2], `${sum} is number-${op === '+' ? Number(a) + Number(b) : Number(a) - Number(b)}`);
+  mock.timers.tick(6000);
+  assert.ok(html().includes('go-on'), 'still talking');
+  finish!();
+  assert.ok(!html().includes('go-on'), 'then it goes on');
+});
+
+test('a sentence with one line missing is not said at all', (t) => {
+  const { view, press, ctx, answer } = game(t);
+  const said: unknown[] = [];
+  const old: string[] = [];
+  renderLevelPicker(view, { ...ctx, hasClip: (key) => key !== 'plus' && key !== 'minus' && !key.startsWith('clue'), speak(lines) { said.push(lines); return true; }, say: (key) => old.push(key) });
+  press('level', 'mid');
+  mock.timers.tick(300);
+  answer(false);
+  answer(true);
+  mock.timers.tick(700);
+  assert.deepEqual([said, old], [[], ['how-old', 'try-again']]);
 });
