@@ -42,7 +42,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 .top h1 { font-size: 1.5rem; }
 /* Icon and name together are the way home, as on most sites. */
-.top .home { display: flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none; }
+.top .home { display: flex; align-items: center; gap: 10px; min-height: 48px; color: inherit; text-decoration: none; }
 /* The app icon as a small brand mark, so the header is more than a word. */
 .top .home::before { content: ''; flex: none; width: 36px; height: 36px; border-radius: var(--r-s); background: url('/icons/icon-192.png') center / cover; box-shadow: var(--shadow-btn); }
 .chip {
@@ -99,10 +99,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   transition: transform var(--t-flip) var(--ease-out);
   overflow: hidden;
 }
-/* The cards behind the top one are blank paper: only the edges show. */
-.card[data-depth] .face > * { visibility: hidden; }
-.card[data-depth='0'] .face > * { visibility: visible; }
-.card[data-depth='1'] .face { background: #faf4e8; }
+/* The next card is ready under the top one. The one below it is blank paper: only its edges show. */
+.card[data-depth='2'] .face > * { visibility: hidden; }
+/* Its buttons would show as slivers along the edge: they come when the top card moves. */
+.deck:not(:has(.pulled, [data-leaving])) .card[data-depth='1'] :is(.card-do, .read-more, .win) { opacity: 0; }
 .card[data-depth='2'] .face { background: #f6efe0; }
 .back { transform: rotateY(180deg); }
 .flipped .front { transform: rotateY(-180deg); }
@@ -166,7 +166,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* A card just won carries a NY badge until it has been turned over, or opened from the collection. */
 :is(.card, .grid) .badge.new { position: absolute; top: 14px; right: 14px; padding: 5px 12px; border-radius: var(--r-pill); background: var(--heart); color: var(--card); font-size: .9rem; font-weight: 800; letter-spacing: .05em; rotate: 8deg; box-shadow: var(--shadow-btn); animation: star-in .45s var(--ease-out) both; }
 
-.scroll { flex: 1; overflow-y: auto; padding: 24px 24px 32px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.scroll { flex: 1; overflow-y: auto; padding: 24px 24px 32px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
 .scroll::-webkit-scrollbar { display: none; }
 .scroll h2, .detail h2 { font-size: 1.7rem; }
 .say { color: var(--muted); }
@@ -186,7 +186,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 :is(.scroll, .detail) .small { font-size: .9rem; color: var(--muted); }
 /* A button inside running text: drawn smaller than it is to press, so it neither pushes its line apart nor covers the next. */
 .last { white-space: nowrap; }
-:is(.scroll, .detail) .say-btn { margin: -12px 0 -12px 2px; border: 5px solid transparent; background-clip: padding-box; }
+:is(.scroll, .detail) .say-btn { min-width: 48px; min-height: 48px; margin: -14px -2px -14px 0; border: 7px solid transparent; background-clip: padding-box; }
 :is(.scroll, .detail) .say-btn svg { width: 19px; height: 19px; }
 :is(.scroll, .detail) .say { line-height: 1.9; }
 .scroll ul, .detail ul { margin-top: 6px; padding-left: 20px; }
@@ -201,7 +201,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .read-more { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0 16px 12px; border-radius: var(--r-pill); background: var(--forest); color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
 .read-more svg { width: 22px; height: 22px; }
 /* On the smallest phones the heading over the size picture gives its room to the picture; it is still read out. */
-@media (max-height: 700px) { .scroll .pic-size h3 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } .scroll .scale { margin-top: 8px; } .scroll .pic-size p { display: none; } .scroll { padding: 10px 20px 20px; mask-image: linear-gradient(#000 calc(100% - 12px), transparent); } .scroll .lead { margin-top: 8px; font-size: 1.05rem; } .scroll .note { display: none; } /* the sentence below says it too */ .read-more { min-height: 44px; margin-bottom: 8px; } }
+@media (max-height: 700px) { .scroll .pic-size h3 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } .scroll .scale { margin-top: 8px; } .scroll .pic-size p { display: none; } .scroll { padding: 10px 20px 20px; } .scroll .lead { margin-top: 8px; font-size: 1.05rem; } .scroll .note { display: none; } /* the sentence below says it too */ .read-more { min-height: 44px; margin-bottom: 8px; } }
 .link { background: none; border: 0; padding: 12px 4px; margin: -12px -4px; font: inherit; text-decoration: underline; cursor: pointer; }
 .gate { margin: auto; border: 0; border-radius: var(--r-l); padding: 20px; max-width: min(90vw, 360px); background: var(--card); color: var(--ink); box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
 .gate::backdrop { background: rgb(46 42 32 / .5); }
@@ -268,18 +268,26 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .grid li { position: relative; }
 .grid .tile { height: 100%; }
 .grid .badge.new { z-index: 1; top: auto; bottom: 6px; right: auto; left: 8px; rotate: -8deg; } /* by the feet, clear of the head */
-.grid .say-btn { position: absolute; top: 4px; right: 4px; margin: 0; border: 4px solid transparent; background-clip: padding-box; }
+.grid .say-btn { position: absolute; top: 2px; right: 2px; min-width: 48px; min-height: 48px; margin: 0; border: 6px solid transparent; background-clip: padding-box; }
 .grid .say-btn svg { width: 20px; height: 20px; }
-.find { margin: 0 16px; }
-.find summary { display: inline-flex; align-items: center; gap: 8px; list-style: none; }
+/* "Find" and how many there are share a line. While looking, the field takes that line. */
+.find-row { display: flex; align-items: center; gap: 16px; margin: 0 16px; }
+.find-row .win-count { order: 1; flex: 1; justify-content: flex-end; }
+.find { min-width: 0; }
+.find[open] { flex: 1; }
+.find-row:has(.find[open]) .win-count { display: none; }
+.find[open] summary { float: left; margin-right: 10px; }
+.search-line { display: flow-root; }
+.filters { clear: both; }
+.find summary { display: inline-flex; min-height: 48px; align-items: center; gap: 8px; list-style: none; }
 .find summary::-webkit-details-marker { display: none; }
 .find summary svg { width: 20px; height: 20px; }
-.find[open] summary { margin-bottom: 10px; background: var(--forest); color: var(--card); }
+.find[open] summary { background: var(--forest); color: var(--card); }
 .find .search { width: 100%; margin: 0 0 10px; }
 .win-count.wide { font-size: 1.1rem; }
-.win-count.wide .collect { flex: 1; max-width: 420px; height: 16px; }
+.win-count.wide .collect { flex: 1; height: 16px; }
 .collection { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; min-height: 100%; }
-.collection .win-count, .collection .hint { margin: 0 16px; }
+.collection .hint { margin: 0 16px; }
 .search { margin: 0 16px; min-height: 48px; padding: 8px 16px; border: 2px solid var(--muted); border-radius: var(--r-pill); background: var(--card); color: var(--ink); font: inherit; font-size: 1.05rem; }
 .filters { display: grid; gap: 10px; }
 .filters > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 104px); gap: 8px; }
@@ -295,34 +303,52 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .found-top[hidden] { display: none; }
 .found-top .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--ochre); }
 .found-top .chip svg { width: 18px; height: 18px; }
-@media (min-width: 1000px) { .filters { grid-template-columns: repeat(3, max-content); gap: 10px 28px; } .filters > div { grid-auto-columns: 84px; } }
-@media (max-width: 420px) { .pick { padding-inline: 0; font-size: .8125rem; } .pick-pic { width: calc(100% - 10px); } }
+@media (min-width: 700px) { .filters { display: flex; flex-wrap: wrap; gap: 10px 28px; } .filters > div { grid-auto-columns: 88px; } }
+/* A phone, upright or on its side: all choices in one row to push sideways, so the animals are in sight under it. */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 540px) {
+  .filters { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0 -16px; padding: 4px 16px 8px; overflow-x: auto; overscroll-behavior-x: contain; }
+  .filters > div { display: flex; flex: none; }
+  .filters > div + div { padding-left: 8px; border-left: 2px solid var(--page-2); }
+  .pick { min-width: 72px; height: 64px; padding: 4px 6px 5px; gap: 2px; white-space: nowrap; }
+  .pick-pic { flex: 1; min-height: 0; width: 100%; padding: 3px; }
+  .pick-pic > * { max-width: 76px; }
+  .pick-pic[data-pic='fav'] svg { height: 26px; }
+}
 .pick.none .pick-pic > * { opacity: .25; filter: grayscale(1); } .pick.none { color: var(--muted); box-shadow: none; }
-.empty-favorites .show-all { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 72px; padding: 12px 28px; }
+.empty-favorites .show-all { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: nowrap; min-height: 72px; padding: 12px 28px; white-space: nowrap; }
 .empty-favorites .show-all svg { width: 32px; height: 32px; }
 /* Nothing found: no row of dimmed pictures, only the way back. */
 .collection:has(#found .show-all) :is(.filters, .found-top) { display: none; }
 .collection.meant .filters { display: none; }
 /* A word is typed on a phone: what it finds comes right under it. */
-@media (max-width: 699px) { .collection.typing .filters:not(:has([aria-pressed='true'])) { display: none; } }
+@media (max-width: 699px), (max-height: 540px) { .collection.typing .filters:not(:has([aria-pressed='true'])) { display: none; } }
 .nest .baby-fact { clear: both; margin: 4px 0 8px; padding: 12px 16px; border-radius: var(--r-m); background: var(--card); color: var(--ink); font-weight: 400; line-height: 1.5; }
 .nest [data-baby].on { box-shadow: 0 0 0 3px var(--forest); }
 /* While looking for something the rows above give their room to what is found. */
-.collection:has(.find[open]) .mine-row { display: none; }
-@media (min-width: 1132px) { .collection > :not(#found) { width: 1068px; margin-inline: auto; } }
+.collection:has(.find[open]) .shelves { display: none; }
+@media (min-width: 1400px) { .collection > :not(#found, .hold-how) { width: 1368px; margin-inline: auto; } }
+/* The child's paintings and the babies: two shelves, side by side where there is room. */
+.shelves { display: grid; gap: 8px; margin: 0 16px; }
+.shelves .mine-row { min-width: 0; margin: 0; }
+.shelves .mine-row li { width: 104px; }
+.shelves .tile { height: 112px; aspect-ratio: auto; border-radius: var(--r-m); }
+.shelves .tile .art img { padding: 4px; }
+.shelves .tile > span { padding: 3px 2px 5px; font-size: .875rem; font-weight: 700; line-height: 1.1; }
+@media (min-width: 700px) { .shelves:has(.mine-row + .nest) { grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: 28px; } .shelves .mine-row:not(.nest) { min-width: 300px; } }
+/* A low screen: the words about the paintings are only read out. */
+@media (max-height: 700px) { .mine-row:not(.nest) p { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } }
 /* Babies and the eggs still to hatch. */
 .nest p { min-height: 1.5em; margin: 0 0 4px; color: var(--muted); font-weight: 700; }
 .nest h2 { float: left; margin-right: 12px; } .nest p { padding-top: .2em; } .nest ul { clear: both; }
-.mine-row.nest li { width: 84px; }
-.nest li button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; height: 96px; padding: 6px 2px; border: 0; border-radius: var(--r-m); background: var(--card); color: var(--ink); font: inherit; font-size: min(.75rem, 15px); font-weight: 700; line-height: 1.1; box-shadow: var(--shadow-btn); cursor: pointer; }
+.nest li button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; height: 112px; padding: 6px 2px; border: 0; border-radius: var(--r-m); background: var(--card); color: var(--ink); font: inherit; font-size: .875rem; font-weight: 700; line-height: 1.1; box-shadow: var(--shadow-btn); cursor: pointer; }
 .nest img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; transform-origin: 50% 90%; }
 .nest li button:not([data-baby], .ready) { background: var(--page-2); box-shadow: none; } .nest li button:not([data-baby], .ready) img { padding: 12px 0 8px; opacity: .75; }
 .nest .ready { background: var(--ochre); } .nest .ready img { animation: egg-nudge 2.4s ease-in-out infinite; }
 #found { display: flex; flex-direction: column; flex: 1; }
 .empty { margin: auto; padding: 32px; max-width: 30ch; color: var(--ink); text-align: center; font-size: 1.2rem; line-height: 1.5; }
-.empty-favorites { display: grid; justify-items: center; gap: 16px; margin: auto; padding: 24px; max-width: 320px; text-align: center; }
-.empty-tile { width: 150px; aspect-ratio: 4 / 5; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: var(--r-l); color: var(--heart); }
-.empty-tile svg { width: 48px; height: 48px; }
+.empty-favorites { display: grid; justify-items: center; gap: 12px; margin: 0 auto auto; padding: 24px; max-width: 320px; text-align: center; }
+.empty-tile { width: 80px; aspect-ratio: 4 / 5; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: var(--r-l); color: var(--heart); }
+.empty-tile svg { width: 40px; height: 40px; }
 .empty-favorites .chip { background: var(--forest); color: var(--card); }
 /* Out of the way at the bottom, as wide as its text: it should not look like the main thing to press. */
 .row.danger.clear-favs { align-self: center; min-height: 48px; margin: auto 16px 24px; padding: 10px 22px; font-size: 1rem; }
@@ -344,6 +370,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .detail .art { flex: none; aspect-ratio: 900 / 600; margin: 12px 0 14px; border-radius: var(--r-l); overflow: hidden; }
 .detail .art img:not(.baby) { padding: 4%; }
 .detail .art img { cursor: pointer; }
+.detail .chip, .found-top .chip { min-height: 48px; }
 .detail .chip, .detail .say-btn { background-color: var(--page-2); color: var(--ink); }
 /* What to do with the animal, in one row: the same colours as on the card. */
 .detail-do { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-column: 1 / -1; width: 100%; max-width: 440px; margin: 20px auto 0; }
@@ -387,7 +414,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   min-height: 60px;
   padding: 0 2px;
   color: var(--muted);
-  font-size: .8125rem;
+  font-size: .875rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -396,6 +423,15 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .nav a > span:last-child { max-width: 100%; overflow-wrap: anywhere; } /* 200 % text on a phone: break the word, do not run into the next label */
 .nav a .ico { position: relative; width: 56px; height: 32px; border-radius: var(--r-pill); display: grid; place-items: center; }
 .nav a .ico svg { width: 26px; height: 26px; }
+@media (min-width: 800px) and (min-height: 541px) {
+  .nav a { font-size: 1rem; }
+  .nav a .ico { width: 64px; height: 36px; }
+  .nav a .ico svg { width: 30px; height: 30px; }
+  .top h1 { font-size: 1.75rem; }
+  .top .home::before { width: 44px; height: 44px; }
+}
+@media (max-width: 380px) { .nav { padding-inline: 0; } .nav a { padding: 0; } } /* "Collection" in one piece */
+@media (max-width: 350px) { .nav a { font-size: .75rem; } }
 .nav a[aria-current] { color: var(--ink); }
 .nav a[aria-current] .ico { background: var(--forest); color: var(--card); }
 .nav a:nth-child(2)[aria-current] .ico svg, .nav a:nth-child(5)[aria-current] .ico svg { fill: currentColor; }
@@ -644,7 +680,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* The child's own paintings, first in the collection: a row to push sideways, so the animals below stay near. */
 .mine-row { margin: 0 16px 8px; }
 .mine-row h2 { font-size: 1.2rem; }
-.mine-row p { margin: 2px 0 8px; }
+.mine-row p { margin: 0; font-size: .9rem; color: var(--muted); }
 .mine-row ul { display: flex; gap: 10px; margin: 0; padding: 4px 4px 8px; overflow-x: auto; list-style: none; }
 .mine-row li { flex: none; width: 128px; }
 .paint { flex: 1; min-height: 0; display: grid; grid-template: auto minmax(120px, 1fr) auto auto / auto minmax(0, 1fr); gap: 8px 12px; width: min(100% - 24px, 720px); margin: 0 auto; padding: 4px 0 10px; user-select: none; -webkit-user-select: none; }
@@ -1051,8 +1087,9 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 .beside { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 10px; }
 .sound-pic { display: block; padding: 8px 4px 4px 8px; border-radius: var(--r-m); background: #f6eedc; overflow: hidden; }
 .sound-pic svg { display: block; width: 100%; height: auto; }
-.sound-pic:has(> .fact-pic) { padding: 0; }
+.sound-pic:has(> .fact-pic) { aspect-ratio: 7 / 5; padding: 0; } /* drawn and painted ones alike */
 .fact-pic { display: block; width: 100%; height: auto; }
+.sound-pic > .fact-pic { height: 100%; object-fit: cover; }
 .fact-fig .fact-pic { width: auto; max-width: 100%; max-height: 100%; border-radius: var(--r-m); }
 /* The animal's own head, held by its mouth or its eye (soundPics.ts). */
 .sound-pic.own { position: relative; aspect-ratio: 1.4; padding: 0; }
@@ -1133,12 +1170,27 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   .detail .amount[data-of='wide'] svg { width: 22%; }
   .detail .amount[data-of='wide'][data-n='few'] svg { width: 36%; max-height: 100px; }
   .detail .related { display: flex; gap: 28px; }
-  .related section { flex: 1; }
-  .related section:only-child { flex: 0 1 calc(50% - 14px); }
+  .related section { flex: var(--n); }
+  .detail .related ul { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .related section:only-child:not(:has(li:nth-child(3))) .tile .art { aspect-ratio: 5 / 2; } /* two share the whole row */
+}
+/* One column, but a wide one: the three pictures side by side, each over its words. */
+@media (min-width: 700px) and (max-width: 999px), (min-width: 700px) and (max-height: 599px) {
+  .detail .know ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 12px 0 0; padding: 0; }
+  .detail .know li { display: block; margin: 0; }
+  .detail .know li > span:last-child { display: block; margin-top: 8px; }
+}
+/* A phone on its side: the picture beside the name and the first thing to know. */
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 540px) {
+  .detail { width: min(100% - 24px, 900px); margin-top: 6px; padding-top: 10px; }
+  .detail-head { display: grid; grid-template-columns: 45% minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; column-gap: 20px; margin-top: 10px; }
+  .detail-head > * { grid-column: 2; justify-self: start; }
+  .detail-head .art { grid-area: 1 / 1 / -1 / 1; align-self: start; aspect-ratio: auto; height: min(300px, 100dvh - 96px); margin: 0; }
+  .detail-head .lead { margin-top: 8px; }
 }
 /* A computer or a tablet on its side: the painting and the reading to the left, the pictures to the right. */
 @media (min-width: 1000px) and (min-height: 600px) {
-  .detail { display: flow-root; width: min(100% - 48px, 1160px); padding: 16px 28px 32px; }
+  .detail { display: flow-root; width: min(100% - 48px, 1400px); padding: 16px 28px 32px; }
   /* Two columns that fill up on their own: each part lies right under the one before it. */
   .detail > :is(.detail-head, .detail-read, .detail-long) { float: left; clear: left; width: calc(47% - 20px); }
   .detail > :is(.pics, .detail-sources) { float: right; clear: right; width: calc(53% - 20px); }
@@ -1146,12 +1198,15 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   .detail-sources { padding-top: 40px; } /* clear of the magnifying glass's handle */
   .detail > .detail-sources.left { float: left; clear: left; width: calc(47% - 20px); padding-top: 0; }
   .detail :is(.pic-weight, .closer) { grid-column: 1 / -1; }
-  .detail-do { order: -1; margin: 6px 0 14px; } /* in sight from the start, over the facts */
+  /* In sight from the start, over the facts: one row as wide as the column, clear of the arrows above it. */
+  .detail-do { order: -1; gap: 10px; max-width: none; margin: 12px 0 14px; }
+  .detail-do > * { padding: 12px 4px 10px; border-radius: var(--r-m); background: var(--page-2); font-size: 1rem; }
   .related { padding-top: 24px; }
   .detail .art { aspect-ratio: 900 / 500; }
   .related .tile { font-size: .9rem; }
   .detail .pic-size h3 { margin-top: 10px; }
 }
+@media (min-width: 1400px) and (min-height: 800px) { .detail { font-size: 1.125rem; } .detail h2 { font-size: 2.1rem; } .detail h3 { font-size: 1.35rem; } .detail .lead { font-size: 1.4rem; } }
 
 
 /* Sound */
@@ -1491,6 +1546,7 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
   .top h1:focus-within { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .nav { grid-area: nav; grid-template-columns: none; grid-auto-rows: minmax(0, 1fr); width: calc(84px + env(safe-area-inset-left)); padding: calc(max(8px, env(safe-area-inset-top)) + 56px) 4px max(8px, env(safe-area-inset-bottom)) env(safe-area-inset-left); }
   .nav a { min-height: 0; }
+  .nav a .point { top: -4px; right: -36px; rotate: -90deg; } /* beside the rail: above is the next word */
   #view { grid-area: view; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0; }
   #view:has(> .deck) { flex-direction: row; align-items: center; justify-content: center; gap: 24px; }
   .deck { flex: none; margin: 0; height: calc(100% - 48px); width: auto; aspect-ratio: 4 / 3; max-width: calc(100% - 136px); }
@@ -1520,7 +1576,7 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 @media (min-width: 700px) and (min-height: 600px) and (max-height: 749px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } }
 @media (min-width: 1100px) {
   .nav { justify-content: center; grid-template-columns: repeat(5, minmax(120px, max-content)); }
-  .grid { width: 100%; max-width: 1100px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .grid { width: 100%; max-width: 1400px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 }
 /* Moving between views: a short fade, the header and nav stay put. */
 .nav { view-transition-name: nav; }
@@ -1616,7 +1672,7 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 /* A hand that shows what to press, for a child who cannot read. */
 .point { position: absolute; z-index: 6; right: -14px; top: 62%; width: 48px; height: 48px; color: var(--ink); pointer-events: none; animation: point 1.1s ease-in-out infinite; filter: drop-shadow(0 3px 4px rgb(46 42 32 / .4)); }
 .point svg, .nav a .ico .point svg { width: 100%; height: 100%; }
-.nav .point { top: 45%; right: -24px; width: 40px; height: 40px; }
+.nav .point { top: -36px; right: 8px; width: 40px; height: 40px; rotate: 180deg; } /* from above: the word under the icon stays readable */
 .nav .ico:has(.point) { position: relative; }
 .dig-hand { left: 20%; right: auto; top: 40%; width: 64px; height: 64px; animation: dig-hand 2.2s ease-in-out infinite; }
 @keyframes point { 50% { translate: -5px -9px; } }
@@ -1656,7 +1712,7 @@ li.beside { margin: 14px 0 14px -20px; grid-template-columns: minmax(132px, 42%)
 @media (min-width: 700px) and (min-height: 900px) { .scroll { font-size: 1.2rem; } .front .tag, .scroll .say { font-size: 1.35rem; } .scroll .lead { font-size: 1.45rem; } .scroll h2 { font-size: 2.1rem; } .front h2 { font-size: 3rem; } }
 /* A tablet on its side: the card lies open, picture on the left and the facts on the right. */
 @media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
-  .deck { width: min(1060px, 90vw); height: calc(100dvh - 292px); aspect-ratio: auto; }
+  .deck { width: min(1400px, 90vw); height: calc(100dvh - 292px); aspect-ratio: auto; }
   .card .front { right: 50%; border-radius: var(--r-xl) 0 0 var(--r-xl); }
   .card .back { left: 50%; transform: none; border-radius: 0 var(--r-xl) var(--r-xl) 0; }
   .hint-back .win { display: none; } /* the one under the animal is in sight */
