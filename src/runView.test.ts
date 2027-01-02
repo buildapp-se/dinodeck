@@ -21,7 +21,8 @@ test('a press held down counts once, and a child who hammers on does not press t
     style: { setProperty() {} }, classList: { add() {}, toggle() {} }, children: [], insertAdjacentHTML() {}, lastElementChild: { style: {} }, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: '',
     querySelector: part, querySelectorAll: () => [], append() {}, remove() {}, focus() {},
   });
-  set('document', { createElement: element, addEventListener() {}, removeEventListener() {} });
+  const page = Object.assign(new EventTarget(), { createElement: element });
+  set('document', page);
   set('matchMedia', () => ({ matches: true })); // without motion each press is one bite: easy to count
   set('ResizeObserver', class { observe() {} disconnect() {} });
   set('requestAnimationFrame', () => 0);

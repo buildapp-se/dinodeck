@@ -2,7 +2,9 @@
 export interface Bath {
   cols: number;
   rows: number;
-  phase: 'mud' | 'foam' | 'clean';
+  phase: 'mud' | 'foam' | 'wet' | 'clean';
+  /** Ends with a towel. */
+  towel: boolean;
   counts: boolean[];
   /** How much is left to rub in each cell, 1 to 0. Cells that do not count are 0. */
   left: number[];
@@ -14,18 +16,39 @@ export const COLS = 14;
 /** Rubbed this far, the rest goes by itself: no child hunts for the last spot. */
 export const ENOUGH = 0.75;
 /** So long without a new clean spot, and what is left sparkles. */
-export const STUCK_MS = 5000;
-/** How much has to be done once the child has been stuck `times` times: each time a little less, so nobody gives up on the last spots. */
-export const enough = (times: number): number => Math.max(0.15, ENOUGH - 0.2 * times);
+export const STUCK_MS = 3500;
+/** How much has to be done after `ms` of one phase, counted from the first stroke. After four seconds it gets less and less: one who rubs only the middle, or has had enough, is soon helped on. */
+export const enough = (ms: number): number => Math.max(0.12, ENOUGH - 0.13 * Math.max(0, ms / 1000 - 4));
 /** A cell with less than this much mud in it is not worth looking for. */
 const SOME = 0.2;
 /** Strokes straight over a cell before it is done. */
-const STROKES = { mud: 1.6, foam: 1.2 };
+const STROKES = { mud: 3.4, foam: 2.3, wet: 1.5 };
+
+export type Coat = 'brown' | 'red' | 'grey' | 'paint';
+export type Friend = 'duck' | 'frog' | 'snail' | 'fish';
+/** What one bath is like. */
+export interface Plan { coat: Coat; tool: 'sponge' | 'brush'; rinse: 'shower' | 'bucket'; leaves: number; friends: Friend[]; towel: boolean }
+const FRIENDS: readonly Friend[] = ['duck', 'frog', 'snail', 'fish'];
+/** The first baths: each has something new in it. */
+const FIRST: readonly Omit<Plan, 'friends'>[] = [
+  { coat: 'brown', tool: 'sponge', rinse: 'shower', leaves: 0, towel: false },
+  { coat: 'red', tool: 'sponge', rinse: 'shower', leaves: 5, towel: true },
+  { coat: 'paint', tool: 'brush', rinse: 'bucket', leaves: 0, towel: true },
+  { coat: 'grey', tool: 'brush', rinse: 'shower', leaves: 6, towel: true },
+];
+/** The bath number `n` since the app was opened, from 0. After the first ones they are dealt, never the same coat twice in a row. */
+export function planBath(n: number, rnd: () => number): Plan {
+  const friends = [FRIENDS[n % 4]!, ...(n > 2 ? [FRIENDS[(n + 1 + Math.floor(rnd() * 3)) % 4]!] : [])];
+  const first = FIRST[n];
+  if (first) return { ...first, friends };
+  const coats: readonly Coat[] = n % 2 ? ['brown', 'grey', 'red'] : ['paint'];
+  return { coat: coats[Math.floor(rnd() * coats.length)]!, tool: rnd() < 0.5 ? 'sponge' : 'brush', rinse: rnd() < 0.5 ? 'shower' : 'bucket', leaves: n % 2 ? 4 + Math.floor(rnd() * 4) : 0, friends, towel: true };
+}
 
 /** `muddy`: the share of each cell that is mud, row by row. */
-export function newBath(muddy: readonly number[], cols: number): Bath {
+export function newBath(muddy: readonly number[], cols: number, towel = false): Bath {
   const counts = muddy.map((m) => m >= SOME);
-  return { cols, rows: muddy.length / cols, phase: 'mud', counts, left: counts.map(Number) };
+  return { cols, rows: muddy.length / cols, phase: 'mud', towel, counts, left: counts.map(Number) };
 }
 
 /** How much of the line from a to b lies within r of c. A tap, a line of no length, counts as one stroke across. */
@@ -51,7 +74,7 @@ export function rub(b: Bath, from: Point, to: Point, r: number): { touched: bool
     if (!part) return;
     touched = true;
     if (!b.left[i]) return;
-    b.left[i] = Math.max(0, b.left[i]! - part / (2 * r * STROKES[b.phase as 'mud' | 'foam']));
+    b.left[i] = Math.max(0, b.left[i]! - part / (2 * r * STROKES[b.phase as 'mud' | 'foam' | 'wet']));
     if (b.left[i]! < 1e-6) { b.left[i] = 0; done.push(i); }
   });
   return { touched, done };
@@ -74,8 +97,8 @@ export function shareDone(b: Bath): number {
   return all ? 1 - undone(b).length / all : 1;
 }
 
-/** Mud, then foam, then clean. The foam lies where the mud was. */
+/** Mud, then foam, then drops of water when there is a towel, then clean. All of it lies where the mud was. */
 export function nextPhase(b: Bath): void {
-  b.phase = b.phase === 'mud' ? 'foam' : 'clean';
-  b.left = b.phase === 'foam' ? b.counts.map(Number) : b.counts.map(() => 0);
+  b.phase = b.phase === 'mud' ? 'foam' : b.phase === 'foam' && b.towel ? 'wet' : 'clean';
+  b.left = b.phase === 'clean' ? b.counts.map(() => 0) : b.counts.map(Number);
 }
