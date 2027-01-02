@@ -293,7 +293,8 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     const close = Math.hypot(touch.x - look.eye.x, (touch.y - look.eye.y) * look.ratio) < 0.26;
     const phase = bath?.phase ?? 'mud';
     Object.assign(aim, {
-      squint: now < happy || (rubbing && (close || phase === 'wet')) ? 1 : now % 3700 < 150 ? 1 : 0,
+      // Right over the eye of Mosasaurus the head ends: there is no skin to make an eyelid of.
+      squint: d.id === 'mosasaurus' ? 0 : now < happy || (rubbing && (close || phase === 'wet')) ? 1 : now % 3700 < 150 ? 1 : 0,
       nod: rubbing && close ? 0.025 * Math.sin(now / 110) : phase === 'foam' && rubbing ? 0.02 : 0,
       thrust: 0,
       lift: rubbing && touch.y > 0.68 ? 1 : 0,
