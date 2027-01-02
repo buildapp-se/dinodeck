@@ -35,7 +35,7 @@ test('pickEater: the nearest that eats it, never a busy one', () => {
   assert.equal(pickEater([at('velociraptor', 0.7, 0.8), at('allosaurus', 0.5, 0.55)], new Set(), 'meat', food, DINOS)!.id, 'allosaurus');
 });
 
-test('pickNewcomer: only open animals, on land before the sea, from the scene\'s period when there is one', () => {
+test('pickNewcomer: only open animals, from the scene\'s period when there is one, then on land before the sea', () => {
   const open = DINOS.filter((d) => d.starter);
   for (const f of FOODS) for (const r of [0, 0.5, 0.999]) {
     const d = pickNewcomer(open, f, 'triassic', () => r)!;
@@ -43,7 +43,12 @@ test('pickNewcomer: only open animals, on land before the sea, from the scene\'s
   }
   for (const r of [0, 0.3, 0.6, 0.999]) {
     assert.equal(pickNewcomer(DINOS, 'plants', 'jurassic', () => r)!.period, 'jurassic');
-    assert.notEqual(pickNewcomer(DINOS, 'fish', 'jurassic', () => r)!.group, 'marine');
+    for (const f of FOODS) for (const bg of ['triassic', 'jurassic', 'cretaceous'] as const) {
+      const d = pickNewcomer(DINOS, f, bg, () => r)!;
+      const own = DINOS.filter((x) => x.period === bg && eats(x, f));
+      if (own.length) assert.equal(d.period, bg, `${bg} ${f}: ${d.id}`);
+      if (d.group === 'marine') assert.ok(own.every((x) => x.group === 'marine'), `${bg} ${f}: ${d.id}`);
+    }
   }
   assert.equal(pickNewcomer([dino('mosasaurus')], 'fish', 'triassic', () => 0)!.id, 'mosasaurus');
   assert.equal(pickNewcomer([dino('triceratops')], 'meat', 'cretaceous', () => 0), undefined);

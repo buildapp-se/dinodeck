@@ -1464,7 +1464,7 @@ li.beside { margin: 10px 0 10px -20px; }
 @media (orientation: portrait) {
   .scene .stage { flex: 1; aspect-ratio: auto; max-height: none; min-height: 160px; }
   .scene .tray { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2,80px); gap: 8px; }
-  @media (max-height: 700px) { .scene .tray { grid-template-rows: 80px; } .kinds { gap: 0; } .kinds button { width: 44px; border-radius: 0; box-shadow: none; pointer-events: none; } .kinds button:first-child { border-radius: var(--r-m) var(--r-m) 0 0; } .kinds button:last-child { border-radius: 0 0 var(--r-m) var(--r-m); } .kinds svg { width: 24px; height: 24px; } }
+  @media (max-height: 700px) { .scene .tray { grid-template-rows: 80px; } .kinds { gap: 0; } .kinds button { width: 44px; border-radius: 0; box-shadow: none; pointer-events: none; } .kinds button:first-child { border-radius: var(--r-m) var(--r-m) 0 0; } .kinds button:last-child { border-radius: 0 0 var(--r-m) var(--r-m); } .kinds svg { width: 24px; height: 24px; } .kinds:has([aria-pressed='true']) button[aria-pressed='false'] { display: none; } .kinds button[aria-pressed='true'] { border-radius: var(--r-m); } .kinds [aria-pressed='true'] svg { width: 36px; height: 36px; } }
   @media (min-width: 700px) { .scene .tray { grid-template-rows: repeat(2,112px); gap: 12px; } .scene .tray button { width: 136px; height: 112px; } .kinds button { width: 68px; } .kinds svg { width: 46px; height: 46px; } }
 }
 /* A wide screen: the tray stands beside the scene, which shows its whole painting, the top of the mountain too. The tools stand beside that top. */

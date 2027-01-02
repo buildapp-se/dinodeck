@@ -196,7 +196,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   // Nothing in the scene is the child's own doing yet: it takes the animal's time.
   if (prize && scene.items.every((i) => i.guest)) scene.bg = prize.period;
   /** The groups there are any of. */
-  const kinds = KINDS.filter((k) => ctx.open.some((d) => homeOf(d) === k));
+  /** One that flies but is drawn standing is looked for in both places. */
+  const isKind = (d: Dino, k: Home): boolean => homeOf(d) === k || (k === 'air' && d.group === 'pterosaur');
+  const kinds = KINDS.filter((k) => ctx.open.some((d) => isKind(d, k)));
   let kind: Home | undefined;
   // ponytail: hidden (locked) animals count towards the cap, since the save holds at most MAX_SCENE_ITEMS
   const els = new Map<SceneItem, HTMLImageElement>();
@@ -345,7 +347,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const sortTray = (): void => {
     const rank = (b: HTMLElement): number => ('mine' in b.dataset ? 0 : dinoById(b.dataset.add!).period === scene.bg ? 1 : 2);
     const buttons = [...view.querySelectorAll<HTMLElement>('.tray [data-add]')];
-    buttons.forEach((b) => { b.hidden = !!kind && homeOf(dinoById(b.dataset.add!)) !== kind; });
+    buttons.forEach((b) => { b.hidden = !!kind && !isKind(dinoById(b.dataset.add!), kind); });
     tray.append(...buttons.sort((a, b) => rank(a) - rank(b)));
     tray.scrollTo?.(0, 0);
   };
@@ -399,6 +401,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const at = poses.get(item) ?? item;
     return homeOf(dinoOf(item)) === 'water' && Math.abs(at.y - afloat(scene.bg, tall(f, item.size, ratioOf(item)))) < 0.015;
   };
+  /** Where it stands, from the top of the scene: a swimmer at the surface. */
+  const feetOf = (item: SceneItem, f = frame()): number => (homeOf(dinoOf(item)) === 'water' ? LANDS[scene.bg].swim[1] : item.y + tall(f, item.size, ratioOf(item)) / 2);
   const floorOf = (item: SceneItem, f: StageFrame): number => floor(f) - tall(f, item.size, ratioOf(item)) / 2;
   /** The nearest place where it belongs: one that stands has its feet on the ground, one that swims is in the water. */
   const rest = (item: SceneItem, f: StageFrame): { x: number; y: number } => {
@@ -674,7 +678,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     m.ahead = Math.abs(to.x - p.x) > item.size / 2 ? to.x > p.x : to.flip;
     const far = Math.hypot(to.x - p.x, to.y - p.y);
     m.speed = calm() ? 1e9 : far / clamp(far / 0.0003, 600, 2200);
-    if (!(m.food === 'meat' && NOT_MEAT.has(item.id)) && ctx.tell(item.id, `eats-${m.food}`)) told = performance.now();
+    // One that comes from another time says so: what it eats is seen.
+    const line = walksIn && belongs(dinoOf(item)) ? `from-${dinoOf(item).period}` : !(m.food === 'meat' && NOT_MEAT.has(item.id)) && `eats-${m.food}`;
+    if (line && ctx.tell(item.id, line)) told = performance.now();
     p.flip = m.ahead;
     poses.set(item, p);
   };
@@ -806,7 +812,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         m.eating = true;
         m.bites0 = m.bites;
         m.t = m.bites * BITE_MS;
-        note(`${dinoOf(item).name} ${t(l, 'eats')} ${m.food === 'meat' && NOT_MEAT.has(item.id) ? { sv: 'små djur', en: 'small animals' }[l] : t(l, WORD[m.food])}`);
+        note(`${dinoOf(item).name} ${t(l, 'eats')} ${m.food === 'meat' && NOT_MEAT.has(item.id) ? { sv: 'små djur', en: 'small animals' }[l] : t(l, WORD[m.food])}`, feetOf(item) > floor(f) - 60 / f.worldHeight);
         ctx.save();
       }
       placeFood(m, f);
@@ -1384,7 +1390,11 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       if (index !== -1) {
         scene.items.splice(index, 1);
         if (tool === 'bigger') scene.items.push(selected);
-        else scene.items.unshift(selected);
+        else {
+          // Smaller is further off, but never behind one that stands further off still.
+          const feet = feetOf(selected);
+          scene.items.splice(scene.items.map((i) => feetOf(i) < feet).lastIndexOf(true) + 1, 0, selected);
+        }
       }
     }
     if (tool === 'flip') selected.flip = !selected.flip;

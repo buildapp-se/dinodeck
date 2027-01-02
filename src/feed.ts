@@ -21,10 +21,10 @@ export function pickEater(items: readonly SceneItem[], busy: ReadonlySet<SceneIt
     .reduce<SceneItem | undefined>((best, i) => (best && (fed(best) - fed(i) || far(best) - far(i)) <= 0 ? best : i), undefined);
 }
 
-/** An animal that comes walking when nobody in the scene eats this: on land before the sea's, then one from the scene's own period. */
+/** An animal that comes when nobody in the scene eats this: one from the scene's own period, then on land before the sea's. */
 export function pickNewcomer(open: readonly Dino[], food: Food, bg: Period, random: () => number): Dino | undefined {
   let left = open.filter((d) => eats(d, food));
-  for (const better of [(d: Dino) => d.group !== 'marine', (d: Dino) => d.period === bg]) {
+  for (const better of [(d: Dino) => d.period === bg, (d: Dino) => d.group !== 'marine']) {
     const some = left.filter(better);
     if (some.length) left = some;
   }
