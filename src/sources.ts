@@ -58,6 +58,7 @@ const PAPERS: Record<string, readonly [label: string, doiOrUrl: string]> = {
   mateus: ['Mateus m.fl. 2009, Proceedings of the Royal Society B', '10.1098/rspb.2008.1909'],
   neck: ['Spiekman & Mujal 2023, Current Biology', '10.1016/j.cub.2023.04.027'],
   radermacher: ['Radermacher m.fl. 2021, eLife', '10.7554/eLife.66036'],
+  lautenschlager: ['Lautenschlager m.fl. 2016, Scientific Reports', '10.1038/srep26495'],
   riede: ['Riede m.fl. 2016, Evolution', '10.1111/evo.12988'],
   riguetti: ['Riguetti m.fl. 2022, Scientific Reports', '10.1038/s41598-022-15535-6'],
   sakagami: ['Sakagami & Kawabe 2020, PeerJ', '10.7717/peerj.9888'],
@@ -100,7 +101,7 @@ const PAPERS: Record<string, readonly [label: string, doiOrUrl: string]> = {
 const ROWS: Record<string, string> = {
   'tyrannosaurus-rex': 'nhm:tyrannosaurus=facts,size depalma=food riede=sound bell=colour wiki:Tyrannosaurus=size',
   triceratops: 'nhm:triceratops=facts,food sakagami=sound vinther=colour wiki:Triceratops=size',
-  stegosaurus: 'nhm:stegosaurus=facts,size riede=sound wiki:Stegosaurus=facts,size,food',
+  stegosaurus: 'nhm:stegosaurus=facts,size lautenschlager=facts riede=sound wiki:Stegosaurus=facts,size,food',
   brachiosaurus: 'nhm:brachiosaurus=facts,size,food gleich=sound wiki:Brachiosaurus=size',
   velociraptor: 'nhm:velociraptor=facts tse=food king=sound liMicroraptor=colour zhangColour=colour wiki:Velociraptor=size',
   diplodocus: 'nhm:diplodocus=facts,size,food conti=sound gallagher=colour',

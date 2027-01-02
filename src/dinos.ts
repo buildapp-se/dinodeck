@@ -159,8 +159,8 @@ export const STARTERS: Dino[] = [
       en: 'A plant-eater with big plates along its back and four sharp spikes on its tail.',
     },
     long: {
-      sv: 'Stegosaurus gick på fyra ben och bar huvudet lågt. Plattorna satt i två rader. Forskare tror att de användes för att visa upp sig och kanske för att hålla kroppen lagom varm. Svanstaggarna var ett vapen: man har hittat ett ben från en Allosaurus med ett hål som passar en tagg. Bettet var svagt, inte ens hälften så starkt som en labradors.',
-      en: 'Stegosaurus walked on four legs and carried its head low. The plates sat in two rows. Scientists think they were used for display and maybe to keep its body just warm enough. The tail spikes were a weapon: an Allosaurus bone has been found with a hole that matches a spike. Its bite was weak, not even half as strong as a Labrador\'s.',
+      sv: 'Stegosaurus gick på fyra ben och bar huvudet lågt. Plattorna satt i två rader. Forskare tror att de användes för att visa upp sig och kanske för att hålla kroppen lagom varm. Svanstaggarna var ett vapen: man har hittat ett ben från en Allosaurus med ett hål som passar en tagg. Hur hårt bet den? Några forskare tror svagt, andra tror ungefär som en ko.',
+      en: 'Stegosaurus walked on four legs and carried its head low. The plates sat in two rows. Scientists think they were used for display and maybe to keep its body just warm enough. The tail spikes were a weapon: an Allosaurus bone has been found with a hole that matches a spike. How hard did it bite? Some scientists think weakly, others think about as hard as a cow.',
     },
     facts: [
       { sv: 'Hjärnan var ungefär lika stor som en lime.', en: 'Its brain was about the size of a lime.' },
@@ -171,7 +171,7 @@ export const STARTERS: Dino[] = [
       { sv: 'De största plattorna var över en halv meter höga.', en: 'The biggest plates were over half a metre tall.' },
     ],
     sound: {
-      sv: 'Stora djur har ofta djup röst. Därför brummade nog Stegosaurus hellre än pep.',
+      sv: 'Stora djur har ofta djup röst. Därför brummade nog Stegosaurus. Den pep nog inte.',
       en: 'Big animals often have deep voices. So Stegosaurus probably hummed rather than squeaked.',
     },
     starter: true,

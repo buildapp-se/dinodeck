@@ -373,17 +373,17 @@ export const WON: Dino[] = [
       en: 'A feathered dinosaur with a beak. It got its mean name by mistake.',
     },
     long: {
-      sv: 'Oviraptor hittades ovanpå ett bo med ägg, och forskarna trodde att den var där för att stjäla. Senare hittade man nära släktingar som satt på likadana bon med armarna utbredda, precis som fåglar som värmer sina ägg. Äggen var alltså dess egna! Men ett djur får inte byta namn hur som helst, så det gamla står kvar.',
-      en: 'Oviraptor was found on top of a nest of eggs, and scientists thought it was there to steal. Later, close relatives were found sitting on the same kind of nests with their arms spread out, just like birds keeping their eggs warm. So the eggs were its own! But an animal cannot simply change its name, so the old one stayed.',
+      sv: 'Oviraptor hittades ovanpå ett bo med ägg, och forskarna trodde att den var där för att stjäla. Senare hittade man nära släktingar som satt på likadana bon med armarna utbredda, precis som fåglar som värmer sina ägg. Det var nog sina egna ägg den låg på! Men ett djur får inte byta namn hur som helst, så det gamla står kvar.',
+      en: 'Oviraptor was found on top of a nest of eggs, and scientists thought it was there to steal. Later, close relatives were found sitting on the same kind of nests with their arms spread out, just like birds keeping their eggs warm. So the eggs were probably its own! But an animal cannot simply change its name, so the old one stayed.',
     },
     facts: [
-      { sv: 'Äggen hos dess släktingar var blågröna.', en: 'Its relatives laid blue-green eggs.' },
+      { sv: 'Oviraptors släktingar hade blågröna ägg.', en: 'Its relatives laid blue-green eggs.' },
       {
         sv: 'Den hade inga tänder, men käkarna var mycket starka.',
         en: 'It had no teeth, but its jaws were very strong.',
       },
       {
-        sv: 'Dess släktingar lade två ägg åt gången. Fåglar lägger bara ett i taget.',
+        sv: 'Släktingarna lade två ägg åt gången. Fåglar lägger bara ett i taget.',
         en: 'Its relatives laid two eggs at a time. Birds lay only one at a time.',
       },
     ],
@@ -428,7 +428,7 @@ export const WON: Dino[] = [
         en: 'Its claws were too weak to fight with. Some scientists think they were mostly for showing off.',
       },
       {
-        sv: 'Ingen har hittat dess huvud. Man har bara armar, bakben och några revben.',
+        sv: 'Ingen har hittat huvudet. Man har bara armar, bakben och några revben.',
         en: 'Nobody has found its head. All we have are arms, legs and a few ribs.',
       },
     ],
@@ -557,7 +557,7 @@ export const WON: Dino[] = [
       en: 'One of the biggest animals ever to walk on land.',
     },
     long: {
-      sv: 'Av Argentinosaurus har man bara hittat några få ben, men de är enorma. Ett enda av benen i ryggraden är högre än ett barn. Därför är längden och vikten uppskattningar, och olika forskare får olika svar. Ungarna hos dess släktingar kläcktes ur ägg stora som grapefrukter och växte mycket fort. Det tog kanske 15 år att bli vuxen. Så länge fick de nog akta sig för stora rovdjur.',
+      sv: 'Av Argentinosaurus har man bara hittat några få ben, men de är enorma. Ett enda av benen i ryggraden är högre än ett barn. Därför är längden och vikten uppskattningar, och olika forskare får olika svar. Släktingarnas ungar kläcktes ur ägg stora som grapefrukter och växte mycket fort. Det tog kanske 15 år att bli vuxen. Så länge fick de nog akta sig för stora rovdjur.',
       en: 'Only a few bones of Argentinosaurus have been found, but they are enormous. A single bone from its back is taller than a child. That is why its length and weight are estimates, and different scientists get different answers. Its relatives\' babies hatched from eggs the size of grapefruits and grew very fast. It may have taken 15 years to grow up. Until then they probably had to watch out for big hunters.',
     },
     facts: [
@@ -659,7 +659,7 @@ export const WON: Dino[] = [
       { sv: 'Över 30 skelett hittades i samma kolgruva.', en: 'Over 30 skeletons were found in the same coal mine.' },
     ],
     sound: {
-      sv: 'Tungbenen var tjocka och kraftiga, så tungan var nog stor och stark. Den var bra att äta med. Kanske formade den också djupa råmanden, ungefär som en kos.',
+      sv: 'Tungbenen var tjocka och kraftiga, så tungan var nog stor och stark. Den var bra att äta med. Kanske råmade den också djupt, ungefär som en ko.',
       en: 'Its tongue bones were thick and sturdy, so the tongue was probably big and strong. It was good for eating. Maybe it also shaped deep moos, much like a cow\'s.',
     },
     starter: false,
@@ -2555,7 +2555,7 @@ export const WON: Dino[] = [
     },
     facts: [
       { sv: 'Ett fossil visar en unge som fortfarande låg i sitt ägg.', en: 'One fossil shows a baby still inside its egg.' },
-      { sv: 'I underkäken satt ungefär 1 000 tänder. De var tunna som borsten på en borste.', en: 'Its lower jaw held about 1,000 teeth. They were as thin as the bristles of a brush.' },
+      { sv: 'I underkäken satt ungefär 1 000 tänder. De var tunna som stråna i en tandborste.', en: 'Its lower jaw held about 1,000 teeth. They were as thin as the bristles of a toothbrush.' },
       {
         sv: 'Den svalde små stenar. De hjälpte nog till att krossa maten i magen.',
         en: 'It swallowed small stones. They probably helped crush the food in its belly.',
