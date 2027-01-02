@@ -6,20 +6,74 @@
 <title>Dinodeck: integritet / privacy</title>
 <meta name="description" content="Vad Dinodeck sparar och inte samlar in. What Dinodeck stores and does not collect.">
 <link rel="canonical" href="https://buildapp.se/dinodeck/integritet.html">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.55; color: #2e2a20; background: #efe7d6; }
-  h1 { font-size: 1.6rem; margin-bottom: 4px; }
-  h2 { font-size: 1.2rem; margin-top: 28px; }
-  .date { color: #6b6455; margin-top: 0; }
-  .ways { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 24px; }
-  .back { display: inline-flex; align-items: center; min-height: 48px; padding: 4px 22px; border-radius: 24px; background: #2f5a3c; color: #fff; font-weight: 700; text-decoration: none; }
-  .back:focus-visible { outline: 3px solid #2e2a20; outline-offset: 3px; }
-  hr { border: 0; border-top: 2px solid #d8ccb4; margin: 36px 0; }
+  /* The same type, colours and card as the app (src/style.css), which this page does not load. */
+  @font-face { font-family: Andika; src: url('fonts/andika-400-latin.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: Andika; src: url('fonts/andika-700-latin.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #efe7d6; color: #2e2a20; font: 1.0625rem/1.55 Andika, system-ui, sans-serif; }
+  section { max-width: 760px; margin: 0 auto; padding: 0 16px 32px; }
+  /* #en in the address shows English, anything else Swedish. No script: a store or a search engine gets all of the text. */
+  #en:not(:target), #en:target ~ #sv { display: none; }
+  header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: #efe7d6; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+  .brand img { width: 36px; height: 36px; border-radius: 10px; }
+  .back { display: inline-flex; align-items: center; min-height: 48px; padding: 4px 24px; border-radius: 24px; background: #2f5a3c; color: #fffaf0; font-weight: 700; text-decoration: none; }
+  main { padding: 24px 28px 32px; border-radius: 28px; background: #fffaf0; box-shadow: 0 0 0 1px rgb(46 42 32 / .1), 0 12px 28px -8px rgb(46 42 32 / .28); }
+  .lang { display: inline-flex; margin-bottom: 20px; padding: 3px; border-radius: 28px; background: #e4d8bf; }
+  .lang a, .lang b { display: inline-flex; align-items: center; min-height: 48px; padding: 4px 18px; border-radius: 24px; color: inherit; font-weight: 700; text-decoration: none; }
+  .lang b { background: #2f5a3c; color: #fffaf0; }
+  h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+  h2 { margin: 28px 0 0; font-size: 1.25rem; line-height: 1.3; }
+  p, ul { margin: 10px 0 0; }
+  ul { padding-left: 22px; }
+  li { margin-top: 6px; }
+  li::marker { color: #2f5a3c; }
+  .date { margin-top: 4px; color: #665b47; font-size: 1rem; }
+  main a[href^="https"] { color: #2f5a3c; font-weight: 700; }
+  a:focus-visible { outline: 3px solid #2f5a3c; outline-offset: 3px; }
+  @media (max-width: 480px) { main { padding: 20px 20px 28px; border-radius: 24px; } }
+  @media print { header, .lang { display: none; } main { box-shadow: none; padding: 0; } }
 </style>
 </head>
 <body>
-<nav class="ways" aria-label="Dinodeck"><a class="back" href="./">Tillbaka till Dinodeck</a> <a class="back" href="./" lang="en">Back to Dinodeck</a></nav>
+<section id="en" lang="en">
+<header><span class="brand"><img src="icons/icon-192.png" alt="" width="36" height="36">Dinodeck</span><a class="back" href="./">Back</a></header>
 <main>
+<nav class="lang" aria-label="Language"><a href="#sv" lang="sv">Svenska</a><b aria-current="true">English</b></nav>
+<h1>Privacy in Dinodeck</h1>
+<p class="date">Last changed 2 January 2027</p>
+<p>Dinodeck is a dinosaur card game for children. It has no accounts, no ads, no purchases and no sign-in.</p>
+<h2>What is stored</h2>
+<p>All of this is stored only in the browser or app on the device itself. None of it is sent to us or anyone else.</p>
+<ul>
+<li>The cards: which ones the child has won and on which day, which it has looked at, favourites, golden frames and silver edges.</li>
+<li>The babies: which have hatched and the day the last egg was opened.</li>
+<li>The challenges: a round in progress and how many questions were missed in it, the latest answers (right at once or not), the last 40 questions and how hard the rounds are.</li>
+<li>The games: the scene, paintings, how many times each animal has run and bathed and the flowers it has earned, which tips have been shown.</li>
+<li>The settings: language, sound on or off, cute or real dinosaurs, whether all cards are open and that the first choice has been made.</li>
+<li>Play time: the time chosen, how much has been used today and the day the dinosaurs fell asleep.</li>
+<li>The app itself: a copy of its pages, pictures and sounds, so that it works offline. Texts read aloud are added once they have been played.</li>
+</ul>
+<p>All of it is removed when you clear the browser's data or delete the app. "Reset the collection" in parent mode removes cards, babies and everything about the challenges and games, and turns "All cards open" off, but keeps language, sound, style, play time and the copy of the app.</p>
+<p>"Save the collection as a file" in parent mode puts a copy of the information in a file on your own device, except play time. The file is sent nowhere. Loading it changes neither play time nor "All cards open".</p>
+<h2>What is not collected</h2>
+<p>We do not collect names, ages, e-mail, location, pictures, sound or anything else that identifies a child or an adult. The app uses no camera or microphone and has no tracking cookies.</p>
+<h2>The web version</h2>
+<p>The web version at buildapp.se is served through GitHub Pages and Cloudflare. Cloudflare counts page views anonymously (Cloudflare Web Analytics, without cookies and without identifying individual visitors). As with all web traffic, technical data such as the IP address passes these services when the page is fetched.</p>
+<h2>Links</h2>
+<p>Every card links to the source of its facts. The link opens only after a question meant for grown-ups.</p>
+<h2>Sound</h2>
+<p>For some of the animals, the roar when you tap the animal on the card is made with elevenlabs.io. The sounds are part of the app, nothing is sent to ElevenLabs while the child plays. The call on the back of the card is built from recordings of animals alive today.</p>
+<h2>Contact</h2>
+<p>Questions: contact the owner of buildapp.se via <a href="https://buildapp.se/">buildapp.se</a>.</p>
+</main>
+</section>
+<section id="sv" lang="sv">
+<header><span class="brand"><img src="icons/icon-192.png" alt="" width="36" height="36">Dinodeck</span><a class="back" href="./">Tillbaka</a></header>
+<main>
+<nav class="lang" aria-label="Språk"><b aria-current="true">Svenska</b><a href="#en" lang="en">English</a></nav>
 <h1>Integritet i Dinodeck</h1>
 <p class="date">Senast ändrad 2 januari 2027</p>
 <p>Dinodeck är ett dinosauriekortspel för barn. Det har inga konton, inga annonser, inga köp och ingen inloggning.</p>
@@ -46,38 +100,7 @@
 <p>Vrålet när man trycker på djuret på kortet är för några av djuren gjort med elevenlabs.io. Ljuden ligger i appen, inget skickas till ElevenLabs när barnet spelar. Lätet på kortets baksida bygger på inspelningar av djur som lever i dag.</p>
 <h2>Kontakt</h2>
 <p>Frågor: skriv till ägaren av buildapp.se via <a href="https://buildapp.se/">buildapp.se</a>.</p>
-
-<hr>
-
-<h1 lang="en">Privacy in Dinodeck</h1>
-<div lang="en">
-<p class="date">Last changed 2 January 2027</p>
-<p>Dinodeck is a dinosaur card game for children. It has no accounts, no ads, no purchases and no sign-in.</p>
-<h2>What is stored</h2>
-<p>All of this is stored only in the browser or app on the device itself. None of it is sent to us or anyone else.</p>
-<ul>
-<li>The cards: which ones the child has won and on which day, which it has looked at, favourites, golden frames and silver edges.</li>
-<li>The babies: which have hatched and the day the last egg was opened.</li>
-<li>The challenges: a round in progress and how many questions were missed in it, the latest answers (right at once or not), the last 40 questions and how hard the rounds are.</li>
-<li>The games: the scene, paintings, how many times each animal has run and bathed and the flowers it has earned, which tips have been shown.</li>
-<li>The settings: language, sound on or off, cute or real dinosaurs, whether all cards are open and that the first choice has been made.</li>
-<li>Play time: the time chosen, how much has been used today and the day the dinosaurs fell asleep.</li>
-<li>The app itself: a copy of its pages, pictures and sounds, so that it works offline. Texts read aloud are added once they have been played.</li>
-</ul>
-<p>All of it is removed when you clear the browser's data or delete the app. "Reset the collection" in parent mode removes cards, babies and everything about the challenges and games, and turns "All cards open" off, but keeps language, sound, style, play time and the copy of the app.</p>
-<p>"Save the collection as a file" in parent mode puts a copy of the information in a file on your own device, except play time. The file is sent nowhere. Loading it changes neither play time nor "All cards open".</p>
-<h2>What is not collected</h2>
-<p>We do not collect names, ages, e-mail, location, pictures, sound or anything else that identifies a child or an adult. The app uses no camera or microphone and has no tracking cookies.</p>
-<h2>The web version</h2>
-<p>The web version at buildapp.se is served through GitHub Pages and Cloudflare. Cloudflare counts page views anonymously (Cloudflare Web Analytics, without cookies and without identifying individual visitors). As with all web traffic, technical data such as the IP address passes these services when the page is fetched.</p>
-<h2>Links</h2>
-<p>Every card links to the source of its facts. The link opens only after a question meant for grown-ups.</p>
-<h2>Sound</h2>
-<p>For some of the animals, the roar when you tap the animal on the card is made with elevenlabs.io. The sounds are part of the app, nothing is sent to ElevenLabs while the child plays. The call on the back of the card is built from recordings of animals alive today.</p>
-<h2>Contact</h2>
-<p>Questions: contact the owner of buildapp.se via <a href="https://buildapp.se/">buildapp.se</a>.</p>
-</div>
 </main>
-<nav class="ways" aria-label="Dinodeck, 2"><a class="back" href="./">Tillbaka till Dinodeck</a> <a class="back" href="./" lang="en">Back to Dinodeck</a></nav>
+</section>
 </body>
 </html>

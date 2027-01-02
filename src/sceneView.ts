@@ -7,6 +7,7 @@ import { FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, 
 import { NOT_MEAT } from './meals.ts';
 import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
+import { attachHold } from './parentView.ts';
 import { onAnimal } from './picture.ts';
 import { LANDS, spotAt, type Spot } from './landscape.ts';
 import { afloat, berth, clearest, crowded, depthAt, dry, foodStrip, frameOf, freest, inTheWay, inWater, makeRoom, moor, ownSize, pinchOf, scaled, toolSpot, type Area } from './spots.ts';
@@ -92,6 +93,9 @@ export function fitAcross(f: StageFrame, item: { x: number; size: number }): { x
 export const shownItems = (items: readonly SceneItem[], open: readonly Dino[]): SceneItem[] =>
   items.filter((i) => open.some((d) => d.id === i.id));
 
+/** Something larger stands in front of it, and could hide it. A chosen giant stays where it is, or it would hide the small ones. */
+export const outsized = (items: readonly SceneItem[], item: SceneItem): boolean => items.slice(items.indexOf(item) + 1).some((i) => i.size > item.size);
+
 /** How an animal looks right now when that is not as saved. The saved place is its home: one that strolls or eats is only drawn elsewhere. A newcomer on its way to food has its home where it is going, so a save halfway is never outside the picture. */
 interface Pose { x: number; y: number; flip: boolean; tilt: number; lift: number }
 /** Food in the scene, never saved. x is its middle, y the line it lies on, as fractions of the scene. */
@@ -153,6 +157,8 @@ const KIND_PIC = {
   water: '<path d="M0 11Q3 8 6 11T12 11T18 11T24 11V24H0z" fill="#3f93c4"/><path d="M0 17Q3 14 6 17T12 17T18 17T24 17" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.800"/>',
   air: '<path d="M5 17a4 4 0 0 1 .5-8 6 6 0 0 1 11.300 1A3.700 3.700 0 0 1 18 17z" fill="#fff"/>',
 };
+/** Every kind at once, where the three are one button: one picture, not three. */
+const ALL_PIC = '<defs><clipPath id="all-pic"><circle cx="12" cy="12" r="11.500"/></clipPath></defs><g clip-path="url(#all-pic)"><path d="M0 0h24v24H0z" fill="#bfe3f2"/><path d="M4 8a2 2 0 0 1 .3-4 3 3 0 0 1 5.600.5A1.800 1.800 0 0 1 10 8z" fill="#fff"/><path d="M4 18Q12 9 24 12V24H4z" fill="#b97a3e"/><path d="M17 13V7M17 8Q14 4 11.500 7M17 8Q20 4 22.500 7M17 7Q16 3 13 3.500M17 7Q18 3 21 3.500" fill="none" stroke="#2f6b3c" stroke-width="1.800" stroke-linecap="round"/><path d="M0 17Q3 14 6 17T12 17T18 17T24 17V24H0z" fill="#3f93c4"/></g>';
 /** An animal that is dragged out of the tray or back to it, under the finger. */
 const ghostOf = (picture: HTMLElement, width: number): HTMLElement => {
   const ghost = picture.cloneNode() as HTMLElement;
@@ -280,7 +286,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       <div class="seg" role="group">
         ${PERIODS.map((p) => `<button type="button" data-bg="${p}"><img src="img/bg-${p}-thumb.webp" alt="" width="120" height="80">${periodName(l, p)}</button>`).join('')}
         <a class="night-btn" href="#/natt" aria-label="${t(l, 'torch')}">${icon('moon')}</a>
-        <button type="button" class="print-btn" data-print aria-label="${t(l, 'printColour')}">${icon('print')}</button>
+        <button type="button" class="print-btn hold" data-print aria-label="${t(l, 'printColour')}: ${t(l, 'holdHint')}">${icon('print')}</button>
       </div>
       <div class="stage">
         <div class="animals"></div>
@@ -298,7 +304,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         <button type="button" data-tool="remove" aria-label="${t(l, 'takeAway')}">${icon('close')}</button>
       </div>
       <div class="shelf">
-      ${kinds.length > 1 ? `<div class="kinds">${kinds.map((k) => `<button type="button" data-kind="${k}" aria-pressed="false" aria-label="${t(l, k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KIND_PIC[k]}</svg></button>`).join('')}</div>` : ''}
+      ${kinds.length > 1 ? `<div class="kinds">${kinds.map((k) => `<button type="button" data-kind="${k}" aria-pressed="false" aria-label="${t(l, k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KIND_PIC[k]}</svg></button>`).join('')}<button type="button" class="kind-step"></button></div>` : ''}
       <div class="tray">
         ${ctx.open.filter((d) => ctx.painted.has(d.id)).map((d) => `<button type="button" data-add="${d.id}" data-mine aria-label="${t(l, 'my')} ${d.name}"><img alt="" draggable="false"></button>`).join('')}
         ${ctx.open.map((d) => `<button type="button" data-add="${d.id}" aria-label="${d.name}"><img src="${ctx.art(d.id)}" alt="" draggable="false"></button>`).join('')}
@@ -320,7 +326,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     undoNote.hidden = !item;
     if (!item) return;
     undoNote.innerHTML = `<img src="${ctx.art(item.id)}" alt="">${icon('undo')}<span>${t(l, 'undo')}<span class="visually-hidden"> ${dinoOf(item).name}</span></span>`;
-    undoTimer = setTimeout(offer, UNDO_MS);
+    // Never away from under the keyboard: it waits for as long as the focus is on it.
+    const over = (): void => { if (keyed && document.activeElement === undoNote) undoTimer = setTimeout(over, UNDO_MS); else offer(); };
+    undoTimer = setTimeout(over, UNDO_MS);
   };
   undoNote.addEventListener('pointerdown', (e) => e.stopPropagation()); // the stage would answer too
   undoNote.addEventListener('click', () => {
@@ -330,6 +338,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     back();
     ctx.save();
     draw();
+    if (keyed && selected) els.get(selected)?.focus({ preventScroll: true }); // the button it was on is gone
     wake();
   });
   const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -351,12 +360,21 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     tray.append(...buttons.sort((a, b) => rank(a) - rank(b)));
     tray.scrollTo?.(0, 0);
   };
+  /** The one button for all three shows what the tray holds now. */
+  const showStep = (): void => {
+    const b = view.querySelector<HTMLElement>('.kind-step');
+    if (!b) return;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${kind ? KIND_PIC[kind] : ALL_PIC}</svg>${icon('again')}`;
+    b.classList.toggle('on', !!kind);
+    b.setAttribute('aria-label', kind ? t(l, kind) : t(l, 'showAll'));
+  };
   const pickKind = (k?: Home): void => {
     kind = k;
     view.querySelectorAll<HTMLElement>('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+    showStep();
     sortTray();
   };
-  // Where the three are too small for a finger the whole strip is one button, and goes from one to the next (style.css).
+  // Where there is no room for three, one button goes from one to the next (.kind-step, shown by style.css).
   view.querySelector('.kinds')?.addEventListener('click', (e) => {
     const on = (e.target as Element).closest<HTMLElement>('[data-kind]')?.dataset.kind as Home | undefined;
     pickKind(on ? (on === kind ? undefined : on) : kinds[kind ? kinds.indexOf(kind) + 1 : 0]);
@@ -393,7 +411,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     el.style.transform = p ? `${s.transform} translateY(${50 - p.lift}%) rotate(${p.tilt}deg) translateY(-50%)` : s.transform;
     el.classList.toggle('selected', item === selected);
     el.setAttribute('aria-pressed', String(item === selected));
-    el.style.zIndex = item === newest || meals.some((m) => m.eater === item || (m.sniffer === item && m.sniffed > 0)) ? '1' : ''; // in front of the others while it eats or sniffs, or has just come
+    el.style.zIndex = item === newest || (item === selected && outsized(scene.items, item)) || meals.some((m) => m.eater === item || (m.sniffer === item && m.sniffed > 0)) ? '1' : ''; // in front of the others while it eats or sniffs, or has just come, and a chosen one that a larger one could hide
   };
 
   /** A sea animal in the water: only what is over the surface shows. Not while it is held, or eats on land. */
@@ -1131,7 +1149,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       offX = e.clientX - (r.left + f.left + item.x * f.worldWidth);
       offY = e.clientY - (r.top + f.top + item.y * f.worldHeight);
       try { el.setPointerCapture(e.pointerId); } catch { /* capture is nice-to-have */ }
-      stage.querySelectorAll('.item').forEach((i) => { i.classList.toggle('selected', i === el); i.setAttribute('aria-pressed', String(i === el)); });
+      els.forEach((e, i) => place(e, i, f));
       tools.classList.add('on');
       clearTools(); // off this one at once
     });
@@ -1364,7 +1382,16 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     b.addEventListener('click', (e) => { if (!dragged || e.detail === 0) give(food); }); // 0: the keyboard
   });
 
-  view.querySelector('[data-print]')!.addEventListener('click', () => ctx.print({ ...scene, items: shownItems(scene.items, ctx.open) }));
+  // Held like the way into parent mode: a small child taps everything up here. A tap says how.
+  const printBtn = view.querySelector<HTMLElement>('[data-print]')!;
+  attachHold(
+    printBtn,
+    () => { delete printBtn.dataset.hint; ctx.print({ ...scene, items: shownItems(scene.items, ctx.open) }); },
+    () => {
+      printBtn.dataset.hint = t(l, 'holdPrint');
+      setTimeout(() => delete printBtn.dataset.hint, 6000);
+    },
+  );
 
   /** By the red cross, the Delete key or back to the tray: the same way back from all of them. */
   const takeAway = (gone: SceneItem): void => {
@@ -1379,6 +1406,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     });
     ctx.save();
     draw();
+    if (keyed) undoNote.focus({ preventScroll: true }); // the animal and its tools are gone: the way back is next
   };
   tools.addEventListener('click', (e) => {
     const tool = (e.target as Element).closest<HTMLElement>('[data-tool]')?.dataset.tool;
@@ -1448,6 +1476,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     scene.items.sort((a, b) => b.size - a.size);
     ctx.save();
   }
+  showStep();
   sortTray();
   draw();
   wake();

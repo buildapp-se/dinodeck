@@ -140,7 +140,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
         <button type="button" class="row" data-act="unlock" role="switch" aria-checked="${state.unlockAll}">${t(l, 'unlockAll')} <span class="switch" aria-hidden="true"></span></button>
         <button type="button" class="row" data-act="mute" role="switch" aria-checked="${!state.muted}">${t(l, 'soundOn')} <span class="switch" aria-hidden="true"></span></button>
         <button type="button" class="row" data-act="cute" role="switch" aria-checked="${state.cute}">${t(l, 'cute')} <span class="switch" aria-hidden="true"></span></button>
-        <button type="button" class="row" data-act="lang">${t(l, 'language')} <b>${t(l, 'thisLang')}</b></button>
+        <div class="row lang" role="group" aria-label="${t(l, 'language')}">${t(l, 'language')} <span class="two">${([['sv', 'Svenska'], ['en', 'English']] as const).map(([to, name]) => `<button type="button" data-lang="${to}" lang="${to}" aria-pressed="${l === to}">${name}</button>`).join('')}</span></div>
       </details>
       ${part('forAdults')}
         <p>${t(l, 'noCatch')}</p>
@@ -160,7 +160,8 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       </details>
       </div>
       <p class="source">${t(l, 'roarCredit')}</p>
-      <p class="source"><a href="integritet.html">${t(l, 'privacy')}</a> · <a href="licenser.txt">${t(l, 'licences')}</a> · ${t(l, 'version')} ${buildTime(l, ctx.build)}</p>
+      <p class="source"><a href="integritet.html${l === 'en' ? '#en' : ''}">${t(l, 'privacy')}</a> · <a href="licenser.txt">${t(l, 'licences')}</a></p>
+      <p class="source">${t(l, 'version')} ${buildTime(l, ctx.build)}</p>
     </section>`;
 
   const hint = view.querySelector<HTMLElement>('.hint')!;
@@ -205,6 +206,12 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       else set();
       return;
     }
+    const to = (e.target as Element).closest<HTMLElement>('[data-lang]')?.dataset.lang;
+    if (to) {
+      if (to !== ctx.state.lang) ctx.toggleLang();
+      redraw(`[data-lang="${to}"]`);
+      return;
+    }
     const button = (e.target as Element).closest<HTMLElement>('[data-act]');
     if (!button) return;
     const act = button.dataset.act;
@@ -237,7 +244,6 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     if (act === 'unlock') ctx.toggleUnlock();
     if (act === 'mute') ctx.toggleMute();
     if (act === 'cute') ctx.toggleCute();
-    if (act === 'lang') ctx.toggleLang();
     redraw(`[data-act="${act}"]`);
   });
 }
