@@ -92,7 +92,7 @@ test('every question, on every level and with every size of collection, has exac
       const said = JSON.stringify(q);
       for (const d of DINOS) if (!mine.has(d.id)) assert.ok(!said.includes(`"${d.id}"`) && !said.includes(d.name), `${where}: ${d.name} is locked`);
       q.options.forEach((o, i) => assert.ok(o.clue || i === q.answer, `${where}: no clue for a wrong answer`));
-      for (const s of [q.prompt, q.why, ...q.options.flatMap((o) => [o.clue ?? q.why, o.badge ?? q.why])]) for (const lang of ['sv', 'en'] as const) {
+      for (const s of [q.prompt, q.why, ...q.options.flatMap((o) => [o.clue ?? q.why, o.badge ?? q.why]), q.second ?? q.why]) for (const lang of ['sv', 'en'] as const) {
         assert.ok(s[lang].trim() && !/[—–]|undefined|NaN|null/.test(s[lang]), `${where}: "${s[lang]}"`);
         if (lang === 'sv') assert.ok(!/\d\.\d/.test(s.sv), `${where}: decimal point in "${s.sv}"`);
       }
@@ -242,9 +242,45 @@ test('shuffle produces all permutations and does not mutate input', () => {
 test('when every question has been asked, the oldest comes back, never the one just answered', () => {
   const asked: string[] = [];
   const rand = seeded(3);
-  const qs = [1, 2, 3].map((n) => ({ kind: 'count' as const, key: `count ${n}`, prompt: { sv: '', en: '' }, show: { n }, options: [], answer: 0, why: { sv: '', en: '' }, proof: { counted: [n] } }));
+  const qs = [1, 2, 3].map((n) => ({ kind: 'count' as const, key: `count ${n}`, prompt: { sv: '', en: '' }, show: { n, id: 'tyrannosaurus-rex' }, options: [], answer: 0, why: { sv: '', en: '' }, proof: { counted: [n], id: 'tyrannosaurus-rex' } }));
   const keys = Array.from({ length: 30 }, () => freshQuestion(asked, () => qs[Math.floor(rand() * 3)]!).key);
   keys.forEach((k, i) => i && assert.notEqual(k, keys[i - 1]));
+});
+
+test('counting and sums show dinosaurs of the child\'s own, and not the same one every time', () => {
+  for (const [level, kinds] of [['small', ['count', 'add']], ['mid', ['math']]] as const) for (const open of COLLECTIONS) {
+    const seen = new Set<string>();
+    for (const { q, where } of play(level, open, 300)) if ((kinds as readonly Kind[]).includes(q.kind)) {
+      const used = q.show && 'id' in q.show ? [q.show.id] : q.show && 'herd' in q.show ? q.show.herd!.ids : [];
+      assert.ok(used.length, where);
+      assert.equal(new Set(used).size, used.length, where);
+      for (const id of used) { assert.equal(get(id).group, 'dinosaur', where); assert.ok(open.includes(get(id)), where); seen.add(id); }
+    }
+    assert.ok(seen.size >= 5, `${level} ${open.length}: ${[...seen].join()}`);
+  }
+});
+
+test('the questions are fair: no dinosaur asked for among other animals, no insect eater as a meat eater, no sound of a crest, no giant sums early', () => {
+  for (const level of LEVELS) for (const { q, step, where } of play(level, COLLECTIONS[2]!, 1200)) {
+    if (q.say === 'who' || q.say === 'who-animal') {
+      const all = q.options.every((o) => get(key(o)).group === 'dinosaur');
+      assert.equal(q.prompt.sv, all ? 'Vilken dinosaurie är det?' : 'Vilket djur är det?', where);
+      assert.equal(q.say, all ? 'who' : 'who-animal', where);
+    }
+    const about = DINOS.find((d) => q.prompt.sv.includes(d.name))?.id ?? '';
+    if (q.kind === 'diet') {
+      assert.ok(!['anurognathus', 'mononykus', 'pterodaustro', 'cartorhynchus', 'compsognathus'].includes(about), where);
+      assert.ok(q.options.every((o) => !o.clue || !DINOS.some((d) => d.name !== get(about).name && o.clue!.sv.includes(d.name))), `${where}: a clue that needs another card`);
+    }
+    if (q.kind === 'eats') for (const o of q.options) assert.ok(!['anurognathus', 'mononykus', 'pterodaustro', 'cartorhynchus'].includes(key(o)), where);
+    if (q.kind === 'know') assert.ok(!['parasaurolophus', 'corythosaurus'].includes(about), where);
+    const row = /rad med (\d+)\?$/.exec(q.prompt.sv);
+    if (row && step < 2) assert.ok(Number(row[1]) * get(about).lengthM <= 40, where);
+    if (q.kind === 'odd') for (const o of q.options) assert.ok(!o.clue || !/flyg|vatten|hav/i.test(o.clue.sv), `${where}: the clue gives it away`);
+    // Two misses, two different clues, wherever the option's own would only repeat itself.
+    const clues = q.options.flatMap((o) => (o.clue ? [o.clue.sv] : []));
+    if (level === 'big' && new Set(clues).size < 2) assert.ok(q.second && !clues.includes(q.second.sv), `${where}: the same clue twice`);
+  }
 });
 
 test('digging: one touch is not enough, a touch outside does nothing, scraping most of the stone digs the animal out', () => {

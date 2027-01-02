@@ -19,17 +19,7 @@ function audioCtx(): AudioContext | undefined {
 /** Called from a tap when the sound itself comes later, from a timer: phones start audio only in a tap. */
 export const wakeSound = (): void => void audioCtx();
 
-/** Plays one sound, cutting off the one before it. Has to be called from a tap: browsers allow no sound before one.
- *  `onStart` gets a clock once the sound starts: seconds into it, or null once it has ended or been cut off.
- *  `onEnd` comes when it has been heard to the end, never when it was cut off. */
-export function play(url: string, onStart?: (elapsed: () => number | null) => void, onEnd?: () => void): void {
-  const audio = audioCtx();
-  if (!audio) return;
-  // The last tap wins: stop now, and a slower sound that finishes loading later stays quiet.
-  const tap = ++taps;
-  volume?.gain.setTargetAtTime(0, audio.currentTime, 0.03);
-  playing?.stop(audio.currentTime + 0.15);
-  playing = undefined;
+function load(audio: AudioContext, url: string): Promise<AudioBuffer> {
   let buffer = decoded.get(url);
   if (buffer) decoded.delete(url); // re-inserted below, so the Map stays in order of use
   else {
@@ -42,6 +32,46 @@ export function play(url: string, onStart?: (elapsed: () => number | null) => vo
   }
   decoded.set(url, buffer);
   if (decoded.size > KEEP) decoded.delete(decoded.keys().next().value!);
+  return buffer;
+}
+
+/** The silence between two clips, in ms, on top of the breath each clip has at its ends (0,06 s, tools/make-voice-sv.py): inside a sentence, as between a name and "åt växter", and after a full stop. */
+export const JOIN_MS = 120;
+export const STOP_MS = 400;
+
+/**
+ * Plays sentences put together from clips, one after the other. Another sound, or `alive` turning false, ends it where it is.
+ * `onPart` comes as each clip starts, counted over all sentences, so a picture can follow. `done` only when all of it was heard.
+ */
+export function playLines(lines: readonly (readonly string[])[], alive: () => boolean, onPart?: (i: number) => void, done?: () => void): void {
+  const audio = audioCtx();
+  if (!audio) { done?.(); return; }
+  const clips = lines.flatMap((line) => line.map((url, i) => ({ url, pause: i < line.length - 1 ? JOIN_MS : STOP_MS })));
+  for (const { url } of clips) load(audio, url).catch(() => {}); // fetched ahead: the pauses are ours, not the network's
+  const next = (i: number): void => {
+    const clip = clips[i];
+    if (!alive()) return;
+    if (!clip) return done?.();
+    play(clip.url, () => onPart?.(i), () => {
+      const now = taps;
+      setTimeout(() => { if (now === taps) next(i + 1); }, clip.pause);
+    });
+  };
+  next(0);
+}
+
+/** Plays one sound, cutting off the one before it. Has to be called from a tap: browsers allow no sound before one.
+ *  `onStart` gets a clock once the sound starts: seconds into it, or null once it has ended or been cut off.
+ *  `onEnd` comes when it has been heard to the end, never when it was cut off. */
+export function play(url: string, onStart?: (elapsed: () => number | null) => void, onEnd?: () => void): void {
+  const audio = audioCtx();
+  if (!audio) return;
+  // The last tap wins: stop now, and a slower sound that finishes loading later stays quiet.
+  const tap = ++taps;
+  volume?.gain.setTargetAtTime(0, audio.currentTime, 0.03);
+  playing?.stop(audio.currentTime + 0.15);
+  playing = undefined;
+  const buffer = load(audio, url);
   buffer
     .then((b) => {
       if (tap !== taps) return;

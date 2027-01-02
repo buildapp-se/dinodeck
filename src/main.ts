@@ -16,7 +16,7 @@ import { related } from './kin.ts';
 import { BOUNDS, START_MYA, midMya } from './timeline.ts';
 import { dinoSheet, printSheet, sceneSheet } from './print.ts';
 import { renderBath } from './bathView.ts';
-import { chime, hush, peep, play, wakeSound } from './sound.ts';
+import { chime, hush, peep, play, playLines, wakeSound } from './sound.ts';
 import { DINOS } from './catalog.ts';
 import READ_EN from './read-en.json';
 import READ_SV from './read-sv.json';
@@ -931,6 +931,11 @@ function renderChallenge(id: string, level?: Level): void {
     say,
     hasClip: hasLine,
     sayName(id) { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); },
+    speak(lines, alive, onPart, done) {
+      if (state.muted) return false;
+      playLines(lines.map((line) => line.map((key) => (key.startsWith('name/') ? `audio/${key.slice(5)}-say-${lang()}.mp3` : `audio/prompt-${key}-${lang()}.mp3`))), alive, onPart, done);
+      return true;
+    },
   });
 }
 

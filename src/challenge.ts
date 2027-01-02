@@ -1,5 +1,7 @@
 import type { Diet, Dino, L, Lang, Period } from './dinos.ts';
 import { BABIES } from './babies.ts';
+import { FOOD_SIGNS, SHOWS } from './clues.ts';
+import { menu } from './feed.ts';
 import { dietName, num, periodName } from './text.ts';
 import { midMya } from './timeline.ts';
 
@@ -19,26 +21,26 @@ export interface Row { id: string; n: number }
 
 /** What is shown above the question. */
 export type Show =
-  | { n: number }
-  | { add: [number, number] }
+  | { n: number; id: string }
+  | { add: [number, number]; id: string }
   | { silhouette: string }
   | { dig: string }
   | { baby: string }
   | { food: 'meat' | 'plants' }
   /** A sum; `herd` draws it as animals that come, or walk off. */
-  | { sum: string; herd?: Herd }
+  | { sum: string; herd?: Herd; eggs?: [number, number] }
   | { animal: string }
   | { pair: [string, string] }
   | { rows: Row[] };
 
-export interface Herd { a: number; b: number; minus: boolean }
+export interface Herd { a: number; b: number; minus: boolean; ids: [string, string] }
 
 /** The picture that explains the answer. */
 export type Proof =
-  | { counted: number[] }
+  | { counted: number[]; id: string }
   | { frame: Herd }
   | { grid: [number, number] }
-  | { trio: { id: string; food?: Diet; note?: L; baby?: true }[] }
+  | { trio: { id: string; food?: Diet; note?: L; baby?: true; points?: true }[] }
   | { rows: Row[] }
   | { times: string[] }
   | { know: string };
@@ -49,10 +51,12 @@ export interface Question {
   key: string;
   prompt: L;
   show?: Show;
-  /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. Played when it is recorded. */
-  say?: 'count' | 'who' | 'longest' | 'baby' | 'meat' | 'plants' | 'odd' | 'left' | 'together';
+  /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. Played when it is recorded. A sum is put together from its numbers (challengeView.ts). */
+  say?: 'count' | 'who' | 'who-animal' | 'longest' | 'baby' | 'meat' | 'plants' | 'odd';
   options: Option[];
   answer: number;
+  /** The clue after a second miss, where the option's own would only say the first one again. */
+  second?: L;
   /** One true sentence or two about the answer, with the picture that shows it. */
   why: L;
   proof: Proof;
@@ -112,38 +116,51 @@ interface Deal {
   later: boolean;
 }
 
-function count({ rand, step, later }: Deal): Question {
+/** Too long and low to be seen well when many stand in rows. Yi qi glides. */
+const LOW: readonly string[] = ['diplodocus', 'apatosaurus', 'miragaia', 'yi-qi'];
+
+/** Dinosaurs to count, from the child's own cards, no two alike. T. rex and Triceratops until a picture has come. */
+const figures = (rand: Rand, seen: readonly Dino[]): [string, string] => {
+  const [a, ...rest] = shuffle(rand, seen.filter((d) => d.group === 'dinosaur' && !LOW.includes(d.id)));
+  const b = a && rest.find((d) => d.diet !== a.diet && !alike(a, d));
+  return [a?.id ?? 'tyrannosaurus-rex', b?.id ?? (a?.id === 'triceratops' ? 'tyrannosaurus-rex' : 'triceratops')];
+};
+
+function count({ rand, step, later, seen }: Deal): Question {
   const n = later && step > 1 ? int(rand, 4, 5) : int(rand, 1, 3);
+  const [id] = figures(rand, seen);
   const list = Array.from({ length: n }, (_, i) => i + 1).join(', ');
   return build(rand, {
-    kind: 'count', key: `count ${n}`, ...HOW_MANY, show: { n }, proof: { counted: [n] },
+    kind: 'count', key: `count ${n}`, ...HOW_MANY, show: { n, id }, proof: { counted: [n], id },
     why: n === 1 ? { sv: 'Det är en dinosaurie!', en: 'There is one dinosaur!' } : { sv: `${list}. Det är ${n} dinosaurier!`, en: `${list}. There are ${n} dinosaurs!` },
   }, text(String(n)), near(rand, n, 1, 6).map((w) => text(String(w), ONE_BY_ONE)));
 }
 
 // Two groups with a plus between, the total at most 5. The child can still count them one by one; the groups teach that 2 and 3 make 5.
-function add({ rand, later }: Deal): Question {
+function add({ rand, later, seen }: Deal): Question {
+  const [id] = figures(rand, seen);
   const most = later ? 5 : 3;
   const a = int(rand, 1, most - 1);
   const b = int(rand, 1, most - a);
   return build(rand, {
-    kind: 'add', key: `add ${[a, b].sort().join(' ')}`, ...HOW_MANY, show: { add: [a, b] }, proof: { counted: [a, b] },
+    kind: 'add', key: `add ${[a, b].sort().join(' ')}`, ...HOW_MANY, show: { add: [a, b], id }, proof: { counted: [a, b], id },
     why: { sv: `${a} och ${b} blir ${a + b}.`, en: `${a} and ${b} make ${a + b}.` },
   }, text(String(a + b)), near(rand, a + b, 1, 6).map((w) => text(String(w), ONE_BY_ONE)));
 }
 
 /** Plus and minus, always with something left: within 10, and 11 to 20 late in a round for a child who has won a few cards. */
-function math({ rand, step, later }: Deal): Question {
+function math({ rand, step, later, seen }: Deal): Question {
   const minus = rand() < 0.5;
   const high = later && step > 2;
   const a = minus ? (high ? int(rand, 11, 20) : int(rand, 2, 10)) : high ? int(rand, 2, 10) : int(rand, 1, 9);
   const b = minus ? int(rand, 1, Math.min(a - 1, 9)) : high ? int(rand, 11 - a, 10) : int(rand, 1, 10 - a);
   const value = minus ? a - b : a + b;
   const sum = `${a} ${minus ? '−' : '+'} ${b}`;
+  const herd: Herd = { a, b, minus, ids: figures(rand, seen) };
   const clue: L = minus
     ? { sv: `${b} gick sin väg. Räkna dem som är kvar.`, en: `${b} walked away. Count the ones left.` }
     : { sv: `Räkna djuren: ${a} och ${b} till.`, en: `Count the animals: ${a} and ${b} more.` };
-  return build(rand, { kind: 'math', key: sum, prompt: same(`${sum} = ?`), say: minus ? 'left' : 'together', show: { sum: `${sum} = ?`, herd: { a, b, minus } }, proof: { frame: { a, b, minus } }, why: same(`${sum} = ${value}`) },
+  return build(rand, { kind: 'math', key: sum, prompt: same(`${sum} = ?`), show: { sum: `${sum} = ?`, herd }, proof: { frame: herd }, why: same(`${sum} = ${value}`) },
     text(String(value)), near(rand, value, 1).map((w) => text(String(w), clue)));
 }
 
@@ -155,7 +172,7 @@ function times({ rand, step }: Deal): Question {
     ? { sv: `5 × ${b} = ${5 * b}. Lägg till ${a - 5} × ${b}.`, en: `5 × ${b} = ${5 * b}. Add ${a - 5} × ${b}.` }
     : { sv: `Räkna ${Array<number>(a).fill(b).join(' + ')}.`, en: `Work out ${Array<number>(a).fill(b).join(' + ')}.` };
   const wrong = [...new Set([a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b])].filter((n) => n !== a * b);
-  return build(rand, { kind: 'times', key: `times ${[a, b].sort().join(' ')}`, prompt: same(`${a} × ${b} = ?`), show: { sum: `${a} × ${b} = ?` }, proof: { grid: [a, b] }, why: { sv: `${a} rader med ${b} blir ${a * b}.`, en: `${a} rows of ${b} make ${a * b}.` } },
+  return build(rand, { kind: 'times', key: `times ${[a, b].sort().join(' ')}`, prompt: same(`${a} × ${b} = ?`), show: { sum: `${a} × ${b} = ?`, eggs: [a, b] }, proof: { grid: [a, b] }, second: a > 5 ? { sv: `10 × ${b} = ${10 * b}. Ta bort ${10 - a} × ${b}.`, en: `10 × ${b} = ${10 * b}. Take away ${10 - a} × ${b}.` } : { sv: `${a - 1} × ${b} = ${(a - 1) * b}. Lägg till ${b} till.`, en: `${a - 1} × ${b} = ${(a - 1) * b}. Add ${b} more.` }, why: { sv: `${a} rader med ${b} blir ${a * b}.`, en: `${a} rows of ${b} make ${a * b}.` } },
     text(String(a * b)), shuffle(rand, wrong).slice(0, 2).map((w) => text(String(w), clue)));
 }
 
@@ -164,9 +181,9 @@ function measure({ rand, open, step }: Deal): Question | null {
   const pool = shuffle(rand, open.filter((d) => !d.wingspan && Number.isInteger(d.lengthM) && d.lengthM > 1));
   const pairs = pool.flatMap((a) => pool.filter((b) => b.lengthM < a.lengthM).map((b) => [a, b] as const));
   const type = step < 2 ? 0 : int(rand, 0, 2);
-  const ask = (key: string, prompt: L, why: L, show: Row[], proof: Row[], clue: L, value: number, unit: boolean, wrong: number[]): Question => {
+  const ask = (key: string, prompt: L, why: L, show: Row[], proof: Row[], clue: L, second: L, value: number, unit: boolean, wrong: number[]): Question => {
     const option = (n: number, c?: L): Option => ({ text: unit ? metres(n) : same(String(n)), clue: c });
-    return build(rand, { kind: 'measure', key, prompt, why, show: { rows: show }, proof: { rows: proof } }, option(value), shuffle(rand, [...new Set(wrong)].filter((n) => n > 0 && n !== value)).slice(0, 2).map((n) => option(n, clue)));
+    return build(rand, { kind: 'measure', key, prompt, why, second, show: { rows: show }, proof: { rows: proof } }, option(value), shuffle(rand, [...new Set(wrong)].filter((n) => n > 0 && n !== value)).slice(0, 2).map((n) => option(n, clue)));
   };
   if (type === 1 && pairs.length) {
     const [a, b] = one(rand, pairs)!;
@@ -175,7 +192,7 @@ function measure({ rand, open, step }: Deal): Question | null {
       { sv: `${a.name} var ungefär ${x} meter lång, ${b.name} ungefär ${y} meter. Hur mycket längre var ${a.name}?`, en: `${a.name} was about ${x} metres long, ${b.name} about ${y} metres. How much longer was ${a.name}?` },
       { sv: `${x} − ${y} = ${x - y}. ${a.name} var ungefär ${x - y} meter längre.`, en: `${x} − ${y} = ${x - y}. ${a.name} was about ${x - y} metres longer.` },
       [{ id: a.id, n: 1 }, { id: b.id, n: 1 }], [{ id: a.id, n: 1 }, { id: b.id, n: 1 }],
-      { sv: `Börja på ${y} och räkna upp till ${x}.`, en: `Start at ${y} and count up to ${x}.` }, x - y, true, [x + y, x - y + 1, x - y - 1, x - y + 2]);
+      { sv: `Börja på ${y} och räkna upp till ${x}.`, en: `Start at ${y} and count up to ${x}.` }, { sv: `Vad ska du lägga till ${y} för att få ${x}?`, en: `What do you add to ${y} to get ${x}?` }, x - y, true, [x + y, x - y + 1, x - y - 1, x - y + 2]);
   }
   const fits = pairs.filter(([a, b]) => a.lengthM % b.lengthM === 0 && a.lengthM / b.lengthM <= 12);
   if (type === 2 && fits.length) {
@@ -185,17 +202,18 @@ function measure({ rand, open, step }: Deal): Question | null {
       { sv: `${a.name} var ungefär ${a.lengthM} meter lång, ${b.name} ungefär ${b.lengthM} meter. Hur många ${b.name} på rad blir lika långt?`, en: `${a.name} was about ${a.lengthM} metres long, ${b.name} about ${b.lengthM} metres. How many ${b.name} in a row are just as long?` },
       { sv: `${a.lengthM} / ${b.lengthM} = ${n}. Det behövs ${n} ${b.name} på rad.`, en: `${a.lengthM} ÷ ${b.lengthM} = ${n}. It takes ${n} ${b.name} in a row.` },
       [{ id: a.id, n: 1 }, { id: b.id, n: 1 }], [{ id: a.id, n: 1 }, { id: b.id, n }],
-      { sv: `Hur många gånger får ${b.lengthM} plats i ${a.lengthM}?`, en: `How many times does ${b.lengthM} fit into ${a.lengthM}?` }, n, false, [n + 1, n - 1, n + 2]);
+      { sv: `Hur många gånger får ${b.lengthM} plats i ${a.lengthM}?`, en: `How many times does ${b.lengthM} fit into ${a.lengthM}?` }, { sv: `Räkna ${b.lengthM}, ${2 * b.lengthM} och så vidare, tills du når ${a.lengthM}.`, en: `Count ${b.lengthM}, ${2 * b.lengthM} and so on until you reach ${a.lengthM}.` }, n, false, [n + 1, n - 1, n + 2]);
   }
-  const d = pool.find((x) => x.lengthM > 2);
-  if (!d) return null;
   const n = int(rand, 3, step < 2 ? 4 : 5);
+  // 5 × 26 is for the last question of a round.
+  const d = pool.find((x) => x.lengthM > 2 && n * x.lengthM <= [0, 40, 50, 70, 200][step]!);
+  if (!d) return null;
   const m = d.lengthM;
   return ask(`row ${n} ${d.id}`,
     { sv: `${d.name} var ungefär ${m} meter lång. Hur lång blir en rad med ${n}?`, en: `${d.name} was about ${m} metres long. How long is a row of ${n}?` },
     { sv: `${n} × ${m} = ${n * m}. Raden blir ungefär ${n * m} meter lång.`, en: `${n} × ${m} = ${n * m}. The row is about ${n * m} metres long.` },
     [{ id: d.id, n }], [{ id: d.id, n }],
-    { sv: `Räkna ${Array<number>(n).fill(m).join(' + ')}.`, en: `Work out ${Array<number>(n).fill(m).join(' + ')}.` }, n * m, true, [n * (m + 1), n * (m - 1), (n + 1) * m, n + m]);
+    { sv: `Räkna ${Array<number>(n).fill(m).join(' + ')}.`, en: `Work out ${Array<number>(n).fill(m).join(' + ')}.` }, { sv: `${n - 1} djur blir ${(n - 1) * m} meter. Lägg till ett djur till.`, en: `${n - 1} animals make ${(n - 1) * m} metres. Add one more.` }, n * m, true, [n * (m + 1), n * (m - 1), (n + 1) * m, n + m]);
 }
 
 /** Animals whose dark shapes are hard to tell apart, group by group. */
@@ -218,8 +236,9 @@ function who(kind: 'silhouette' | 'dig', { rand, seen }: Deal, hard: boolean): Q
     ? (d: Dino): number => (alike(d, right) ? 0 : d.group === right.group && d.diet === right.diet ? 1 : 2)
     : (d: Dino): number => (d.group !== right.group ? 0 : alike(d, right) ? 2 : 1);
   const wrong = shuffle(rand, seen.filter((d) => d !== right)).sort((a, b) => rank(a) - rank(b)).slice(0, 2);
+  const all = [right, ...wrong].every((d) => d.group === 'dinosaur');
   return build(rand, {
-    kind, key: `who ${right.id}`, prompt: { sv: 'Vilken dinosaurie är det?', en: 'Who is it?' }, say: 'who',
+    kind, key: `who ${right.id}`, prompt: { sv: all ? 'Vilken dinosaurie är det?' : 'Vilket djur är det?', en: 'Who is it?' }, say: all ? 'who' : 'who-animal',
     show: kind === 'dig' ? { dig: right.id } : { silhouette: right.id },
     why: right.named ? { sv: `${right.name}!`, en: `${right.name}!` } : { sv: `${right.name}! Namnet betyder ”${right.meaning.sv}”.`, en: `${right.name}! The name means “${right.meaning.en}”.` },
     proof: { trio: [{ id: right.id }] },
@@ -238,9 +257,12 @@ function baby({ rand, seen }: Deal): Question | null {
   }, { dino: right.id }, wrong.map((d) => ({ dino: d.id, clue: { sv: `Den här ungen hör till ${d.name}. Jämför dem.`, en: `This baby belongs to ${d.name}. Compare them.` } })));
 }
 
+/** "Meat" says it all: not one that ate insects, small shelled animals or only what lives in the sea. */
+const ateMeat = (d: Dino): boolean => menu(d).words === null && !['kunpengopterus', 'epidexipteryx', 'pterodaustro'].includes(d.id);
+
 /** Who ate this? One plant eater among meat eaters or the other way round; those that ate both or fish sit it out. */
 function eats({ rand, seen }: Deal): Question | null {
-  const meat = shuffle(rand, seen.filter((d) => d.diet === 'carnivore'));
+  const meat = shuffle(rand, seen.filter((d) => d.diet === 'carnivore' && ateMeat(d)));
   const plants = shuffle(rand, seen.filter((d) => d.diet === 'herbivore'));
   const food = rand() < 0.5 ? 'plants' : 'meat';
   const [right, wrong] = food === 'meat' ? [meat[0], plants.slice(0, 2)] : [plants[0], meat.slice(0, 2)];
@@ -268,56 +290,57 @@ function size({ rand, seen, step }: Deal, big: boolean): Question | null {
       kind: 'size', key: `longest ${[a.id, b.id, c.id].sort().join(' ')}`, prompt: { sv: 'Vilken var längst?', en: 'Which one was longest?' }, say: 'longest',
       why: both((l) => l === 'sv' ? `${a.name} var längst, ungefär ${long(l, a.lengthM)}.` : `${a.name} was longest, about ${long(l, a.lengthM)}.`),
       proof: { rows: [a, b, c].map((d) => ({ id: d.id, n: 1 })) },
-    }, { dino: a.id }, [b, c].map((d) => ({ dino: d.id, badge: metres(d.lengthM), clue: both((l) => l === 'sv' ? `${d.name} var ungefär ${long(l, d.lengthM)}. En av de andra var längre.` : `${d.name} was about ${long(l, d.lengthM)}. One of the others was longer.`) })));
+    }, { dino: a.id }, [b, c].map((d) => ({ dino: d.id, badge: metres(d.lengthM), clue: both((l) => l === 'sv' ? `${d.name} var ungefär ${long(l, d.lengthM)}. En av de andra var längre.` : `${d.name} was about ${long(l, d.lengthM)}. Another was longer.`) })));
   }
   return null;
 }
 
-/** Would make "which is not a dinosaur" a trick: dinosaurs that flew, glided, had wings or swam, and flying reptiles painted with their wings folded. */
-const TRICKY: readonly string[] = ['archaeopteryx', 'microraptor', 'yi-qi', 'epidexipteryx', 'caudipteryx', 'hesperornis', 'spinosaurus', 'quetzalcoatlus', 'pterodaustro'];
+/** Would make "which is not a dinosaur" a trick: dinosaurs that flew, glided, had wings or swam. */
+const TRICKY: readonly string[] = ['archaeopteryx', 'microraptor', 'yi-qi', 'epidexipteryx', 'caudipteryx', 'hesperornis', 'spinosaurus'];
 
 /** Two dinosaurs and a flying or sea reptile. */
 function odd({ rand, seen }: Deal): Question | null {
-  const right = one(rand, seen.filter((d) => d.group !== 'dinosaur' && !TRICKY.includes(d.id)));
+  const right = one(rand, seen.filter((d) => d.id in SHOWS));
   const wrong = shuffle(rand, seen.filter((d) => d.group === 'dinosaur' && !TRICKY.includes(d.id))).slice(0, 2);
   if (!right || wrong.length < 2) return null;
   const flew = right.group === 'pterosaur';
   const is: L = flew ? { sv: 'flygödla', en: 'flying reptile' } : { sv: 'havsreptil', en: 'sea reptile' };
-  const look: L = flew ? { sv: 'Leta efter den som kunde flyga.', en: 'Look for the one that could fly.' } : { sv: 'Leta efter den som levde i vattnet.', en: 'Look for the one that lived in water.' };
   const note: L = { sv: 'dinosaurie', en: 'dinosaur' };
   return build(rand, {
     kind: 'odd', key: `odd ${right.id}`, prompt: { sv: 'Vilken är inte en dinosaurie?', en: 'Which one is not a dinosaur?' }, say: 'odd',
-    why: { sv: `${right.name} var en ${is.sv}. Dinosaurier gick med benen rakt under kroppen.`, en: `${right.name} was a ${is.en}. Dinosaurs walked with their legs straight under the body.` },
-    proof: { trio: [{ id: right.id, note: is }, ...wrong.map((d) => ({ id: d.id, note }))] },
-  }, { dino: right.id }, wrong.map((d) => ({ dino: d.id, badge: note, clue: { sv: `${d.name} är en dinosaurie. ${look.sv}`, en: `${d.name} is a dinosaur. ${look.en}` } })));
+    why: { sv: flew ? `${right.name} var en flygödla, en släkting till dinosaurierna. Vingen var av hud och satt på ett enda långt finger.` : `${right.name} var en havsreptil. Den hade fenor och måste upp till ytan för att andas.`, en: flew ? `${right.name} was a flying reptile, a relative of the dinosaurs. Its wing was skin held out by one long finger.` : `${right.name} was a sea reptile. It had flippers and had to come up for air.` },
+    proof: { trio: [{ id: right.id, note: is, points: true }, ...wrong.map((d) => ({ id: d.id, note }))] },
+  }, { dino: right.id }, wrong.map((d) => ({ dino: d.id, badge: note, clue: { sv: `${d.name} är en dinosaurie. Benen står rakt under kroppen.`, en: `${d.name} is a dinosaur. Its legs stand straight under the body.` } })));
 }
 
 const DIETS: readonly Diet[] = ['carnivore', 'herbivore', 'piscivore', 'omnivore'];
 const PERIODS: readonly Period[] = ['triassic', 'jurassic', 'cretaceous'];
 
 function diet({ rand, open }: Deal): Question | null {
-  const d = one(rand, open);
+  const d = one(rand, open.filter((x) => x.id in FOOD_SIGNS));
   if (!d) return null;
   // Meat and fish are never told apart: a fish eater eats meat as well.
   const meat: readonly Diet[] = ['carnivore', 'piscivore'];
   const wrong = shuffle(rand, DIETS.filter((x) => x !== d.diet && !(meat.includes(x) && meat.includes(d.diet)))).slice(0, 2);
-  const like = one(rand, open.filter((x) => x !== d && x.diet === d.diet));
   return build(rand, {
     kind: 'diet', key: `diet ${d.id}`, prompt: { sv: `Vad åt ${d.name}?`, en: `What did ${d.name} eat?` }, show: { animal: d.id },
     why: both((l) => `${d.name} ${l === 'sv' ? 'åt' : 'ate'} ${dietName(l, d.diet).toLowerCase()}.`), proof: { trio: [{ id: d.id, food: d.diet }] },
+    // A flying reptile's beak was for fish, so the line about beaks would mislead there.
+    second: d.diet === 'piscivore' ? { sv: 'Vad kan man fånga i vattnet?', en: 'What can you catch in the water?' } : { sv: 'Spetsiga tänder håller fast byten. Näbbar och platta tänder klipper och mal växter.', en: 'Pointed teeth hold on to prey. Beaks and flat teeth snip and grind plants.' },
   }, { text: both((l) => dietName(l, d.diet)) }, wrong.map((x) => ({
     text: both((l) => dietName(l, x)),
-    clue: like ? { sv: `Den åt samma sorts mat som ${like.name}.`, en: `It ate the same kind of food as ${like.name}.` } : { sv: 'Nej, den åt något annat.', en: 'No, it ate something else.' },
+    clue: FOOD_SIGNS[d.id],
   })));
 }
 
 function period({ rand, open }: Deal): Question | null {
   const d = one(rand, open);
   if (!d) return null;
-  const like = one(rand, open.filter((x) => x !== d && x.period === d.period));
-  const clue: L = like ? { sv: `Den levde under samma period som ${like.name}.`, en: `It lived in the same period as ${like.name}.` } : { sv: 'Trias kom först, sedan jura och sist krita.', en: 'The Triassic came first, then the Jurassic and last the Cretaceous.' };
+  // A number to look up on the small timeline that comes with it (challengeView.ts), then the order of things.
+  const clue: L = both((l) => l === 'sv' ? `Den levde för ungefär ${years(l, midMya(d))} miljoner år sedan. Leta på tidslinjen.` : `It lived about ${years(l, midMya(d))} million years ago. Look along the timeline.`);
+  const second: L = { triassic: { sv: 'Det var när de allra första dinosaurierna kom.', en: 'That was when the very first dinosaurs came.' }, jurassic: { sv: 'Det var i mitten, mellan de första dinosaurierna och de sista.', en: 'That was in the middle, between the first dinosaurs and the last.' }, cretaceous: { sv: 'Perioden slutade när asteroiden slog ned.', en: 'The period ended when the asteroid hit.' } }[d.period];
   return build(rand, {
-    kind: 'period', key: `period ${d.id}`, prompt: { sv: `När levde ${d.name}?`, en: `When did ${d.name} live?` }, show: { animal: d.id },
+    kind: 'period', key: `period ${d.id}`, second, prompt: { sv: `När levde ${d.name}?`, en: `When did ${d.name} live?` }, show: { animal: d.id },
     why: both((l) => l === 'sv' ? `${d.name} levde för ungefär ${years(l, midMya(d))} miljoner år sedan, under ${periodName(l, d.period).toLowerCase()}.` : `${d.name} lived about ${years(l, midMya(d))} million years ago, in the ${periodName(l, d.period)}.`),
     proof: { times: [d.id] },
   }, { text: both((l) => periodName(l, d.period)) }, PERIODS.filter((p) => p !== d.period).map((p) => ({ text: both((l) => periodName(l, p)), clue })));
@@ -341,7 +364,8 @@ const placeIn = (l: Lang, d: string): string => (l === 'en' ? d.replace(/(the )?
 /** Do we know or do we guess? What fossils can tell (where, roughly when), what they cannot (the sound), and the colour, which is known for a few. */
 function know({ rand, open, seen }: Deal): Question | null {
   const trace = (d: Dino): boolean => d.colour === 'known';
-  const pool = open.filter((d) => !d.colourDisputed);
+  // The hollow crests of these two say something about the sound, so "sounds do not stay in stone" is not the whole truth.
+  const pool = open.filter((d) => !d.colourDisputed && d.id !== 'parasaurolophus' && d.id !== 'corythosaurus');
   const traced = seen.filter((d) => trace(d) && !d.colourDisputed);
   const plain = shuffle(rand, seen.filter((d) => !trace(d) && !d.colourDisputed)).slice(0, 2);
   const noTrace = (d: Dino): L => ({ sv: `Ingen har hittat färgspår hos ${d.name}.`, en: `Nobody has found traces of colour in ${d.name}.` });
@@ -428,7 +452,7 @@ function meet({ rand, open }: Deal): Question | null {
     const met: Option = { text: { sv: 'Ja, de levde samtidigt', en: 'Yes, they lived at the same time' }, clue };
     const no = (d: Dino): Option => ({ text: { sv: `Nej, ${d.name} levde tidigare`, en: `No, ${d.name} lived earlier` }, clue });
     return build(rand, {
-      kind: 'meet', key: `meet ${[a.id, b.id].sort().join(' ')}`, show: { pair: [a.id, b.id] },
+      kind: 'meet', key: `meet ${[a.id, b.id].sort().join(' ')}`, second: { sv: 'Störst tal är längst sedan. Har de något år gemensamt?', en: 'The biggest number is longest ago. Do they share any years?' }, show: { pair: [a.id, b.id] },
       prompt: { sv: `Kunde ${a.name} och ${b.name} ha träffats?`, en: `Could ${a.name} and ${b.name} have met?` },
       why: yes
         ? both((l) => l === 'sv' ? `Ja, kanske! Båda levde för ${num(l, at)} miljoner år sedan och har hittats i ${place![l]}.` : `Yes, maybe! Both lived ${num(l, at)} million years ago and were found in ${place![l]}.`)
