@@ -45,7 +45,7 @@ def spoken(text: str) -> str:
         core = w.rstrip(".,!?")
         new = SAY.get(core.lower())
         return w if not new else (new.capitalize() if core[0].isupper() else new) + w[len(core):]
-    return " ".join(say(w) for w in text.split())
+    return " ".join(say(w) for w in text.split(" "))
 
 
 _fa: tuple | None = None
@@ -64,7 +64,7 @@ def word_times(said: str, y: np.ndarray, sr: int) -> list[list[float]]:
         b = torchaudio.pipelines.MMS_FA
         _fa = (b.get_model(), b.get_tokenizer(), b.get_aligner(), b.sample_rate)
     model, tokenizer, aligner, rate = _fa
-    words = said.split()
+    words = said.split(" ")  # as the page does: "12\u00a0m" is one word there
     norm = ["".join(c for c in w.lower().translate(str.maketrans("åäöéü", "aaoeu")) if "a" <= c <= "z") for w in words]
     wave = torchaudio.functional.resample(torch.from_numpy(y).unsqueeze(0), sr, rate)  # on the CPU: beside Whisper on the 8 GB card it ran out of memory (2026-10-28)
     with torch.inference_mode():
@@ -78,6 +78,9 @@ def word_times(said: str, y: np.ndarray, sr: int) -> list[list[float]]:
             lo = times[i - 1][1] if i else 0.0  # type: ignore[index]
             hi = next((x[0] for x in times[i + 1:] if x), len(y) / sr)
             times[i] = [lo, hi]
+    for i, w in enumerate(words):
+        if i and w[:1].isdigit():
+            times[i][0] = times[i - 1][1]  # type: ignore[index]  a number has no letters to find, only its unit has
     return [[round(a, 2), round(b, 2)] for a, b in times]  # type: ignore[misc]
 
 

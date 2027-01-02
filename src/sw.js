@@ -1,4 +1,5 @@
-// Service worker: the whole app (code, data, pictures, sound) is saved on install, so it runs offline.
+// Service worker: the whole app (code, data, pictures, sound) is saved on install, so it runs offline. All but the read-aloud
+// texts: they are as large as the rest together, in two languages, so each is saved the first time it is played.
 // The build (vite.config.ts) puts two lines above this file: VERSION, unique per build, and FILES,
 // every file in dist/ as [name, content hash]. A new deploy therefore changes this file, which is how the browser notices it.
 /* global VERSION, FILES */
@@ -6,6 +7,8 @@
 // The origin is shared with other apps on buildapp.se: only caches with this prefix are ours to delete.
 const PREFIX = 'dinodeck-';
 const CACHE = PREFIX + VERSION;
+const READ = PREFIX + 'read'; // kept from version to version, by content hash
+const isRead = (file) => file.startsWith('audio/read/');
 
 self.addEventListener('install', (event) => {
   // Each file is saved under its content hash. A file whose content did not change is copied from the previous
@@ -34,7 +37,7 @@ self.addEventListener('install', (event) => {
       clearTimeout(timer);
     }
   };
-  const queue = [...FILES];
+  const queue = FILES.filter(([file]) => !isRead(file));
   const work = async (cache) => { while (queue.length) await save(cache, queue.shift()); };
   event.waitUntil(
     caches
@@ -48,7 +51,13 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE && k !== READ).map((k) => caches.delete(k))))
+      // Read-aloud texts that have changed or gone since they were saved.
+      .then(() => caches.open(READ))
+      .then(async (cache) => {
+        const now = new Set(FILES.filter(([file]) => isRead(file)).map(([file, hash]) => new URL(`${file}?v=${hash}`, self.location.href).href));
+        await Promise.all((await cache.keys()).filter((r) => !now.has(r.url)).map((r) => cache.delete(r)));
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -68,6 +77,21 @@ self.addEventListener('fetch', (event) => {
         .then(async (r) => (r.ok ? new Response(await r.blob(), r) : Promise.reject(new Error(String(r.status)))))
         // The saved copy of that very page (the privacy page, the licences), else the app.
         .catch(async () => (await caches.match(request.url, { cacheName: CACHE, ignoreSearch: true })) ?? caches.match('index.html', { cacheName: CACHE, ignoreSearch: true })),
+    );
+    return;
+  }
+  const read = FILES.find(([file]) => isRead(file) && new URL(file, self.location.href).pathname === new URL(request.url).pathname);
+  if (read) {
+    // Asked for whole and not as the player's byte range: a part cannot be saved.
+    const url = `${read[0]}?v=${read[1]}`;
+    event.respondWith(
+      caches.open(READ).then(async (cache) => {
+        const hit = await cache.match(url);
+        if (hit) return hit;
+        const response = await fetch(url);
+        if (response.ok) event.waitUntil(cache.put(url, response.clone()).catch(() => {})); // a full disk must not stop the voice
+        return response;
+      }),
     );
     return;
   }

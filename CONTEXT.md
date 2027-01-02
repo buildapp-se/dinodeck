@@ -41,7 +41,7 @@ Dinosauriekort för barn 3 till 10 år, som också ska hålla som litet uppslags
 | Karta | Dagens karta, därför "hittad", aldrig "levde". En punkt per land som kortet nämner (`src/places.ts`, test håller ihop dem: ändras `found` måste punkten med). Huset på svenska sidan är Sverige. Kartan görs av `tools/make-world.py` ur Natural Earth. |
 | Vidare till nästa djur | Förra och nästa går runt bland öppna djur, piltangenter på dator. Släktskap står i `src/kin.ts` (agentens indelning, bara grupper forskare är överens om), "levde samtidigt" kräver samma period och överlappande år. Låsta djur visas där som silhuett och leder till utmaningen. |
 | Tal | Katalogen har exakta värden, sidorna rundar (`metres`, `weight`, `when` i `src/text.ts`): cm under 1 m, gram under 1 kg, hela miljoner år. |
-| Offline | Ja, service worker som sparar app, data, bilder och ljud. Själva sidan hämtas från nätet först, så en ny version syns vid nästa laddning. Inget tillägg, egen `src/sw.js`. |
+| Offline | Ja, service worker som sparar app, data, bilder och ljud. Undantag: upplästa texter (`audio/read/`, två språk, lika stora som resten ihop) sparas först när de spelats en gång (2027-01-02). Själva sidan hämtas från nätet först, så en ny version syns vid nästa laddning. Inget tillägg, egen `src/sw.js`. |
 
 ## Ordlista
 
