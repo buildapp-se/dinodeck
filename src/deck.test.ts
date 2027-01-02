@@ -5,7 +5,7 @@ import { attachDrag, keyMove } from './deck.ts';
 // Just enough of a browser for the swipe code: an element that takes events, and a window to fly out of.
 Object.assign(globalThis, { window: { innerWidth: 390 }, matchMedia: () => ({ matches: false }) });
 
-function setup() {
+function setup(part: (name: string) => unknown = () => null) {
   const seen: string[] = [];
   const card = Object.assign(new EventTarget(), {
     style: {} as Record<string, string>,
@@ -13,7 +13,7 @@ function setup() {
     offsetWidth: 300,
     inert: false,
     classList: { toggle() {} },
-    querySelector: () => null,
+    querySelector: part,
     closest: () => null,
     remove() {},
   });
@@ -48,6 +48,18 @@ test('past 35 % of the card commits, right saves and left skips; a quick flick c
     send('pointerup', { clientX: 200 + dx }, ms);
     assert.deepEqual(seen, want ? [want] : [], `${dx} px in ${ms} ms`);
   }
+});
+
+test('the heart grows while the card is dragged right and the next sign while it is dragged left; a card still to win has no heart', () => {
+  const shown = (dx: number, locked = false): number[] => {
+    const cue = () => { const p: Record<string, number> = {}; return { p, style: { setProperty: (_: string, v: string) => { p.v = Number(v); } } }; };
+    const [save, skip] = [cue(), cue()];
+    const { send } = setup((name) => (name === '.cue-skip' ? skip : locked ? null : save));
+    send('pointerdown', { clientX: 200 });
+    send('pointermove', { clientX: 200 + dx }, 1000);
+    return [save.p.v ?? 0, skip.p.v ?? 0].map((n) => Math.round(n * 100) / 100);
+  };
+  assert.deepEqual([shown(42), shown(105), shown(200), shown(-42), shown(42, true)], [[0.4, 0], [1, 0], [1, 0], [0, 0.4], [0, 0.4]]);
 });
 
 test('two fingers nearly still on the card do not throw it away', () => {

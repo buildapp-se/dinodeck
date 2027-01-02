@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, shuffle, type Kind, type Level, type Option, type Question, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, shuffle, swapQuestion, type Kind, type Level, type Option, type Question, type Rand } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
+import { existsSync } from 'node:fs';
 
 // Small seeded generator so a failure can be replayed.
 function seeded(seed: number): Rand {
@@ -281,6 +282,43 @@ test('the questions are fair: no dinosaur asked for among other animals, no inse
     const clues = q.options.flatMap((o) => (o.clue ? [o.clue.sv] : []));
     if (level === 'big' && new Set(clues).size < 2) assert.ok(q.second && !clues.includes(q.second.sv), `${where}: the same clue twice`);
   }
+});
+
+/** Lines written down to be recorded, 2027-01-02. Take a key away when its clip is here. */
+const TO_RECORD = ['what-eat', 'when-live', 'what-name-means', 'how-much-longer', 'how-many-fit', 'how-long-row', 'times', 'who-first', 'know-one', 'know-guess', 'colour-trace', 'could-meet'];
+test('every question for 8 to 10 can be read aloud, with the names of the animals it is about and no line that nobody knows of', () => {
+  const used = new Set<string>();
+  for (const open of COLLECTIONS) for (const { q, where } of play('big', open, 600)) {
+    const lines = q.ask ?? (q.say ? [[q.say]] : []);
+    assert.ok(lines.length, where);
+    const said = lines.flat();
+    for (const d of DINOS) assert.equal(said.includes(`name/${d.id}`), q.prompt.sv.includes(d.name), `${where}: ${d.name}`);
+    for (const key of said) used.add(key);
+  }
+  for (const key of used) assert.ok(key.startsWith('name/') ? existsSync(`public/audio/${key.slice(5)}-say-sv.mp3`) : TO_RECORD.includes(key) || existsSync(`public/audio/prompt-${key}-en.mp3`), key);
+  for (const key of TO_RECORD) assert.ok(used.has(key), `${key} is never said`);
+});
+
+test('a question missed twice is swapped for one of the same kind, or another kind when all of those have been asked', () => {
+  const open = COLLECTIONS[0]!;
+  const rand = seeded(7);
+  const draw = (not?: Kind, only?: Kind): Question => drawQuestion('big', rand, open, ids(open), 2, true, not, only);
+  for (let i = 0; i < 200; i++) {
+    const q = draw();
+    const asked = [q.key];
+    const other = swapQuestion(asked, q, draw);
+    assert.notEqual(other.key, q.key);
+    assert.ok(other.kind === q.kind || q.kind === 'odd', `${q.key}: ${other.key}`);
+    assert.ok(asked.includes(other.key));
+  }
+  const odd = draw(undefined, 'odd'); // one flying reptile among the first eight cards
+  assert.notEqual(swapQuestion([odd.key], odd, draw).kind, 'odd');
+});
+
+test('with the first eight cards "who ate meat" and "who ate plants" come once each in a round at most', () => {
+  play('small', COLLECTIONS[0]!, 500).forEach(({ q, where }, i, all) => {
+    if (q.kind === 'eats') assert.ok(!all.slice(i - (i % WINS_NEEDED), i).some((x) => x.q.key === q.key), where);
+  });
 });
 
 test('digging: one touch is not enough, a touch outside does nothing, scraping most of the stone digs the animal out', () => {

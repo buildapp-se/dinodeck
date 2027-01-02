@@ -33,9 +33,9 @@ import { renderPaint, showPainted } from './paintView.ts';
 import { MOON, sleeper } from './after.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
-import type { Diet, Dino, Group, Lang } from './dinos.ts';
+import type { Diet, Dino, Group, Lang, Period } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
-import { artSrc, babySrc, roarSrc } from './cute.ts';
+import { artSrc, babySrc, clueHtml, roarSrc } from './cute.ts';
 import { capital, colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
@@ -290,6 +290,9 @@ function sourcesHtml(d: Dino): string {
   return `<details class="more source"><summary>${t(l, 'sources')} (${sources.length})</summary><ul>${sources.map(line).join('')}${note ? `<li>${note[l]}</li>` : ''}</ul></details>`;
 }
 
+/** What the card will do if it is let go now (deck.ts). */
+const cue = (what: 'save' | 'skip'): string => `<span class="cue cue-${what}" aria-hidden="true">${icon(what === 'save' ? 'heart' : 'forward')}</span>`;
+
 function buildCard(d: Dino, depth: number): HTMLElement {
   const l = lang();
   const card = document.createElement('article');
@@ -309,14 +312,14 @@ function buildCard(d: Dino, depth: number): HTMLElement {
           <h2 lang="la">${d.name}</h2>
           <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
         </div>
-        <span class="cue cue-skip" aria-hidden="true">→</span>
       </div>
       <div class="face back hint-back">
         <h3>${t(l, 'aHint')}</h3>
-        <div class="loupe" data-land="${landOf(d)}"><img src="img/close/${d.id}.webp" alt=""></div>
+        <div class="loupe" data-land="${landOf(d)}">${clueHtml(d.id, state.cute)}</div>
         <p>${t(l, 'winToSee')}${hasLine('clue') ? ` ${readLine('clue')}` : ''}</p>
         <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
-      </div>`;
+      </div>
+      ${cue('skip')}`;
     showFace(card, false);
     return card;
   }
@@ -337,13 +340,12 @@ function buildCard(d: Dino, depth: number): HTMLElement {
         <a class="bath-link" href="#/bada/${d.id}" aria-label="${t(l, 'bath')}">${icon('shower')}</a>
       </div>
       </div>
-      <span class="cue cue-save" aria-hidden="true">♥</span>
-      <span class="cue cue-skip" aria-hidden="true">→</span>
     </div>
     <div class="face back">
       <div class="scroll">${introHtml(d, scaleHtml(d))}${didYouKnow(l, d)}${soundHtml(d)}</div>
       <a class="read-more" href="#/dino/${d.id}">${t(l, 'readMore')} ${icon('forward')}</a>
-    </div>`;
+    </div>
+    ${cue('save')}${cue('skip')}`;
   showFace(card, false);
   fitScale(card, d);
   return card;
@@ -408,6 +410,9 @@ function wantMe(card: HTMLElement): void {
   for (const win of card.querySelectorAll('.win')) win.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 800, delay: 250 });
 }
 
+/** The card the last swipe or heart made a favourite: the button back to it shows a heart until another card is turned. */
+let justSaved = '';
+
 const handlers: DragHandlers = {
   tap(at) {
     const card = topCard();
@@ -442,10 +447,12 @@ const handlers: DragHandlers = {
   },
   swipe(dir) {
     markOnboarded();
+    justSaved = '';
     const id = queue[0];
     const d = id ? byId.get(id) : undefined;
     if (dir > 0 && id && d && isOpen(d) && !state.favorites.includes(id)) {
       update(() => { if (!state.favorites.includes(id)) state.favorites = [...state.favorites, id]; });
+      justSaved = id;
       renderNav();
     }
     queue = advance(queue);
@@ -551,7 +558,7 @@ function renderDeck(): void {
   view.innerHTML = `
     <div id="deck" class="deck">${egg ? `<button type="button" id="egg" class="egg-btn" aria-label="${t(l, 'eggToday')}"><img src="img/baby/egg.webp" alt="">${state.hatched.length ? '' : `<span class="point" aria-hidden="true">${icon('hand')}</span>`}</button>` : ''}</div>
     <div class="controls">
-      <button type="button" id="prev" class="round small" aria-label="${t(l, 'previous')}">${icon('next')}</button>
+      <button type="button" id="prev" class="round small" aria-label="${t(l, 'previous')}">${icon('next')}<b aria-hidden="true">${icon('heart')}</b></button>
       <button type="button" id="flip" class="round small" aria-label="${t(l, 'flip')}">${icon('flip')}</button>
       <button type="button" id="save" class="round heart" aria-label="${t(l, 'save')}">${icon('heart')}</button>
       <button type="button" id="skip" class="round go" aria-label="${t(l, 'next')}">${icon('forward')}</button>
@@ -585,6 +592,8 @@ function showHeart(): void {
   const save = view.querySelector('#save');
   save?.classList.toggle('on', saved);
   save?.setAttribute('aria-pressed', String(saved));
+  save?.classList.toggle('undo', saved && id === justSaved);
+  view.querySelector('#prev')?.classList.toggle('saved', !!justSaved && queue.at(-1) === justSaved && state.favorites.includes(justSaved));
 }
 
 /** A card that is swiped away goes last, so the one before is the last of the deck. It comes back in from the left. */
@@ -737,6 +746,9 @@ function nestHtml(): string {
   return `<section class="mine-row nest"><h2>${t(l, 'babies')}</h2><p role="status">${state.hatched.length} / ${Object.keys(BABIES).length}</p><ul>${babies.join('')}${eggs.join('')}</ul><p class="baby-fact" aria-live="polite" hidden></p></section>`;
 }
 
+/** The best known animal of each period stands for it on its filter: the three landscapes look alike when they are small. */
+const STAR: Record<Period, string> = { triassic: 'coelophysis', jurassic: 'stegosaurus', cretaceous: 'tyrannosaurus-rex' };
+
 /** The collection: every animal in a grid (locked ones as dark shapes that lead to their challenge), a search field and filters. */
 function renderFavorites(): void {
   const l = lang();
@@ -758,7 +770,7 @@ function renderFavorites(): void {
       <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'searchLabel')}" autocomplete="off" enterkeyhint="search">
       <div class="filters">
         <div><button type="button" class="pick" data-f="fav" aria-pressed="${filter.fav}"><span class="pick-pic" data-pic="fav">${icon('heart')}</span>${t(l, 'favorites')}</button>${GROUPS.map((g) => pick('group', g, groupName(l, g), `<img src="${sideSrc(shape[g])}" alt="">`)).join('')}</div>
-        <div>${PERIODS.map((p) => pick('period', p, periodName(l, p), `<img src="img/bg-${p}-thumb.webp" alt="">`)).join('')}</div>
+        <div>${PERIODS.map((p) => pick('period', p, periodName(l, p), `<img${isOpen(byId.get(STAR[p])!) ? '' : ' class="shade"'} src="${artSrc(STAR[p], state.cute)}" alt="">`)).join('')}</div>
         <div>${DIETS.map((d) => pick('diet', d, dietName(l, d), drawMeal({ pics: food[d] }))).join('')}</div>
       </div>
       </details>
@@ -798,6 +810,7 @@ function renderFavorites(): void {
     if (key === 'fav') filter.fav = !filter.fav;
     else (filter[key] as string) = filter[key] === btn.dataset.v ? '' : btn.dataset.v!;
     view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
+    if (btn.getAttribute('aria-pressed') === 'true') say(key === 'fav' ? 'favourites' : `${key}-${btn.dataset.v}`); // the word on it, for a child who cannot read it
     draw();
   });
   view.querySelector('.collection')!.addEventListener('click', (e) => {
@@ -1077,12 +1090,14 @@ function render(visit = true): void {
       toggleCute() { const cute = !state.cute; saved(() => { state.cute = cute; }); },
       toggleLang() { const to = state.lang === 'sv' ? 'en' : 'sv'; saved(() => { state.lang = to; }); },
       get left() { return minutesLeft(state.played, today(), state.timer); },
-      // Choosing a time gives the whole of it, from now.
-      setTimer: (minutes) => saved(() => { state.timer = minutes; state.played = { day: '', ms: 0 }; }),
+      get asleep() { return asleep(); },
+      // Choosing a time gives the whole of it, from now, and wakes the dinosaurs.
+      setTimer: (minutes) => saved(() => { state.timer = minutes; state.sleptOn = ''; state.played = { day: '', ms: 0 }; }),
+      gate: parentGate,
       reset: () => saved(() => { Object.assign(state, resetCollection(state)); paintings.reset(); }),
       backup: () => JSON.stringify({ ...state, played: undefined, paint: paintings.file() }),
       wonIn: (raw) => collected(parseState(raw, ids, state.lang).won),
-      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played }); paintings.restore(raw); }),
+      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played, sleptOn: state.sleptOn }); paintings.restore(raw); }),
     });
   } else if (dino && isOpen(dino)) {
     renderDetail(dino);
@@ -1125,8 +1140,6 @@ attachHold(
   parentBtn,
   () => {
     parentOpen = true;
-    // The parent's long press also wakes the dinosaurs, with the whole play time again. A look in here while there is time left changes nothing.
-    if (state.sleptOn) update(() => { state.sleptOn = ''; state.played = { day: '', ms: 0 }; });
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';
   },
@@ -1234,33 +1247,36 @@ document.addEventListener('click', (e) => { if (!state.muted && (e.target as Ele
 // Links out of the app go through an adult question (app stores' rule for children's apps).
 document.addEventListener('click', (e) => {
   const link = (e.target as Element).closest<HTMLElement>('[data-gate]');
-  if (link) parentGate(link.dataset.gate!);
+  if (link) parentGate('gateAsk', 'open', () => window.open(link.dataset.gate!, '_blank', 'noopener'));
 });
 
-function parentGate(url: string): void {
+/** A multiplication between a child and what only a grown-up should do. */
+function parentGate(ask: UiKey, ok: UiKey, then: () => void): void {
   const l = lang();
   const a = 6 + Math.floor(Math.random() * 4);
   const b = 6 + Math.floor(Math.random() * 4);
   const dialog = document.createElement('dialog');
   dialog.className = 'gate';
   dialog.innerHTML = `
-    <form method="dialog">
-      <p>${t(l, 'gateAsk')}</p>
-      <label>${a} × ${b} = <input name="answer" inputmode="numeric" autocomplete="off" size="3" required></label>
+    <form method="dialog" novalidate>
+      <p>${t(l, ask)}</p>
+      <label>${a} × ${b} = <input name="answer" inputmode="numeric" autocomplete="off" size="3"></label>
       <p class="hint" aria-live="polite"></p>
       <div class="gate-actions">
         <button type="button" class="chip" value="cancel">${t(l, 'cancel')}</button>
-        <button class="chip" value="ok">${t(l, 'open')}</button>
+        <button class="chip" value="ok">${t(l, ok)}</button>
       </div>
     </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form')!;
   dialog.querySelector<HTMLButtonElement>('[value=cancel]')!.addEventListener('click', () => dialog.close());
   form.addEventListener('submit', (e) => {
-    if (Number(form.answer.value) === a * b) { window.open(url, '_blank', 'noopener'); return; }
+    const given = form.answer.value.trim();
+    if (Number(given) === a * b) { then(); return; }
     e.preventDefault();
     form.answer.value = '';
-    dialog.querySelector('.hint')!.textContent = t(l, 'tryAgain');
+    form.answer.focus();
+    dialog.querySelector('.hint')!.textContent = t(l, given ? 'tryAgain' : 'gateEmpty');
   });
   dialog.addEventListener('close', () => dialog.remove());
   dialog.showModal();

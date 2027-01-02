@@ -43,10 +43,11 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
   const cue = (name: string) => card.querySelector<HTMLElement>(name);
   const save = cue('.cue-save');
   const skip = cue('.cue-skip');
-  const showCues = (a: number, b: number) => {
-    if (save) save.style.opacity = String(a);
-    if (skip) skip.style.opacity = String(b);
-    card.classList.toggle('pulled', a + b > 0); // the egg steps aside for the heart
+  /** How far it is dragged, as a share of what commits the card: the heart (right) or the next sign (left) grows with it. A card that cannot be saved only has the next sign. */
+  const showCues = (p: number) => {
+    const shown = p > 0 && save ? save : skip;
+    for (const el of [save, skip]) el?.style.setProperty('--p', el === shown ? String(Math.min(1, Math.abs(p))) : '0');
+    card.classList.toggle('pulled', Math.abs(p) > 0.1); // the egg steps aside for the heart
   };
   const threshold = () => card.offsetWidth * 0.35;
   let dragging = false;
@@ -89,9 +90,7 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
     const dt = e.timeStamp - lastT;
     if (dt > 0) { vx = (e.clientX - lastX) / dt; lastX = e.clientX; lastT = e.timeStamp; }
     card.style.transform = `translate(${dx}px, ${dy * 0.4}px) rotate(${dx * Math.min(0.04, 14 / card.offsetWidth)}deg)`; // a wide card turns less, or its heart leaves the screen
-    const p = dx / threshold();
-    const a = Math.abs(p) < 0.3 ? 0 : Math.min(1, (Math.abs(p) - 0.3) / 0.7);
-    showCues(p > 0 ? a : 0, p < 0 ? a : 0);
+    showCues(dx / threshold());
   });
 
   card.addEventListener('pointerup', (e) => {
@@ -99,10 +98,11 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
     dragging = false;
     const flick = Math.abs(vx) > FLICK && vx * dx > 0;
     if (Math.abs(dx) > threshold() || flick) {
+      showCues(Math.sign(dx)); // a quick flick shows it too
       flyOff(card, dx > 0 ? 1 : -1, on, dy, dx, vx);
       return;
     }
-    showCues(0, 0);
+    showCues(0);
     card.style.transition = '';
     card.style.transform = '';
     if (!moved && !(e.target as Element).closest('a, button')) on.tap({ target: downTarget, x: e.clientX, y: e.clientY });
@@ -113,7 +113,7 @@ export function attachDrag(card: HTMLElement, on: DragHandlers): void {
     dragging = false;
     card.style.transition = '';
     card.style.transform = '';
-    showCues(0, 0);
+    showCues(0);
   });
   card.addEventListener('dragstart', (e) => e.preventDefault());
 }

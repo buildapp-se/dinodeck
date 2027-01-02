@@ -1,12 +1,9 @@
-import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, type Herd, type Level, type Option, type Proof, type Question, type Row } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, numberLine as number, swapQuestion, type Herd, type Kind, type Level, type Lines, type Option, type Proof, type Question, type Row } from './challenge.ts';
 import { SHOWS } from './clues.ts';
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dietName, nameHtml, num, periodName, softName, t } from './text.ts';
 import { BOUNDS, START_MYA, midMya } from './timeline.ts';
 import { icon } from './icons.ts';
-
-/** Sentences, each a row of clips. */
-type Lines = readonly (readonly string[])[];
 
 export interface ChallengeContext {
   lang: Lang;
@@ -261,10 +258,10 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const herdHtml = ({ a, b, minus, ids }: Herd): string => {
     const all = minus ? a : a + b;
     const up = all < 5 ? 2 : all < 10 ? 3 : all < 13 ? 4 : 5; // columns on an upright screen: as large as they can be and still fit
-    return `<div class="flock" data-count><div style="--up:${up};--up-rows:${Math.ceil(all / up)};--wide:${Math.min(10, all)};--wide-rows:${Math.ceil(all / 10)}">${Array.from({ length: all }, (_, i) => {
+    return `<div class="flock" data-count><div style="--gone:${minus ? b : 0};--up:${up};--up-rows:${Math.ceil(all / up)};--wide:${Math.min(10, all)};--wide-rows:${Math.ceil(all / 10)}">${Array.from({ length: all }, (_, i) => {
       const gone = minus && i >= a - b;
       const img = pic(ids[!minus && i >= a ? 1 : 0]);
-      return gone ? `<i class="walked" style="--nr:${i - a + b}">${img}${img}</i>` : `<i>${img}</i>`;
+      return gone ? `<i class="walked" style="--nr:${a - 1 - i}">${img}${img}</i>` : `<i>${img}</i>`;
     }).join('')}</div></div>`;
   };
 
@@ -344,15 +341,14 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     if (o.badge) btn.insertAdjacentHTML('beforeend', `<span class="pic-clue">${o.badge[l]}</span>`);
   };
 
-  // What is said, for the two levels that may not read yet: a few recorded lines joined with the animals' names and the numbers.
+  // What is said: a few recorded lines joined with the animals' names and the numbers. From 8 years only the question, and only when asked for.
   // A sentence with a line that is not recorded is not said at all, never in part.
-  const number = (n: number): string => `number-${n}`;
   const sumLine = ({ a, b, minus }: Herd): string[] => [number(a), minus ? 'minus' : 'plus', number(b)];
   const askLines = (q: Question): Lines => {
     if ('frame' in q.proof) return [sumLine(q.proof.frame), ['sum']];
     // "Who is it?" fits every animal in English. In Swedish the old question is better than none for a child who cannot read the new one.
     if (q.say === 'who-animal' && !ctx.hasClip('who-animal') && (l === 'en' || level === 'small')) return [['who']];
-    return q.say ? [[q.say]] : [];
+    return q.ask ?? (q.say ? [[q.say]] : []);
   };
   const clueLines = (q: Question, picked: Option): Lines => {
     if (q.kind === 'count' || q.kind === 'add') return [['clue-count']];
@@ -386,7 +382,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const figs = [...view.querySelectorAll<HTMLElement>('.figures i, .flock i:not(.walked)')];
     const showAll = (): void => { for (const fig of figs) fig.classList.remove('unsaid'); };
     showAll(); // what was being counted is cut off here
-    if (level === 'big' || !recorded(lines)) return false;
+    if (!recorded(lines)) return false;
     if (follow !== undefined) for (const fig of figs) fig.classList.add('unsaid');
     let talking = true;
     const started = ctx.speak(lines, () => mine === moment && !gone(),
@@ -398,6 +394,10 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
 
   /** Questions answered only after a miss: they come back when the other stars are in. */
   const waiting: Question[] = [];
+  /** Missed once already: a second time another question takes its place, so a child who guesses does not meet the same two over and over. */
+  const missed = new Set<string>();
+  const draw = (step: number) => (not?: Kind, only?: Kind): Question =>
+    drawQuestion(level, Math.random, ctx.matchPool, ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id)), step, ctx.wonCount >= LATER_AFTER, not, only);
   let backs = 0;
   let last: Question | undefined;
   /** The stars, and the card being played for at the end of the row. */
@@ -408,8 +408,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const step = right + waiting.length;
     // Never the same kind twice in a row, so the question just asked does not come straight back either: a new one is asked in its place.
     const returned = step >= WINS_NEEDED ? waiting.find((w) => w.kind !== last?.kind) : undefined;
-    const q = returned ? again(Math.random, returned) : freshQuestion(asked, () =>
-      drawQuestion(level, Math.random, ctx.matchPool, ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id)), Math.min(step, WINS_NEEDED - 1), ctx.wonCount >= LATER_AFTER, last?.kind));
+    const q = returned ? again(Math.random, returned) : freshQuestion(asked, () => draw(Math.min(step, WINS_NEEDED - 1))(last?.kind));
     const focus = last !== undefined;
     last = q;
     let misses = 0;
@@ -438,7 +437,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
       buzz(8);
       speak([[number(counted)]]);
     });
-    const askAloud = (): void => void (level === 'big' ? ctx.say(askLines(q)[0]![0]!) : speak(askLines(q)));
+    const askAloud = (): void => void speak(askLines(q));
     view.querySelector('[data-ask]')?.addEventListener('click', askAloud);
     // A small child who does nothing for a while hears the question once more, and the speaker beckons. Once, and never after a tap.
     let idle: ReturnType<typeof setTimeout> | undefined;
@@ -480,6 +479,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
           buzz([10, 40, 10]);
           ctx.chime('wrong');
           misses++;
+          moment++; // the question is not read on over the clue
           view.querySelector('#msg')!.innerHTML = withNames(((misses === 2 && q.second) || picked.clue)?.[l] ?? t(l, 'tryAgain'));
           pictureClue(q, picked, btn);
           if (level !== 'big') {
@@ -499,7 +499,8 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         const back = misses > 0 && backs < COMES_BACK[level];
         if (back) {
           backs++;
-          waiting.push(q);
+          waiting.push(missed.has(q.key) ? swapQuestion(asked, q, draw(Math.max(0, Math.min(step, WINS_NEEDED - 1) - 1))) : q);
+          missed.add(q.key);
         } else {
           right++;
           // Saved at once, not after the explanation: the child may leave, or close the app, before the win screen.
@@ -513,20 +514,20 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) => (b.disabled = true));
         moment++;
         if (level !== 'big' && 'dino' in picked && !recorded(whyLines(q))) setTimeout(() => { if (!gone()) ctx.sayName(picked.dino); }, 350); // after the bell
-        setTimeout(() => explain(q, back), 700);
+        setTimeout(() => explain(q, back && (waiting.at(-1) === q ? 'comesBack' : 'anotherComes')), 700);
       }),
     );
   };
 
   /** The answer explained: a picture that shows it and a sentence, in the same card. */
-  const explain = (q: Question, back: boolean): void => {
+  const explain = (q: Question, back: false | 'comesBack' | 'anotherComes'): void => {
     if (gone()) return;
     const hold = HOLD[level];
     view.innerHTML = `
       <section class="challenge quiz" data-level="${level}" data-kind="${q.kind}">
         ${top()}
         <div class="proof" aria-hidden="true">${proofHtml(q.proof, q.kind)}</div>
-        <p class="why" id="why"><span>${withNames(q.why[l])}</span>${back && level !== 'small' ? ` <small>${t(l, 'comesBack')}</small>` : ''}</p>
+        <p class="why" id="why"><span>${withNames(q.why[l])}</span>${back && level !== 'small' ? ` <small>${t(l, back)}</small>` : ''}</p>
         <button type="button" class="big go-on${hold < Infinity ? ' by-itself' : ''}" style="--hold:${hold}ms" aria-describedby="why">${t(l, 'goOn')}${icon('forward')}</button>
       </section>`;
     fitRows(view);
@@ -540,7 +541,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     const go = view.querySelector<HTMLButtonElement>('.go-on')!;
     go.addEventListener('click', next);
     go.focus({ preventScroll: true });
-    const lines = whyLines(q);
+    const lines = level === 'big' ? [] : whyLines(q);
     const proof = view.querySelector<HTMLElement>('.proof')!;
     // The next question waits until the sentence is finished, but never for a sound that does not come.
     let due = false;
