@@ -121,11 +121,13 @@ function fitScale(root: ParentNode, d: Dino): void {
   const { thing, count } = lengthRow(d.lengthM);
   const rowM = ((d.lengthM / count) * thing.box[1]) / thing.box[0];
   const card = box.closest<HTMLElement>('.scroll');
+  const bottom = (e: HTMLElement): number => e.getBoundingClientRect().bottom;
+  const below = (): number => Math.abs(bottom(card!.querySelector<HTMLElement>('.lead')!) - bottom(box));
   const fit = (): void => {
     if (!box.clientWidth) return;
     let u = pxPerMetre(box.clientWidth, scaleH(d.lengthM), d.lengthM, highM, 10);
-    // On a card the animal, the tape and the whole row are in sight before anyone scrolls: 62 px for the tape, the gaps and the fade.
-    if (card) u = Math.min(u, Math.max(90, card.clientHeight - box.offsetTop - 62) / (Math.max(CHILD_M, highM) + rowM));
+    // On a card the animal, the tape, the whole row and the first thing to know are in sight before anyone scrolls: 62 px for the tape, the gaps and the fade.
+    if (card) u = Math.min(u, Math.max(40, card.clientHeight - box.offsetTop - 62 - below()) / (Math.max(CHILD_M, highM) + rowM));
     const long = u * d.lengthM;
     part('.scale-pair').style.height = `${u * Math.max(CHILD_M, highM)}px`; // no empty room over a long, low one
     for (const name of ['.scale-dino', '.tape', '.scale-row']) part(name).style.width = `${long}px`;
@@ -221,13 +223,15 @@ function didYouKnow(l: Lang, d: Dino): string {
 function introHtml(d: Dino, picture = ''): string {
   const l = lang();
   const note = groupNote(l, d.group);
+  const means = `<p class="means">${t(l, d.named ? 'nameFrom' : 'means')}: <b>${d.meaning[l]}</b></p>`;
   return `
     <h2 lang="la" tabindex="-1">${d.name}</h2>
     <p class="say">${d.pronounce[l]} <button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}">${icon('sound')}</button></p>
     ${note ? `<p class="note">${note}</p>` : ''}
-    <p class="means">${t(l, d.named ? 'nameFrom' : 'means')}: <b>${d.meaning[l]}</b></p>
+    ${picture ? '' : means}
     ${picture}
-    <p class="lead">${readable(l, d, 'short', d.short[l])}</p>`;
+    <p class="lead">${readable(l, d, 'short', d.short[l])}</p>
+    ${picture ? means : ''}`;
 }
 
 /** How it may have sounded: which part of the body the text is about, as a small picture, and a guess to listen to. */

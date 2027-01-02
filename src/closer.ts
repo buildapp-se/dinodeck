@@ -18,7 +18,7 @@ export const CLOSER: Record<string, L> = {
   giganotosaurus: { sv: 'Munnen är stängd. Ser du tänderna ändå?', en: 'Its mouth is closed. Can you still see its teeth?' },
   carnotaurus: { sv: 'Följ nacken med fingret. Var sitter de största knölarna?', en: 'Follow the neck with your finger. Where are the biggest bumps?' },
   dilophosaurus: { sv: 'Kammen har två färger. Vilken är ytterst?', en: 'The crest has two colours. Which one is on the outside?' },
-  deinonychus: { sv: 'Var slutar fjädrarna och var börjar de bara tårna?', en: 'Where do the feathers end and the bare toes begin?' },
+  deinonychus: { sv: 'Räkna alla klor på foten. Glöm inte den längst bak!', en: 'Count all the claws on the foot. Do not forget the one at the back!' },
   compsognathus: { sv: 'Följ den mörka randen. Går den förbi ögat eller genom det?', en: 'Follow the dark stripe. Does it go past the eye or through it?' },
   gallimimus: { sv: 'Var slutar fjunet? Jämför huvudet med halsen.', en: 'Where does the fuzz end? Compare the head with the neck.' },
   oviraptor: { sv: 'Kammen är blå. Vilken färg har näbben?', en: 'The crest is blue. What colour is the beak?' },

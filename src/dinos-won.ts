@@ -1898,10 +1898,11 @@ export const WON: Dino[] = [
     period: 'triassic',
     fromMya: 247,
     toMya: 237,
-    lengthM: 3.6,
-    heightM: 0.6, // Estimate; see Height below.
-    weightKg: 32.9,
-    sizeLike: { sv: 'Lång som en liten bil, men mycket lättare', en: 'As long as a small car, but much lighter' },
+    // T. hydroides, the large species: over 5 m (Spiekman et al. 2020, PeerJ). Weight: 50.6 kg at 3.6 m (de Souza & Klein 2022) scaled with the cube of the length.
+    lengthM: 5.2,
+    heightM: 0.9, // Estimate; see Height below.
+    weightKg: 150,
+    sizeLike: { sv: 'Längre än en bil, men mycket lättare', en: 'Longer than a car, but much lighter' },
     diet: 'piscivore',
     found: { sv: 'Italien och Schweiz', en: 'Italy and Switzerland' },
     short: {
@@ -1909,11 +1910,11 @@ export const WON: Dino[] = [
       en: 'A reptile with an enormously long neck and a small head. It lived by the sea and was not a dinosaur.',
     },
     long: {
-      sv: 'Halsen var så stel att Tanystropheus nog inte kunde böja den i en ring som en svan. Forskare tror att den låg stilla i grunt vatten och högg när ett byte kom nära. Den hade fötter med tår, inga stora simfenor. När man hittade de första benen ur halsen trodde en forskare att de var vingben från en flygödla.',
-      en: 'Its neck was so stiff that Tanystropheus probably could not curl it like a swan. Scientists think it kept still in shallow water and struck when prey came close. It had feet with toes, not big flippers. When the first bones from its neck were found, a scientist thought they were wing bones from a pterosaur.',
+      sv: 'Det fanns flera arter. Här visas den stora, Tanystropheus hydroides. En annan blev bara två meter. Forskarna är inte överens om hur stel halsen var. De tror att djuret låg stilla i grunt vatten och högg när ett byte kom nära. Det hade fötter med tår, inga stora simfenor. När man hittade de första benen ur halsen trodde en forskare att de var vingben från en flygödla.',
+      en: 'There were several species. This is the big one, Tanystropheus hydroides. Another grew to only two metres. Scientists do not agree on how stiff the neck was. They think the animal kept still in shallow water and struck when prey came close. It had feet with toes, not big flippers. When the first bones from its neck were found, a scientist thought they were wing bones from a pterosaur.',
     },
     facts: [
-      { sv: 'Halsen var nästan tre gånger så lång som kroppen, men hade bara 13 ben i sig. Du har 7.', en: 'Its neck was almost three times as long as its body, but had only 13 bones in it. You have 7.' },
+      { sv: 'Halsen var nästan tre gånger så lång som biten mellan axlarna och höfterna, men hade bara 13 ben i sig. Du har 7.', en: 'Its neck was almost three times as long as the part between its shoulders and hips, but had only 13 bones in it. You have 7.' },
       {
         sv: 'På två fossil är halsen avbiten. Forskare tror att rovdjur gjorde det.',
         en: 'Two fossils have had their necks bitten off. Scientists think predators did it.',

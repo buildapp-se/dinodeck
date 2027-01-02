@@ -64,7 +64,7 @@ CUT = {
     'psittacosaurus': (0.757, 0.255, 0.188),
     'borealopelta': (0.329, 0.212, 0.199),
     'corythosaurus': (0.130, 0.190, 0.137),
-    'tanystropheus': (0.260, 0.301, 0.199),
+    'tanystropheus': (0.095, 0.115, 0.1),
     'cartorhynchus': (0.397, 0.702, 0.171),
     'heterodontosaurus': (0.048, 0.145, 0.089),
     'scelidosaurus': (0.466, 0.227, 0.199),
