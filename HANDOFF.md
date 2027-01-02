@@ -4,10 +4,16 @@ status: active
 currentGoal: "70 djur, söt stil i föräldraläget för alla (inte bekräftad av Patrik). Kvar: test på riktig telefon, surfplatta och papper, ungar till resten"
 nextAction: "Söta vrål för de 20 djuren i batch 5 (ElevenLabs, `tools/try-elevenlabs.py --cute`), sedan uppläsning för batch 4 och 5 (OmniVoice)"
 blockers: []
-reviewedAt: 2027-01-01
+reviewedAt: 2027-01-02
 ---
 
 # Handoff: Dinodeck
+
+## 2027-01-02: allt samlat utlagt, svensk röst läses in (session, gren `claude/fakta-2027-01-01`, pågår)
+
+- reviewedAt 2027-01-02. Patrik: lägg ut nu. Faktasidor, samling, tidslinje, utmaning, föräldraläge och alla spel ligger på main. Betyg med engelsk röst: tretton av fjorton delar på minst 9, Scen 8,8 (rättad efter det, ny bedömning pågår).
+- **Ute utan hel svensk röst:** läsknappen syns bara när klippet stämmer med texten, så många svenska djursidor saknar den tills inläsningen är klar. Kör `tools/make-voice-sv.py --missing` och sedan `tools/make-read-sv.py` (OmniVoice i WSL, grafikkortet), ffmpeg enligt skriptens inledning, bygg, pusha. Färdiga wav ligger i worktreens ignorerade `audio-src`.
+- Inte provat: riktig telefon, Safari, lyssning med öron.
 
 ## 2027-01-02: Spring, Scen och Bada, varv 3 (session, gren `claude/spel3-2027-01-02`, klart)
 
