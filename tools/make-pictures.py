@@ -4,12 +4,13 @@
 
 side/<id>.png     -> public/img/side/<id>.webp    the animal from the side, cut out, exactly as wide as the animal was long
 fact/<id>-<n>.png -> public/img/fact/<id>-<n>.webp  the picture beside fact n
+ting/<name>.png    -> public/img/thing/<name>.webp  a thing a child knows, in the rows under the animal
 How they were painted: BRIEF-side.md and BRIEF-fact.md beside the sources.
 """
 import importlib.util, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "img-src"
@@ -48,9 +49,23 @@ def fact(f):
         save(im, out, 50_000, (80, 72, 64, 56))
     return f.stem
 
+def thing(f):
+    """Cut out to its edges, and every gap that is paper white (between spokes, behind a handlebar) opened too."""
+    out = ROOT / f"public/img/thing/{'child' if f.stem == 'child-of-eight' else f.stem}.webp"
+    if not fresh(f, out):
+        im = Image.open(f).convert("RGB")
+        im.thumbnail((1300, 1300), Image.Resampling.LANCZOS)
+        white = ImageChops.darker(ImageChops.darker(*im.split()[:2]), im.split()[2]).point(lambda v: 255 if v > 251 else 0).filter(ImageFilter.MinFilter(9))
+        px = white.load()
+        im = art.cut_out(im, [(x, y) for y in range(0, im.height, 6) for x in range(0, im.width, 6) if px[x, y]])
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 100 else 0).getbbox())
+        im.thumbnail((900, 700), Image.Resampling.LANCZOS)
+        save(im, out, 90_000, (82, 74, 66))
+
 def main():
     with ProcessPoolExecutor(4) as pool:  # only what is new or repainted is made again
         sides = dict(pool.map(side, sorted((SRC / "side").glob("*.png"))))
+        list(pool.map(thing, sorted((SRC / "ting").glob("*.png"))))
         facts = list(pool.map(fact, sorted((SRC / "fact").glob("*.png"))))
     q = lambda s: "'" + s + "'"
     (ROOT / "src/painted.ts").write_text(

@@ -1,6 +1,6 @@
 import { onMap } from './places.ts';
 import { drawMeal } from './meals.ts';
-import { HEAVY, LONG, PERSON } from './compare.ts';
+import { HEAVY, LONG, GROWN_UP, PERSON } from './compare.ts';
 import { PAINTED_FACTS } from './painted.ts';
 import { SIDES, sideSrc } from './side.ts';
 
@@ -24,7 +24,7 @@ function thing(name: string, x: number, y: number, w: number): string {
   const s = w / found.box[0];
   return at(x, y - found.box[1] * s, found.art, s);
 }
-const person = (x: number, floor: number, h: number, fill = '#2f5a3c'): string => at(x, floor - h, `<g fill="${fill}">${PERSON}</g>`, h / 100);
+const person = (x: number, floor: number, h: number, fill = ''): string => at(x, floor - h, fill ? GROWN_UP : PERSON, h / 100);
 /** An animal's own shape, w wide, standing at x, y. */
 const side = (id: string, x: number, y: number, w: number): string => `<image href="${sideSrc(id)}" x="${x}" y="${y - w * SIDES[id]!.h}" width="${w}" height="${w * SIDES[id]!.h}"/>`;
 const floor = (y: number): string => `<path d="M4 ${y}h132" stroke="#c9b98f" stroke-width="2.5" stroke-linecap="round"/>`;

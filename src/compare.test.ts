@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { HEAVY, LONG, drawRow, lengthRow, rowName, rowOf } from './compare.ts';
+import { GROWN_UP, HEAVY, LONG, PERSON, drawRow, lengthRow, rowName, rowOf } from './compare.ts';
 
 test('every animal gets a short row of things that is true to within a sixth', () => {
   for (const d of DINOS) {
@@ -31,4 +32,9 @@ test('the biggest thing that fits is used, and is named in one or in many', () =
 test('things are sorted, and a length is drawn with its real proportions', () => {
   for (const things of [LONG, HEAVY]) assert.deepEqual(things.map((t) => t.size), things.map((t) => t.size).sort((a, b) => b - a));
   for (const t of LONG) assert.ok(t.box[0] > t.box[1], t.name.en[0]);
+});
+
+test('every painted thing has its picture', () => {
+  for (const art of [PERSON, GROWN_UP, ...[...LONG, ...HEAVY].map((t) => t.art)])
+    for (const [, src] of art.matchAll(/href="([^"]+)"/g)) assert.ok(existsSync(`public/${src}`), src);
 });
