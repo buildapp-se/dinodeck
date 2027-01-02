@@ -148,11 +148,14 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
 
   const was = seen();
   steak.dispatchEvent(new Event('click'));
-  film(() => home.x !== 0.5);
+  film(() => seen() !== was);
   assert.ok(Math.abs(seen() - was) < 3, 'no jump back home');
   film(() => tale.length === 4);
   assert.deepEqual(tale, ['bite', 'bite', 'bite', 'tyrannosaurus-rex']);
   film(() => saves.length === 2);
+  assert.deepEqual([home.x, home.y], [0.5, 0.7], 'its place is still where the child put it');
+  film(() => Math.abs(seen() - 150) < 0.5);
+  assert.ok(Math.abs(seen() - 150) < 0.5, 'and it walks back there');
 
   for (const type of ['pointerdown', 'pointerup']) walker.dispatchEvent(Object.assign(new Event(type), { clientX: 0, clientY: 0, pointerId: 1 }));
   assert.equal(tale.length, 5, 'the first tap roars');

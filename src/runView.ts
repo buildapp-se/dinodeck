@@ -1,9 +1,10 @@
+import { shuffle } from './challenge.ts';
 import { burstHtml } from './challengeView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import type { Look } from './feed.ts';
 import { makeWalker, type Walker } from './gait.ts';
 import { icon } from './icons.ts';
-import { GOAL, HIGH, foodFor, hopTo, jump, newRun, step, type Item } from './run.ts';
+import { GOAL, HIGH, cleared, foodFor, hopTo, jump, lesson, newRun, step, type Item } from './run.ts';
 import { lookOf } from './sceneView.ts';
 import { wakeSound } from './sound.ts';
 import { nameHtml, t } from './text.ts';
@@ -19,6 +20,11 @@ export interface RunContext {
   showArt(img: HTMLImageElement): void;
   roar(id: string, el: HTMLElement): void;
   chime(kind: 'munch' | 'splash'): void;
+  /** Reads the instruction aloud, for the child who cannot read it. */
+  say(key: 'jump'): void;
+  /** The child's other land animals from the same time: they stand along the way. */
+  others: readonly string[];
+  art(id: string): string;
 }
 
 /** Everything the size of the stage and the shape of the animal decide, in px (`speed` in px per ms). */
@@ -49,7 +55,26 @@ const LAND_MS = 200;
 /** From the catch until the food is in the mouth. */
 const GULP_MS = 180;
 /** The end screen comes under the finger of a child who is still tapping: taps this soon after it are not for its buttons. */
-const END_MS = 1000;
+const END_MS = 1500;
+/** And one who goes on hammering has to stop first. */
+const PAUSE_MS = 600;
+/** So near the first high food (ms of running) the world slows down and waits for a tap, for at most this long (ms) in a run. */
+const WAIT_AT = 560;
+const WAIT_MS = 4500;
+/** A puddle jumped with dry feet gives a happy stretch: this long, and this much faster. */
+const GLEE_MS = 1300;
+const GLEE = 0.4;
+/** When the others along the way are passed, in ms of running. */
+const CROWD = [3300, 8600, 13_900, 19_200] as const;
+/** An insect that joins for each high bite. Dragonflies are the older kind: the first butterflies came in the Cretaceous. */
+const WINGS = {
+  dragonfly: '<g class="wings"><path d="M20 14Q4 2 2 8t18 8M20 18Q4 30 4 24t16-8"/><path d="M22 14Q36 0 39 7T22 16M22 18q16 12 16 5t-16-7"/></g><path class="body" d="M21 7v30"/><circle cx="21" cy="7" r="3.4"/>',
+  butterfly: '<g class="wings"><path d="M20 20C14 2 0 4 3 15c1 5 9 6 17 5C8 20 5 34 13 35c5 0 7-8 7-15"/><path d="M20 20C26 2 40 4 37 15c-1 5-9 6-17 5 12 0 15 14 7 15-5 0-7-8-7-15"/></g><path class="body" d="M20 11v20"/>',
+};
+const TINTS = ['#ffd23f', '#5cc8f2', '#ff9a76', '#9ee37d', '#e3a6ff'];
+/** Times of the day, one run after the other. */
+const SKIES = ['day', 'evening', 'morning'] as const;
+let runs = 0;
 const ease = (x: number): number => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 
 export function renderRun(view: HTMLElement, ctx: RunContext): void {
@@ -63,15 +88,19 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
         <a class="chip" href="${ctx.back}">${icon('next')} ${t(l, 'back')}</a>
         <div class="pips" aria-hidden="true">${`<span><img src="${food}" alt=""></span>`.repeat(GOAL)}</div>
       </div>
-      <div class="stage run-stage" data-bg="${d.period}">
+      <div class="stage run-stage" data-bg="${d.period}" data-sky="${SKIES[runs++ % SKIES.length]}">
         <div class="world" aria-hidden="true">
           <div class="land">${`<img src="img/bg-${d.period}.webp" alt="">`.repeat(TILES)}</div>
+          <div class="sky"></div>
+          <div class="crowd"></div>
           <i class="run-shadow"></i>
           <div class="things"></div>
           <div class="runner"><div class="rock">
             <div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><div class="mud-on">${SPOTS.map(([x, y, s]) => `<i style="left:${x}%;top:${y}%;width:${s}%"></i>`).join('')}</div></div>
           </div></div>
           <i class="run-mouth"></i>
+          <div class="friends"></div>
+          <span class="tap-hand" hidden>${icon('hand')}</span>
         </div>
         <button type="button" class="run-tap" aria-label="${t(l, 'jump')}"></button>
         <p class="run-hint" aria-hidden="true">${t(l, 'tapToJump')}</p>
@@ -90,6 +119,14 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const img = art.querySelector('img')!;
   const mud = $('.mud-on');
   const mouth = $('.run-mouth');
+  const hand = $('.tap-hand');
+  const [crowd, friends] = [$('.crowd'), $('.friends')];
+  /** The insects that have joined, and where each is now. */
+  const joined: { el: HTMLElement; x: number; y: number }[] = [];
+  /** Ms the world has waited for the first tap, and ms left of a happy stretch. */
+  let waited = 0;
+  let glee = 0;
+  let told = false;
   /** Food on its way into the mouth: where it was caught, seen from the mouth, and ms since. */
   const gulps = new Map<Item, { x: number; y: number; ms: number }>();
   /** The picture with legs that move, once it has loaded. */
@@ -120,13 +157,13 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   };
 
   /** Little bits that fly and are gone: dust, drops of mud. */
-  const spray = (kind: 'dust' | 'drop', x: number, count: number): void => {
+  const spray = (kind: 'dust' | 'drop' | 'spark', x: number, count: number): void => {
     if (calm()) return;
     for (let i = 0; i < count; i++) {
       const bit = document.createElement('i');
       bit.className = kind;
       bit.style.left = `${x + (Math.random() - 0.5) * f.width * (kind === 'dust' ? 0.3 : 0.5)}px`;
-      bit.style.top = `${f.ground}px`;
+      bit.style.top = `${kind === 'spark' ? f.mouthY - run.h * f.jump : f.ground}px`;
       const size = kind === 'dust' ? 0.12 + Math.random() * 0.1 : 0.03 + Math.random() * 0.05;
       bit.style.width = `${size * (f.height + f.width) / 2}px`;
       const out = Math.random() - 0.5;
@@ -135,6 +172,14 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       bit.addEventListener('animationend', () => bit.remove());
       things.append(bit);
     }
+  };
+
+  /** A high bite is golden, and an insect comes along for the rest of the way. */
+  const join = (): void => {
+    if (!calm()) spray('spark', f.mouthX, 9);
+    if (joined.length >= TINTS.length) return;
+    friends.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 42 40" style="--tint:${TINTS[joined.length]}">${WINGS[d.period === 'cretaceous' ? 'butterfly' : 'dragonfly']}</svg>`);
+    joined.push({ el: friends.lastElementChild as HTMLElement, x: f.mouthX + f.food, y: f.mouthY - HIGH * f.jump });
   };
 
   const draw = (): void => {
@@ -163,6 +208,19 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       const y = item.kind === 'mud' ? f.ground : f.mouthY - (item.kind === 'high' ? HIGH * f.jump : 0);
       el.style.translate = `${x}px ${y}px`;
     }
+    CROWD.forEach((at, i) => {
+      const el = crowd.children[i] as HTMLElement | undefined;
+      if (!el) return;
+      const x = f.left + f.width * 0.5 + (at - run.now) * f.speed;
+      el.style.translate = `${x}px 0`;
+      el.classList.toggle('cheer', x < stage.clientWidth * 0.62);
+    });
+    const show = full < 0 ? lesson(run) : null;
+    hand.hidden = !(calm() ? run.eaten === 0 : show && show.left < 1500);
+    if (!hand.hidden) {
+      const x = calm() ? f.mouthX : f.mouthX + show!.left * f.speed;
+      hand.style.translate = `${Math.min(x, stage.clientWidth - 70)}px ${f.mouthY - (calm() ? 0 : HIGH * f.jump)}px`;
+    }
     // The legs are bent by gait.ts. The body rocks and leaves the ground in the same beat.
     const going = calm() ? 0 : full < 0 ? ease((ran - START_MS + 200) / 400) : 1 - ease(full / STOP_MS);
     const up = run.h > 0;
@@ -172,6 +230,13 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     if (bite > 0) tilt += 5 * Math.sin((Math.PI * bite) / 180);
     const squash = calm() ? 0 : landed < LAND_MS ? 0.13 * Math.sin((Math.PI * landed) / LAND_MS) : up ? -0.05 : going * 0.025 * Math.cos(2 * beat);
     const x = f.left + (full < 0 ? 0 : ease(full / STOP_MS) * ((stage.clientWidth - f.width) / 2 - f.left));
+    joined.forEach((who, i) => {
+      // Over the back, each a little late after the animal.
+      const to = { x: x + f.width * (0.24 + 0.19 * i), y: Math.max(16, f.ground - f.height * (1.1 + 0.2 * (i % 2)) - run.h * f.jump * 0.7) };
+      who.x += (to.x - who.x) * 0.08;
+      who.y += (to.y - who.y) * 0.08;
+      who.el.style.translate = `${who.x}px ${who.y}px`;
+    });
     walker?.draw(flies ? ran / 230 : ran / 88, up && !flies ? 0.5 : flies ? Math.max(0.35, going) : going);
     runner.style.transform = `translate(${x}px, ${f.ground - f.height - run.h * f.jump - bob * f.height}px)`;
     rock.style.transform = `rotate(${tilt}deg) scale(${1 + squash * 0.7}, ${1 - squash})`;
@@ -217,6 +282,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       els.get(item)!.classList.add('eaten');
       if (!calm()) gulps.set(item, { x: (item.at - run.now) * f.speed, y: (run.h - (item.kind === 'high' ? HIGH : 0)) * f.jump, ms: 0 });
     }
+    if (item.kind === 'high') join();
     if (run.eaten === 2) mouth.classList.add('gone');
     view.querySelectorAll('.pips span')[run.eaten - 1]?.classList.add('on');
     if (run.eaten === GOAL) finish();
@@ -233,12 +299,20 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       bite = Math.max(0, bite - dt);
       for (const g of gulps.values()) g.ms += dt;
       if (full >= 0) full += dt;
-      const pace = full >= 0 ? 1 - ease(full / STOP_MS) : ease((ran - START_MS) / 500);
+      const show = full < 0 ? lesson(run) : null;
+      if (show && show.left < 1500 && !told) { told = true; ctx.say('jump'); }
+      const waiting = !!show && show.left < WAIT_AT && waited < WAIT_MS;
+      if (waiting) waited += dt;
+      glee = Math.max(0, glee - dt);
+      const happy = 1 + GLEE * Math.min(1, glee / 300);
+      const pace = full >= 0 ? 1 - ease(full / STOP_MS) : ease((ran - START_MS) / 500) * (waiting ? 0.06 : happy);
+      const before = run.now;
       const air = run.h > 0;
       const met = step(run, dt, pace);
       if (air && run.h === 0) { landed = 0; if (!flies) spray('dust', f.left + f.width * 0.5, 4); }
-      if (run.h === 0 && !flies && full < 0 && pace > 0.5 && (puff += dt) > 190) { puff = 0; spray('dust', f.left + f.width * 0.3, 1); }
+      if (run.h === 0 && !flies && full < 0 && pace > 0.5 && (puff += dt) > (glee ? 80 : 190)) { puff = 0; spray('dust', f.left + f.width * 0.3, 1); }
       met.forEach(meet);
+      if (full < 0 && cleared(run, before).length) { glee = GLEE_MS; spray('spark', f.left + f.width * 0.5, 12); }
       draw();
     }
     if (full < 0 || (!calm() && (full < STOP_MS + 200 || run.h > 0))) requestAnimationFrame(tick);
@@ -270,7 +344,12 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     if (!e.repeat) press();
   };
   document.addEventListener('keydown', onKey);
-  end.addEventListener('click', (e) => { if (performance.now() - ended < END_MS) { e.preventDefault(); e.stopPropagation(); } }, true);
+  end.addEventListener('click', (e) => {
+    const now = performance.now();
+    const early = now - ended < END_MS || now - pressed < PAUSE_MS;
+    pressed = now;
+    if (early) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
   end.querySelector('.again')!.addEventListener('click', () => renderRun(view, ctx));
 
   img.addEventListener('load', () => {
@@ -284,6 +363,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     img.style.opacity = walker ? '0' : '';
     fit();
   });
+  crowd.innerHTML = shuffle(Math.random, ctx.others).slice(0, CROWD.length).map((id, i) => `<span style="bottom:${[36, 33, 38, 34][i]}%"><img src="${ctx.art(id)}" alt=""></span>`).join('');
   ctx.showArt(img);
   // Fires with the first size, when the screen is turned, and once more when the view is left.
   const watch = new ResizeObserver(() => {

@@ -46,7 +46,6 @@ export const UI = {
   removePainting: { sv: 'Ta bort', en: 'Delete' },
   myPainted: { sv: 'Mina målade djur', en: 'My painted animals' },
   myPaintedHow: { sv: 'Målningarna sparas av sig själva. Tryck på en för att måla mer eller ta bort den.', en: 'Paintings save themselves. Tap one to paint more or delete it.' },
-  tapAgain: { sv: 'Tryck igen', en: 'Tap again' },
   paintMissing: { sv: 'Bilden gick inte att hämta. Gå tillbaka och försök igen.', en: 'The picture could not be loaded. Go back and try again.' },
   printMany: { sv: 'Skriv ut målarbilder', en: 'Print colouring pages' },
   pickAll: { sv: 'Alla', en: 'All' },
@@ -240,7 +239,20 @@ export const UI = {
   trainBig: { sv: 'Gångertabellerna upp till 10, skilja på djur som liknar varandra, jämföra längd och läsa om när djuren levde, vad de åt och vad namnen betyder.', en: 'Times tables up to 10, telling similar animals apart, comparing lengths, and reading about when the animals lived, what they ate and what their names mean.' },
   onPaper: { sv: 'Skriv ut', en: 'Print' },
   forPreschool: { sv: 'Gratis målarbilder på djuren som är öppna, för hemmet och förskolan. Slå på "Alla kort öppna" för att välja bland alla.', en: 'Free colouring pages of the animals that are open, for home and preschool. Turn on "All cards open" to choose from every animal.' },
+  // The five games.
+  tiny: { sv: 'En liten', en: 'A little' },
+  paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
+  // The challenge.
+  scientist: { sv: 'Forskare', en: 'Scientist' },
+  goOn: { sv: 'Vidare', en: 'Go on' },
+  comesBack: { sv: 'Frågan kommer tillbaka.', en: 'This one will come back.' },
+  weKnow: { sv: 'Det vet vi', en: 'We know' },
+  weGuess: { sv: 'Det gissar vi', en: 'We guess' },
+  knowWhere: { sv: 'Var den har hittats', en: 'Where it was found' },
+  knowWhen: { sv: 'Ungefär när den levde', en: 'Roughly when it lived' },
+  knowColour: { sv: 'Färgen', en: 'The colour' },
+  knowSound: { sv: 'Hur den lät', en: 'What it sounded like' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type UiKey = keyof typeof UI;

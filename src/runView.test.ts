@@ -18,7 +18,7 @@ test('a press held down counts once, and a child who hammers on does not press t
   const parts = new Map<string, ReturnType<typeof element>>();
   const part = (s: string) => parts.get(s) ?? parts.set(s, element()).get(s)!;
   const element = () => Object.assign(new EventTarget(), {
-    style: { setProperty() {} }, classList: { add() {} }, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: '',
+    style: { setProperty() {} }, classList: { add() {}, toggle() {} }, children: [], insertAdjacentHTML() {}, lastElementChild: { style: {} }, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: '',
     querySelector: part, querySelectorAll: () => [], append() {}, remove() {}, focus() {},
   });
   set('document', { createElement: element, addEventListener() {}, removeEventListener() {} });
@@ -28,7 +28,7 @@ test('a press held down counts once, and a child who hammers on does not press t
   set('HTMLImageElement', class {});
 
   let bites = 0;
-  renderRun({ innerHTML: '', querySelector: part, querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() {}, chime() { bites++; } });
+  renderRun({ innerHTML: '', querySelector: part, querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() {}, chime() { bites++; }, say() {}, others: [], art: () => '' });
   const tap = part('.run-tap');
   const press = (held: number): void => {
     tap.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0 }));
@@ -49,5 +49,8 @@ test('a press held down counts once, and a child who hammers on does not press t
   clock += 300;
   assert.equal(stopped(), true, 'still hammering');
   clock += 1000;
+  assert.equal(stopped(), true, 'still too soon');
+  for (let i = 0; i < 5; i++) { clock += 400; assert.equal(stopped(), true, 'never stopped hammering'); }
+  clock += 700;
   assert.equal(stopped(), false, 'a tap of its own');
 });

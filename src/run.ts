@@ -39,6 +39,8 @@ export interface Run {
   h: number;
   v: number;
   eaten: number;
+  /** The child has jumped: from then on there is more up high. */
+  jumped: boolean;
   items: Item[];
   bag: Kind[];
   flies: boolean;
@@ -47,18 +49,18 @@ export interface Run {
   random: () => number;
 }
 
-/** Adds what comes next. Dealt from a bag: two low and three high for each puddle, so nobody waits long for food, not even one who never jumps. */
+/** Adds what comes next. Dealt from a bag with one puddle in it: mostly high food for one who jumps, mostly low for one who only watches, so that run ends too. */
 function fill(run: Run): void {
   for (let last = run.items[run.items.length - 1]!.at; last < run.now + AHEAD_MS;) {
-    if (!run.bag.length) run.bag = shuffle(run.random, ['low', 'low', 'high', 'high', 'high', 'mud'] as Kind[]);
+    if (!run.bag.length) run.bag = shuffle(run.random, (run.jumped ? ['low', 'low', 'high', 'high', 'high', 'mud'] : ['low', 'low', 'low', 'high', 'mud']) as Kind[]);
     last += GAP[0] + run.random() * (GAP[1] - GAP[0]);
     run.items.push({ kind: run.bag.pop()!, at: last });
   }
 }
 
-/** The first piece is eaten just by running: that shows what the game is about. */
+/** The first piece is eaten just by running: that shows what the game is about. The second hangs high: there the jump is taught. */
 export function newRun(flies: boolean, random: () => number): Run {
-  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, items: [{ kind: 'low', at: 2200 }], bag: [], flies, near: [160, 160], random };
+  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, jumped: false, items: [{ kind: 'low', at: 2200 }, { kind: 'high', at: 4600 }], bag: [], flies, near: [160, 160], random };
   fill(run);
   return run;
 }
@@ -66,9 +68,19 @@ export function newRun(flies: boolean, random: () => number): Run {
 /** False in mid-air: only wings can push off there. */
 export function jump(run: Run): boolean {
   if (run.h > 0 && !run.flies) return false;
+  run.jumped = true;
   run.v = (run.flies ? 0.7 : 1) * (4 / JUMP_MS);
   return true;
 }
+
+/** Ms of running left to the first high food, while nobody has jumped yet: the time to show how. */
+export function lesson(run: Run): { item: Item; left: number } | null {
+  const item = run.jumped ? undefined : run.items.find((i) => i.kind === 'high' && !i.done && i.at > run.now);
+  return item ? { item, left: item.at - run.now } : null;
+}
+
+/** The puddles it has got over with dry feet since `before`. */
+export const cleared = (run: Run, before: number): Item[] => run.items.filter((i) => i.kind === 'mud' && !i.done && i.at + MUD_MS > before && i.at + MUD_MS <= run.now);
 
 /** Moves on by `dt` ms and says what the animal met. `pace` slows the running, never the fall. */
 export function step(run: Run, dt: number, pace = 1): Item[] {

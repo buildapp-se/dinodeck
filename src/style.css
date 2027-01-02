@@ -402,11 +402,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .progress .on svg { fill: var(--ochre); stroke: var(--ochre-ink); }
 .progress .on:last-child { animation: star-in 360ms var(--ease-out); }
 @keyframes star-in { from { scale: 0; } 60% { scale: 1.25; } to { scale: 1; } }
-.count { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
-.count img { width: 52px; height: 52px; object-fit: contain; }
-.count.add { align-items: center; flex-wrap: nowrap; gap: 10px; }
-.count.add span { display: flex; flex-wrap: wrap; justify-content: center; max-width: 116px; }
-.count.add b { font-size: 2.5rem; line-height: 1; color: var(--ink); }
 .prize, .shape { display: flex; flex: 0 1 min(34vh, 380px); min-height: 96px; }
 .prize .art { border-radius: var(--r-l); overflow: hidden; }
 .prize .art img:not(.baby) { padding: 12px; }
@@ -478,16 +473,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* While the stone is there the question cannot be answered yet: only the hint, in a row as high as the button that comes. */
 .dig ~ .ask { min-height: 52px; }
 .ask:has(+ .answers .waiting) .say-btn { display: none; }
-/* The lowest phones, and those with the browser's bars showing: tighter, so every answer is above the menu. */
-@media (max-height: 620px) {
-  .challenge:has(.answers) { padding: 12px 16px; }
-  .challenge:has(.answers) h2 { font-size: 1.5rem; }
-  .challenge .progress { margin: 4px 0; }
-  .challenge .progress svg { width: 28px; height: 28px; }
-  .answers .options { margin-top: 10px; gap: 8px; }
-  .answers .big.pic { height: 104px; }
-  .answers .options.words .big { min-height: 48px; padding: 6px 10px; }
-}
 .win-actions .primary { grid-column: 1 / -1; min-height: 72px; background: var(--ochre); color: var(--ink); }
 .win-actions .secondary { background: var(--page-2); color: var(--ink); }
 .win-actions[hidden] { display: none; }
@@ -576,7 +561,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   box-shadow: var(--shadow-btn);
   cursor: pointer;
 }
-.tray img { width: 100%; height: 100%; object-fit: contain; }
+.tray img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+/* An animal on its way from the tray, under the finger. */
+.ghost { position: fixed; left: 0; top: 0; z-index: 9; transform: translate(-50%, -50%) rotate(-3deg); pointer-events: none; filter: drop-shadow(0 10px 10px rgb(46 42 32 / .35)); }
 
 /* Paint: a sheet of paper, pans of paint under it (beside it on a wide screen), and one way on. */
 /* The child's own paintings, first in the collection: a row to push sideways, so the animals below stay near. */
@@ -592,46 +579,68 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .paint-top a { margin-right: auto; }
 .paint-top .chip svg { width: 20px; height: 20px; }
 .paint-top .chip { flex: none; }
-.paint-top .confirm { background: var(--heart); color: #fff; }
+/* The bin is red and the way back from it calls for a finger: neither has to be read. */
+.paint-top [data-do='over'] { color: var(--heart); }
+.paint-top .paint-tool { position: relative; }
+.paint-tool .point { display: none; right: -22px; top: 55%; }
+.paint-tool.calls { background: var(--ochre); }
+.paint-tool.calls .point { display: block; }
 .paint [aria-disabled='true'] { opacity: .45; cursor: default; }
 /* touch-action: a finger that starts on the paper paints, it never moves the page. */
 .paint-sheet { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 12px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--shadow-card); overflow: hidden; touch-action: none; }
 .paint-sheet canvas { width: 0; height: 0; touch-action: none; cursor: crosshair; }
 .paint-sheet p { max-width: 30ch; font-size: 1.2rem; line-height: 1.5; text-align: center; }
 .paint.failed > :not(.paint-top, .paint-sheet), .paint.failed .paint-top button { display: none; }
-.palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; justify-items: center; }
-.palette button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--paint); box-shadow: inset 0 0 0 2px rgb(46 42 32 / .25), inset 0 -4px 0 rgb(46 42 32 / .16); cursor: pointer; }
-.palette svg { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--card); color: var(--ink); stroke-width: 4; visibility: hidden; }
+/* --pan: how big a colour and a tool are. Small fingers want 64 px, a small phone has room for 52. */
+.paint { --pan: 52px; }
+.palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; justify-items: center; }
+.palette button { display: grid; place-items: center; width: var(--pan); height: var(--pan); padding: 0; border: 0; border-radius: 50%; background: var(--paint); box-shadow: inset 0 0 0 2px rgb(46 42 32 / .25), inset 0 -4px 0 rgb(46 42 32 / .16); cursor: pointer; }
+.palette svg { width: 24px; height: 24px; padding: 3px; border-radius: 50%; background: var(--card); color: var(--ink); stroke-width: 4; visibility: hidden; }
 .palette [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); }
 .palette [aria-pressed='true'] svg { visibility: visible; }
-.paint-tools { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 54px)); justify-content: center; gap: 6px; }
+/* The upper row is held in the hand, the lower one paints the whole animal at once. */
+.paint-tools { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .paint-tools .paint-tool { width: 100%; }
-.paint-tool { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: var(--r-m); background: var(--page-2); color: var(--ink); cursor: pointer; }
-.paint-tool svg { width: 26px; height: 26px; }
-.paint-tool i { width: 26px; height: 26px; border-radius: 50%; background: currentColor; }
-.paint-tool[data-width='0'] i { width: 10px; height: 10px; }
+.paint-tool { flex: none; display: grid; place-items: center; width: var(--pan); height: var(--pan); padding: 0; border: 0; border-radius: var(--r-m); background: var(--page-2); color: var(--ink); cursor: pointer; }
+.paint-tool > svg { width: 30px; height: 30px; }
+.paint-tool i { width: 28px; height: 28px; border-radius: 50%; background: currentColor; }
+.paint-tool[data-tool='0'] i { width: 11px; height: 11px; }
 .paint-tool[aria-pressed='true'] { background: var(--forest); color: var(--card); }
-.paint-done { grid-column: 1 / -1; min-height: 46px; padding: 4px 10px; font-size: 1.35rem; }
-/* Room to spare: bigger pans, and the way on gets a row of its own. */
-@media (orientation: portrait) and (min-height: 700px) {
-  .paint { gap: 12px; }
-  .palette { gap: 10px; }
-  .palette button, .paint-tool { width: 54px; height: 54px; }
-  .paint-done { min-height: 64px; }
+/* The animal itself in the chosen colour. */
+.paint-tool[data-all] { background: var(--card); box-shadow: inset 0 0 0 2px var(--page-2); }
+.paint-tool .whole { position: relative; width: 52px; height: 36px; border-radius: 0; background: var(--now); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.paint-done { min-height: 52px; padding: 4px 14px; font-size: 1.2rem; }
+/* A small phone: the way on stands in the top row, and the paper gets its place. */
+.paint-top { grid-column: 1; }
+.paint-done { grid-area: 1 / 2; }
+.paint { grid-template: auto minmax(120px, 1fr) auto auto / minmax(0, 1fr) auto; }
+.paint-top { flex-wrap: nowrap; gap: 6px; }
+@media (max-width: 380px) { .paint-top a { padding-inline: 10px 12px; } .paint-top .paint-tool { width: 46px; } .paint { column-gap: 8px; } }
+@media (orientation: portrait) and (min-height: 740px) {
+  .paint { --pan: 64px; grid-template: auto minmax(120px, 1fr) auto auto auto / minmax(0, 1fr); gap: 10px; }
+  .paint-top { gap: 10px; }
+  .palette { gap: 8px 4px; }
+  .paint-done { grid-area: auto; min-height: 60px; font-size: 1.35rem; }
 }
-@media (orientation: portrait) and (min-width: 700px) { .palette { grid-template-columns: repeat(10, 1fr); } }
+@media (orientation: portrait) and (min-width: 700px) {
+  .paint { --pan: 68px; gap: 16px; }
+  .palette { grid-template-columns: repeat(10, 1fr); }
+  .paint-tools { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .paint-done { min-height: 72px; }
+}
 @media (orientation: landscape) {
-  .paint { grid-template: auto auto auto minmax(56px, 1fr) / minmax(0, 1fr) 316px; gap: 12px 20px; width: min(100% - 32px, 1200px); padding: 8px 0 12px; }
-  .paint > * { grid-column: 2; }
+  .paint { --pan: 46px; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 248px 84px; gap: 10px 16px; width: min(100% - 32px, 1200px); padding: 8px 0 12px; }
+  .paint > * { grid-column: 2 / -1; }
   .paint .paint-sheet { grid-area: 1 / 1 / -1 / 2; }
-  .paint-done { align-self: start; min-height: 56px; }
+  .paint .paint-top { grid-column: 2; }
+  .paint .paint-done { grid-area: 1 / 3; min-height: 46px; padding: 4px 8px; font-size: 1.1rem; }
 }
 @media (orientation: landscape) and (min-height: 541px) {
-  .paint { row-gap: 20px; }
-  .paint-tools { grid-template-columns: repeat(4, 54px); gap: 10px; }
-  .palette { gap: 14px 8px; }
-  .palette button, .paint-tool { width: 54px; height: 54px; }
-  .paint-done { min-height: 72px; }
+  .paint { --pan: 64px; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 352px; gap: 18px 20px; }
+  .paint .paint-top { grid-column: 2; }
+  .palette { gap: 10px 4px; }
+  .paint-tools { gap: 8px; }
+  .paint .paint-done { grid-area: 4 / 2; min-height: 72px; font-size: 1.35rem; }
 }
 
 /* Run: the animal's own landscape rolls by under it. Sizes come from runView.ts (runFrame) as --w, --h, --food, --puddle, --tile. */
@@ -657,10 +666,37 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .runner .art { height: 100%; scale: -1 1; }
 .walker { position: absolute; max-width: none; }
 .runner .art-missing { max-width: 100%; max-height: 100%; }
+/* The time of day: each run has its own light. */
+.sky { position: absolute; inset: 0; }
+[data-sky='evening'] .sky { background: linear-gradient(rgb(226 84 60 / .42), rgb(255 168 76 / .3) 45%, rgb(120 46 70 / .26)); }
+[data-sky='morning'] .sky { background: linear-gradient(rgb(255 236 190 / .5), rgb(255 250 235 / .34) 48%, transparent 70%); }
+/* The others stand further off and hop as the child's animal comes by. */
+.crowd span { position: absolute; left: 0; width: calc(var(--w) * .46); margin-left: calc(var(--w) * -.23); }
+.crowd img { display: block; width: 100%; }
+.crowd .cheer img { animation: cheer 520ms ease-out 3; }
+@keyframes cheer { 0%, 100% { transform: none; } 20% { transform: scale(1.06, .92); } 55% { transform: translateY(-22%) scale(.97, 1.04); } }
+.friends svg { position: absolute; left: 0; top: 0; width: calc(var(--food) * .8); height: calc(var(--food) * .78); margin: calc(var(--food) * -.4); overflow: visible; rotate: 62deg; }
+.friends path, .friends circle { fill: var(--ink); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.friends .body { stroke-width: 4; }
+.friends .wings { transform-origin: 20px 20px; animation: flutter 170ms ease-in-out infinite alternate; }
+.friends .wings path { fill: var(--tint); }
+.friends svg:nth-child(even) .wings { animation-duration: 210ms; }
+@keyframes flutter { to { transform: scaleX(.45); } }
+/* The hand taps at the first high piece, with a ring where it meets the screen. */
+.tap-hand { position: absolute; left: 0; top: 0; width: 76px; height: 76px; margin: 6px 0 0 -8px; color: var(--ink); animation: tap-hand 800ms ease-in-out infinite; transform-origin: 30% 0; filter: drop-shadow(0 3px 4px rgb(46 42 32 / .4)); }
+.tap-hand[hidden] { display: none; }
+.tap-hand svg { width: 100%; height: 100%; }
+.tap-hand::before { content: ''; position: absolute; left: 24px; top: 4px; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 5px solid var(--card); animation: tap-ring 800ms ease-out infinite; }
+@keyframes tap-hand { 0%, 100% { transform: translateY(14px); } 45%, 60% { transform: scale(.88); } }
+@keyframes tap-ring { 0%, 42% { transform: scale(.3); opacity: 0; } 50% { transform: scale(.7); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.spark { position: absolute; aspect-ratio: 1; background: #ffd23f; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: drop 700ms both; }
+/* Each landscape has its own mud. */
+.run-stage[data-bg='triassic'] { --mud: #93401f; --mud-2: #b45a32; }
+.run-stage[data-bg='cretaceous'] { --mud: #59636b; --mud-2: #7b868c; }
 .run-shadow { position: absolute; left: 0; top: 0; width: calc(var(--w) * .8); height: calc(var(--w) * .09); border-radius: 50%; background: radial-gradient(closest-side, rgb(46 26 12 / .5), transparent); }
 .mud-on { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @supports not ((mask-image: none) or (-webkit-mask-image: none)) { .mud-on { display: none; } }
-.mud-on i { position: absolute; aspect-ratio: 1.25; border-radius: 58% 42% 50% 50% / 46% 60% 40% 54%; background: radial-gradient(circle at 35% 30%, #7d5534, #55351d 70%); opacity: 0; scale: .3; transition: scale 260ms var(--ease-out), opacity 120ms; }
+.mud-on i { position: absolute; aspect-ratio: 1.25; border-radius: 58% 42% 50% 50% / 46% 60% 40% 54%; background: radial-gradient(circle at 35% 30%, var(--mud-2, #7d5534), var(--mud, #55351d) 70%); opacity: 0; scale: .3; transition: scale 260ms var(--ease-out), opacity 120ms; }
 .mud-on i:nth-child(even) { rotate: 70deg; }
 .mud-on i.on { opacity: .94; scale: 1; }
 .mud-on.clean i { opacity: 0; scale: .5; transition: scale 400ms ease-in, opacity 400ms; }
@@ -671,11 +707,11 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-mouth.gone { animation: none; }
 @keyframes mouth { 50% { scale: .82; } }
 @media (prefers-reduced-motion: reduce) { .run-mouth { animation: none; } }
-.puddle { position: absolute; left: 0; top: 0; width: var(--puddle); height: calc(var(--puddle) * .17); border-radius: 46% 54% 38% 62% / 58% 44% 56% 42%; transform: translate(-50%, -35%); background: radial-gradient(ellipse 22% 16% at 30% 34%, rgb(255 240 215 / .75), transparent), radial-gradient(ellipse 12% 10% at 66% 28%, rgb(255 240 215 / .5), transparent), #6b4527; box-shadow: 0 0 0 2px #8a6040, 0 0 10px 4px rgb(80 46 22 / .45); transition: opacity 300ms; }
+.puddle { position: absolute; left: 0; top: 0; width: var(--puddle); height: calc(var(--puddle) * .17); border-radius: 46% 54% 38% 62% / 58% 44% 56% 42%; transform: translate(-50%, -35%); background: radial-gradient(ellipse 22% 16% at 30% 34%, rgb(255 240 215 / .75), transparent), radial-gradient(ellipse 12% 10% at 66% 28%, rgb(255 240 215 / .5), transparent), var(--mud, #6b4527); box-shadow: 0 0 0 2px var(--mud-2, #8a6040), 0 0 10px 4px rgb(80 46 22 / .45); transition: opacity 300ms; }
 .gone { opacity: 0; transition: opacity 300ms; }
 .dust, .drop { position: absolute; aspect-ratio: 1; border-radius: 50%; margin-top: -4px; animation: puff 550ms ease-out both; }
 .dust { background: radial-gradient(closest-side, rgb(255 240 212 / .85), rgb(240 212 168 / .55) 60%, transparent); }
-.drop { background: #55351d; animation: drop 620ms both; }
+.drop { background: var(--mud, #55351d); animation: drop 620ms both; }
 @keyframes puff { from { transform: translate(-50%, -50%) scale(.35); opacity: .9; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.4); opacity: 0; } }
 @keyframes drop { from { transform: translate(-50%, 0); animation-timing-function: ease-out; } 50% { transform: translate(calc(-50% + var(--dx) * .6), var(--dy)); opacity: 1; animation-timing-function: ease-in; } to { transform: translate(calc(-50% + var(--dx)), 10px); opacity: 0; } }
 .run-tap { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: none; -webkit-touch-callout: none; }
@@ -697,7 +733,23 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .night .bg { filter: brightness(.75) saturate(.8); transition: filter 900ms; }
 .hiders { position: absolute; inset: 0; }
 .hiders button { position: absolute; translate: -50% -50%; padding: 0; border: 0; background: none; cursor: inherit; touch-action: none; }
+.hiders button, .hiders span { display: block; }
+.hiders button { transition: top 900ms ease-in-out; }
 .hiders img { display: block; width: 100%; -webkit-user-drag: none; }
+/* A swimmer shows what is above the water. */
+.hiders [data-does='swim'] img { -webkit-mask: linear-gradient(#000 calc(var(--under) - 5%), transparent var(--under)); mask: linear-gradient(#000 calc(var(--under) - 5%), transparent var(--under)); }
+.hiders [data-does='fly'] span { animation: hover 3.4s ease-in-out var(--wait) infinite alternate; }
+.hiders [data-does='swim'] span { animation: hover 2.6s ease-in-out var(--wait) infinite alternate; --up: 3px; }
+@keyframes hover { to { translate: 0 calc(-1 * var(--up, 10px)); } }
+/* One walks to and fro and turns at each end, one peeps in from the side and draws back. Both stand still in the light. */
+.hiders [data-does='walk'] span { animation: to-and-fro 9s linear var(--wait) infinite; }
+.hiders [data-does='walk'] img { animation: turn 9s linear var(--wait) infinite; }
+@keyframes to-and-fro { 0%, 4% { translate: 0 0; } 46%, 54% { translate: var(--step) 0; } 96%, 100% { translate: 0 0; } }
+@keyframes turn { 0%, 49% { scale: -1 1; } 51%, 99% { scale: 1 1; } 100% { scale: -1 1; } }
+.hiders [data-does='peep'] span { transition: translate 500ms var(--ease-out); animation: peep-in 5s ease-in-out var(--wait) infinite; }
+@keyframes peep-in { 0%, 20%, 100% { translate: calc(-.4 * var(--step)) 0; } 45%, 75% { translate: calc(.2 * var(--step)) 0; } }
+.hiders .lit *, .hiders .found[data-does='walk'] * { animation-play-state: paused; }
+.hiders .found[data-does='peep'] span { animation: none; translate: var(--step) 0; }
 .hiders .flip { scale: -1 1; }
 .hiders .found { z-index: 2; filter: drop-shadow(0 0 10px rgb(255 226 140 / .9)); }
 .hiders:has(.found) { z-index: auto; }
@@ -707,10 +759,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .dawn .dark { opacity: 0; }
 .dawn .bg { filter: none; }
 .dawn { cursor: auto; }
-.torch .run-hint[hidden] { display: none; }
-.torch .run-hint, .torch .run-end, .torch .eat-note { z-index: 3; }
-.night-count { display: flex; gap: 8px; }
-.night-count i { width: 24px; height: 24px; border-radius: 50%; background: #26335f; }
+.torch [hidden] { display: none; }
+.torch .run-hint, .torch .run-end, .torch .eat-note, .torch .dig-hand { z-index: 3; }
+.torch .dig-hand { left: 50%; top: 55%; margin-left: -50px; color: var(--card); }
+.torch .run-end .big { min-height: 60px; }
+.night-count { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.night-count i { width: 20px; height: 20px; border-radius: 50%; background: #26335f; }
+.night-count .egg { width: 17px; height: 22px; border-radius: 50% / 60% 60% 40% 40%; }
 .night-count .on { background: #ffd75e; box-shadow: 0 0 10px #ffc933; animation: star-in 360ms var(--ease-out); }
 .scene .seg .night-btn { display: grid; place-items: center; width: 52px; height: 44px; border-radius: var(--r-pill); background: #26335f; color: #ffd75e; }
 @media (max-width: 400px) { .scene .seg button[data-bg] img { display: none; } .scene .seg button[data-bg] { padding: 6px 10px; } .scene .seg .night-btn { flex: none; } }
@@ -730,6 +785,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .bubble { background: radial-gradient(circle at 32% 28%, #fff 0 12%, rgb(255 255 255 / .25) 30%, rgb(190 225 240 / .35) 70%, rgb(90 150 185 / .7) 98%); animation: float 1.5s ease-out both; }
 .suds { background: radial-gradient(circle at 40% 35%, #fff 45%, #dcecf6 80%, #9fc3d9); animation: run-off 700ms ease-in both; }
 .drip { background: #5fa9c9; box-shadow: inset 1px 1px 0 1px rgb(255 255 255 / .7); }
+.twinkle { background: #fff6b8; border-radius: 0 !important; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); filter: drop-shadow(0 0 4px #ffc933); animation: twinkle 1100ms ease-in-out both; }
+@keyframes twinkle { 0%, 100% { transform: translate(-50%, -50%) scale(0); } 50% { transform: translate(-50%, -50%) scale(1) rotate(45deg); } }
+.bath-tool .point { display: none; right: auto; left: 46%; top: 42%; width: 64px; height: 64px; animation: none; }
+.bath-tool.idle .point { display: block; }
 .drip.fly { animation: drop 800ms both; }
 @keyframes float { from { transform: translate(-50%, -50%) scale(.3); } 80% { opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); opacity: 0; } }
 @keyframes run-off { from { transform: translate(-50%, 0); } 85% { opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(.7); opacity: 0; } }
@@ -1133,6 +1192,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @media (orientation: portrait) {
   .scene .stage { flex: 1; aspect-ratio: auto; max-height: none; min-height: 160px; }
   .scene .tray { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2,80px); gap: 8px; }
+  @media (max-height: 700px) { .scene .tray { grid-template-rows: 80px; } }
+  @media (min-width: 700px) { .scene .tray { grid-template-rows: repeat(2,112px); gap: 12px; } .scene .tray button { width: 136px; height: 112px; } }
 }
 /* A phone on its side: the nav becomes a rail on the left, the card is sized by height and the buttons stand beside it. */
 @media (orientation: landscape) and (max-height: 540px) {
@@ -1173,7 +1234,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .deck { flex: none; width: min(680px, calc((100dvh - 290px) * .75)); aspect-ratio: 3 / 4; margin: auto auto 0; }
   .controls { margin-bottom: auto; }
 }
-@media (min-width: 700px) and (min-height: 900px) { .challenge:not(.parent) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } .challenge .count img { width: 84px; height: 84px; } }
+@media (min-width: 700px) and (min-height: 900px) { .challenge:not(.parent) { width: min(100% - 48px, 700px); padding: 28px; } .challenge .big { min-height: 120px; } .challenge .big.pic { height: 190px; } }
 /* A low computer window: at 3:4 the card would be too narrow for its buttons and the name. */
 @media (min-width: 700px) and (min-height: 600px) and (max-height: 749px) { .deck { width: calc(100dvh - 300px); aspect-ratio: 1; } }
 @media (min-width: 1100px) {
@@ -1306,8 +1367,6 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .picks button { display: flex; flex-direction: column; padding: 0 0 10px; border: 0; border-radius: var(--r-l); overflow: hidden; background: var(--ochre); color: var(--ink); font: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
 .picks .art { flex: none; height: auto; aspect-ratio: 4 / 5; margin-bottom: 8px; background: url('/img/bg-cretaceous.webp') 60% 62% / cover; }
 .picks img { padding: 8px; }
-/* Nothing is shown above "which was longest": the three animals get the room, one wide row each. */
-@media (orientation: portrait) { .options.rows { display: grid; grid-template-columns: 1fr; gap: 10px; } .options.rows .pic { width: 100%; height: clamp(64px, 26vh - 94px, 190px); min-height: 0; aspect-ratio: auto; } }
 .shape.asked { justify-content: center; }
 .shape.asked img { height: 100%; max-width: 100%; object-fit: contain; }
 .food-asked { flex-basis: min(22vh, 200px); }
@@ -1340,6 +1399,199 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .hatch .hint:empty { visibility: hidden; } /* keeps its line, so the egg stays put */
 .deck:has(.card[data-depth='0'].flipped) .egg-btn { display: none; } /* it would cover the name on the back */
 /* Forced colours (Windows contrast themes) drop backgrounds and shadows: give controls an edge and keep each state visible. */
+/* The challenge game: one card of the same height for the question, its explanation and the win, so nothing jumps between them. */
+.quiz { width: min(100% - 24px, 1000px); height: min(100% - 20px, 880px); padding: 12px 16px 16px; gap: 10px; }
+.quiz > * { margin-top: 0; margin-bottom: 0; }
+.quiz h2 { margin-top: 0; font-size: clamp(1.35rem, 2.2vw + .9rem, 2.2rem); line-height: 1.15; }
+.quiz h2:focus { outline: none; } /* focus is moved here for the screen reader and the next Tab, it is no button */
+.quiz > .prize { flex: 1 1 0; min-height: 0; }
+.quiz-top { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.quiz-top .progress { margin: 0; gap: clamp(4px, 1.5vw, 10px); }
+.quiz-top .goal { flex: none; width: 56px; height: 52px; min-height: 0; }
+.goal.prize .art { border-radius: var(--r-s); }
+.goal.prize .art img:not(.baby) { padding: 4px; }
+.progress .back svg { stroke: var(--ochre-ink); stroke-dasharray: 3 3.5; fill: rgb(227 164 60 / .25); }
+.ask-show { flex: 1 1 0; min-height: 0; width: 100%; }
+.ask-show.food-asked { flex: 1 1 0; }
+.quiz .shape.dig { flex: 1 1 0; width: min(100%, 620px); height: auto; margin: 0 auto; background: var(--page-2); }
+.quiz .ask { min-height: 54px; margin: 0; }
+.quiz .ask .hint { min-height: 0; font-size: 1.1rem; line-height: 1.25; color: var(--ink); text-wrap: balance; }
+.quiz .options { margin: 0; }
+.quiz .big.pic { position: relative; display: flex; flex-direction: column; min-height: 0; height: clamp(104px, 23vh, 220px); padding: 8px; color: var(--ink); }
+.quiz .big.pic .art { flex: 1; min-height: 0; height: auto; }
+.pic-name { font-size: clamp(.8rem, 1.1vw + .5rem, 1.15rem); line-height: 1.15; }
+/* No picture above the question: the animals get that room. */
+.quiz:not(:has(.ask-show, .proof)) .answers { flex: 1 1 0; min-height: 0; }
+/* One row as high as the room, so the animals share it. */
+.quiz:not(:has(.ask-show, .proof)) .answers { grid-template-rows: minmax(0, 1fr); }
+.quiz .options.rows { height: 100%; grid-auto-rows: minmax(0, 1fr); }
+.quiz .options.rows .big.pic { height: auto; }
+.quiz .big.pic:disabled { opacity: 1; }
+.quiz .big.pic.wrong { background: var(--page-2); box-shadow: inset 0 0 0 2px rgb(46 42 32 / .25); }
+.quiz .big.pic.right { background: #fff; box-shadow: inset 0 0 0 7px var(--ok); }
+.quiz .big.right { animation: right-jump 500ms var(--ease-out); }
+@keyframes right-jump { 35% { translate: 0 -12px; } 65% { translate: 0 0; } 82% { translate: 0 -4px; } }
+.quiz .big.pic > svg { position: absolute; z-index: 2; top: 10px; left: 10px; width: 38px; height: 38px; padding: 6px; border-radius: 50%; background: var(--ok); color: var(--card); stroke-width: 4; }
+.as-shape .art img { filter: brightness(0); opacity: .75; }
+.pic-clue { position: absolute; z-index: 1; right: 6px; top: 6px; border-radius: var(--r-s); background: var(--card); box-shadow: var(--shadow-btn); animation: clue-in 320ms var(--ease-out); }
+/* The animal moves over for what it shows: down on an upright phone, aside where the buttons are wide. */
+img.pic-clue { width: 42%; height: 62%; object-fit: contain; padding: 4px; }
+.big.pic:has(img.pic-clue) .art { width: 56%; margin-right: auto; }
+@media (orientation: portrait) {
+  img.pic-clue { width: calc(100% - 12px); height: 42%; }
+  .big.pic:has(img.pic-clue) { padding-top: clamp(50px, 10.5vh, 100px) !important; }
+  .big.pic:has(img.pic-clue) .art { width: 100%; }
+}
+span.pic-clue { padding: 3px 9px; font-size: 1rem; }
+@keyframes clue-in { from { scale: .3; opacity: 0; } }
+/* Counting: the figures are as large as the room allows, in the same number of columns on every screen of a kind. */
+.ask-show.count { display: flex; align-items: center; justify-content: center; margin: 0; container-type: size; }
+.figures { --cols: var(--wide); --rows: var(--wide-rows); --under: 8px; --w: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+@media (orientation: portrait) { .figures { --cols: var(--up); --rows: var(--up-rows); --groups: 1 !important; flex-direction: column; gap: 4px; } .figures:has(> b) { --plus: 48px; } }
+@media (orientation: portrait) and (min-height: 760px) { .figures.three { --cols: 1; --rows: 3; } }
+.figures.numbered { --under: 52px; }
+@supports (width: 1cqw) { .figures { --w: min((100cqw - 52px) / var(--groups) / var(--cols) - 8px, ((100cqh - var(--plus, 0px)) / var(--rows) - var(--under)) * 1.6, 300px); } }
+.figures > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: calc(var(--cols) * (var(--w) + 8px)); }
+.figures > b { font-size: 3rem; line-height: 1; }
+.figures i { display: grid; justify-items: center; width: var(--w); font-style: normal; }
+.figures img { width: 100%; aspect-ratio: 1.63; object-fit: contain; }
+[data-count] i { position: relative; cursor: pointer; }
+[data-count] i b { position: absolute; left: 50%; bottom: 0; translate: -50% 20%; }
+:is(.figures, .flock) i b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ochre); font-size: 1.6rem; line-height: 1; animation: clue-in 320ms calc(var(--wait) * 420ms) var(--ease-out) backwards; }
+.flock i b { width: 30px; height: 30px; font-size: 1.15rem; font-style: normal; animation-duration: 200ms; }
+/* Sums. */
+.sum { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.sum > b { font-size: clamp(3rem, 15vw, 7rem); line-height: 1; white-space: nowrap; }
+.sum:has(.flock) { gap: 8px; }
+.sum:has(.flock) > b { font-size: clamp(2.6rem, 11vw, 4.6rem); }
+.flock { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; }
+.flock > div { --cols: var(--wide); --rows: var(--wide-rows); --w: 52px; display: grid; grid-template-columns: repeat(var(--cols), var(--w)); gap: 6px; }
+@media (orientation: portrait) { .flock > div { --cols: var(--up); --rows: var(--up-rows); } }
+@supports (width: 1cqw) { .flock > div { --w: min(100cqw / var(--cols) - 6px, (100cqh / var(--rows) - 8px) * 1.5, 170px); } }
+.flock i { position: relative; aspect-ratio: 1.5; }
+.flock img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.flock .walked { cursor: default; }
+.flock .walked img { opacity: .3; filter: grayscale(1); }
+.flock .walked img + img { opacity: 1; filter: none; transform: scaleX(-1); animation: walk-off 1.9s calc(700ms + var(--nr) * 90ms) ease-in both; }
+@keyframes walk-off { 20% { translate: 4% -7%; } 40% { translate: 30% 0; } 60% { translate: 90% -7%; opacity: 1; } to { translate: 300% 0; opacity: 0; } }
+.sum-clue { flex: 0 1 46%; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; animation: clue-in 320ms var(--ease-out); }
+.sum-clue:empty { display: none; }
+.frames { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 18px; }
+.ten { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; padding: 5px; border-radius: 12px; background: var(--page-2); }
+.ten i { width: var(--dot, clamp(18px, 3.4vh, 32px)); aspect-ratio: 1; border-radius: 50%; background: var(--card); }
+.ten .a { background: var(--forest); }
+.ten .b { background: var(--ochre); }
+.ten .walked { background: linear-gradient(45deg, transparent 44%, var(--heart) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--card) 44%, var(--heart) 44% 56%, var(--card) 56%); }
+.proof .frames { --dot: clamp(28px, 6vh, 58px); }
+.dot-grid { display: grid; grid-template-columns: repeat(var(--cols), auto); }
+.dot-grid i { --s: 16px; width: var(--s); height: var(--s); border-radius: 50%; border: 2px solid var(--card); background: var(--forest); }
+@supports (width: 1cqw) { .dot-grid i { --s: min(100cqw / var(--cols), 100cqh / var(--rows), 46px); } }
+.dot-grid .b { background: var(--ochre); }
+/* The explanation. */
+.proof { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
+.why { min-height: 2.5em; display: grid; align-content: center; font-size: clamp(1.15rem, 1.4vw + .8rem, 1.6rem); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.quiz:is([data-kind='math'], [data-kind='times']) .why > span:first-child { font-size: 1.5em; }
+.why small { font-size: 1rem; font-weight: 400; color: var(--muted); }
+.go-on { align-self: center; min-width: min(100%, 300px); min-height: 64px; font-size: 1.4rem; }
+.go-on.by-itself { background: linear-gradient(var(--ok), var(--ok)) 0 0 / 0 100% no-repeat var(--forest); animation: hold var(--hold) linear both; }
+@keyframes hold { to { background-size: 100% 100%; } }
+.trio { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; height: 100%; }
+.trio .prize { position: relative; flex-direction: column; margin: 0; min-height: 0; }
+.trio-3 { align-items: center; }
+.trio-3 .prize { height: min(100%, 300px); }
+.trio-3 .prize:first-child .art { box-shadow: 0 0 0 5px var(--ok); }
+.trio-3 .prize .art img:not(.baby) { padding: 5px; }
+.trio figcaption { padding-top: 6px; font-weight: 700; }
+.trio .ate { position: absolute; z-index: 1; right: 6px; bottom: 6px; width: 42%; height: 38%; object-fit: contain; border-radius: var(--r-s); background: var(--card); padding: 4px; box-shadow: var(--shadow-btn); }
+.trio-1 .ate { width: min(36%, 170px); height: auto; aspect-ratio: 1; }
+/* Animals to scale: the bar is the length. */
+.rows-fig { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding-left: max(0px, (100% - max(var(--wide, 100%), 200px)) / 2); text-align: left; }
+.rows-fig.beside { flex-direction: row; align-items: flex-end; gap: 24px; padding-left: 0; text-align: center; }
+.beside .rail :is(.herd, .bar, p) { margin: 0 auto; }
+.rail .herd { display: flex; width: var(--w, 0); height: var(--h, 0); }
+.rail .herd img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: fill; }
+.rail .bar { display: flex; gap: 2px; width: var(--w, 0); transform-origin: 0 50%; }
+.proof .rail .bar { animation: measure 700ms var(--ease-out) backwards; }
+@keyframes measure { from { scale: 0 1; } }
+.rail .bar i { flex: 1; min-width: 0; border-top: 8px solid var(--ochre); border-radius: 4px; font-style: normal; text-align: center; white-space: nowrap; }
+.rail p { width: max-content; font-size: clamp(.95rem, 1.6vh + .3rem, 1.2rem); line-height: 1.3; white-space: nowrap; }
+/* Animals in time: one row each over the three periods. */
+.times-fig { position: relative; width: 100%; height: 100%; max-height: 480px; padding-top: 30px; display: flex; flex-direction: column; border-radius: var(--r-l); overflow: hidden; }
+.era { position: absolute; top: 0; bottom: 0; padding-top: 4px; font-size: .95rem; }
+.era[data-bg='triassic'] { background: #e6bd9c; }
+.era[data-bg='jurassic'] { background: #c3d5a8; }
+.era[data-bg='cretaceous'] { background: #e0deb0; }
+.era.after { background: #cfc6b8; }
+.life { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; padding-bottom: 4px; }
+.life { --half: 9%; }
+@media (orientation: portrait) { .life { --half: 20%; } }
+.life img { position: relative; flex: 1 1 0; min-height: 0; width: calc(2 * var(--half)); margin-left: max(0%, var(--at) - var(--half)); object-fit: contain; }
+.life i { position: relative; flex: none; height: 12px; min-width: 12px; border-radius: 6px; background: var(--forest); box-shadow: 0 0 0 2px var(--card); }
+.life p { position: relative; margin-left: max(0%, var(--at) - var(--half)); padding: 3px 8px 0; font-size: clamp(.85rem, 1.2vh + .3rem, 1.05rem); line-height: 1.2; white-space: nowrap; text-align: left; }
+.life.late img { margin: 0 max(0%, 100% - var(--half) - var(--at)) 0 auto; }
+.life.late p { margin: 0 max(0%, 100% - var(--half) - var(--at)) 0 auto; text-align: right; }
+.life.mid img { margin: 0 auto; }
+.life.mid p { margin: 0 auto; text-align: center; }
+.life p span { font-weight: 700; }
+/* Wide and low: the name stands beside the animal, which gets the height. */
+@media (orientation: landscape) {
+  .life p { position: absolute; bottom: 18px; left: calc(max(0%, var(--at) - var(--half)) + 2 * var(--half)); margin: 0; }
+  .life.late p { left: auto; right: calc(max(0%, 100% - var(--half) - var(--at)) + 2 * var(--half)); margin: 0; }
+  .life.mid p { left: calc(50% + var(--half)); margin: 0; text-align: left; }
+}
+.together { position: absolute; top: 30px; bottom: 0; min-width: 12px; background: rgb(227 164 60 / .55); }
+/* What we know, and what we guess. */
+.know-fig { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; height: 100%; max-height: 460px; }
+.know-fig > div { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 10px; border-radius: var(--r-l); background: #dcebd9; }
+.know-fig > .guess-side { background: #f6e3bd; }
+.know-fig img { flex: 1 1 0; min-height: 0; max-width: 100%; object-fit: contain; }
+.know-fig .hear { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.know-fig .hear svg { width: 84px; height: 84px; }
+.know-fig h3 { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: clamp(1.1rem, 1vw + .8rem, 1.5rem); }
+.know-fig h3 svg { width: 26px; height: 26px; stroke-width: 3.5; color: var(--ok); }
+.know-fig h3 b { font-size: 1.4em; line-height: 1; color: var(--ochre-ink); }
+.know-fig ul { list-style: none; min-height: 3.9em; font-size: clamp(.95rem, .6vw + .75rem, 1.2rem); line-height: 1.3; }
+@media (orientation: portrait) {
+  .know-fig { grid-template: repeat(2, minmax(0, 1fr)) / 1fr; }
+  .know-fig > div { position: relative; justify-content: center; align-items: flex-start; padding-left: 50%; text-align: left; }
+  .know-fig :is(img, .hear) { position: absolute; left: 8px; top: 8px; width: calc(50% - 20px); height: calc(100% - 16px); }
+  .know-fig h3 { margin-top: 0; }
+  .know-fig ul { min-height: 0; }
+}
+.ask-show.pair { gap: 12px; }
+.pair figure { flex: 1 1 0; min-width: 0; margin: 0; display: flex; flex-direction: column; }
+.pair figure img { flex: 1 1 0; min-height: 0; height: auto; }
+.pair figcaption { font-weight: 700; }
+.levels .title { display: block; font-size: clamp(1.05rem, 4vw, 1.5rem); }
+@media (orientation: portrait) {
+  .quiz .options:not(.rows) .big.pic { padding: 6px 5px; }
+  .trio-3 { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); }
+  .trio-3 .prize { height: 100%; }
+  .trio-3 .ate { width: 24%; height: 70%; }
+  .trio-3 figcaption { position: absolute; left: 8px; bottom: 8px; padding: 3px 10px; border-radius: var(--r-s); background: var(--card); }
+  .quiz .options.rows { grid-template-columns: 1fr; gap: 10px; }
+  .quiz .options.rows .pic { width: 100%; }
+  .quiz .options.words .big { min-height: 52px; font-size: 1.2rem; }
+}
+@media (min-width: 700px) and (min-height: 600px) {
+  .quiz { padding: 18px 28px 24px; gap: 14px; }
+  .quiz-top .progress svg { width: 44px; height: 44px; }
+  .quiz .ask .hint { font-size: 1.3rem; }
+  .quiz .options:not(.rows) .big:not(.pic) { min-height: 88px; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .quiz { gap: 6px; padding: 8px 12px 12px; height: calc(100% - 8px); }
+  .quiz-top .progress svg { width: 30px; height: 30px; }
+  .quiz-top .goal { width: 46px; height: 40px; }
+  .quiz .options:not(.words) .big:not(.pic) { min-height: 72px; }
+  .quiz .options.words { gap: 6px; }
+  .quiz .options.words .big { min-height: 44px; padding: 4px 6px; font-size: 1rem; }
+  .quiz[data-kind='meet'] h2 { font-size: 1.2rem; }
+  .quiz[data-kind='meet'] .ask { min-height: 40px; }
+  .quiz .ask .hint { font-size: 1rem; }
+  .go-on { min-height: 56px; }
+}
+@media (orientation: landscape) and (max-height: 540px) { .quiz { gap: 4px; height: calc(100% - 8px); padding: 6px 14px 8px; } .quiz .big.pic { height: 84px; } .quiz .ask { min-height: 44px; } .quiz .options .big:not(.pic) { min-height: 52px; } .go-on { min-height: 48px; } .quiz-top .goal { width: 40px; height: 34px; } }
 @media (forced-colors: active) {
   button:not(.link), .big, .chip, .row, .tile, .pick { border: 2px solid ButtonText; }
   .switch { border: 2px solid ButtonText; }
@@ -1349,6 +1601,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
   .progress .on svg { forced-color-adjust: none; fill: Highlight; stroke: Highlight; }
   .palette button { forced-color-adjust: none; border-color: CanvasText; } /* here the colours are the content */
   .palette [aria-pressed='true'], .paint-tool[aria-pressed='true'] { outline: 4px solid Highlight; outline-offset: 2px; }
-  .paint-tool i { forced-color-adjust: none; background: ButtonText; }
+  .paint-tool i:not(.whole) { forced-color-adjust: none; background: ButtonText; }
+  .paint-tool .whole { forced-color-adjust: none; }
   .paint-sheet { border: 2px solid CanvasText; forced-color-adjust: none; }
 }

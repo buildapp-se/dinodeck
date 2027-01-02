@@ -5,9 +5,9 @@ import { isId } from './state.ts';
 export interface Stroke {
   /** Index in COLOURS, or ERASER. */
   c: number;
-  /** Index in WIDTHS, FILL, or FILL + 1 + an index in PATTERNS. */
+  /** Index in WIDTHS, FILL, AREA, or the first index of a pattern row (PATTERN, SEEN) + an index in PATTERNS. */
   w: number;
-  /** x,y,x,y as whole numbers 0 to 1000, fractions of the drawing's width and height. Empty for FILL and the patterns. */
+  /** x,y,x,y as whole numbers 0 to 1000, fractions of the drawing's width and height. One point for AREA, none for FILL and the patterns. */
   p: number[];
 }
 export type Art = Record<string, Stroke[]>;
@@ -31,9 +31,114 @@ export const ERASER = COLOURS.length;
 export const WIDTHS = [0.03, 0.09] as const;
 /** The brush index that paints the whole animal at once. */
 export const FILL = WIDTHS.length;
-/** Brush indexes after FILL: a pattern over the whole animal in the chosen colour. Saved by index: add at the end. */
+/** A pattern over the whole animal in the chosen colour. Brush indexes are saved: a new pattern or tool comes after LAST, never in between. */
 export const PATTERNS = ['dots', 'stripes', 'scales'] as const;
-const LAST = FILL + PATTERNS.length;
+/** Patterns from before 2027-01-02. They vanish on ground of their own colour, and are still drawn that way: a saved painting never changes. */
+export const PATTERN = FILL + 1;
+/** One part of the animal: the point is where the child tapped. */
+export const AREA = PATTERN + PATTERNS.length;
+/** Patterns that take another shade where the ground already has their colour. */
+export const SEEN = AREA + 1;
+export const LAST = SEEN + PATTERNS.length - 1;
+
+type Rgb = readonly [number, number, number];
+export const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
+/** A shade that shows on the colour itself: darker on a light one, lighter on a dark one. */
+export function shade(colour: Rgb): Rgb {
+  const light = 0.2126 * colour[0] + 0.7152 * colour[1] + 0.0722 * colour[2] > 115;
+  return colour.map((v) => Math.round(light ? v * 0.62 : v + (255 - v) * 0.5)) as unknown as Rgb;
+}
+
+/** The drawing cut up in parts: for each pixel its part from 1, 0 on a black line, -1 outside the animal. */
+export interface Parts { w: number; h: number; of: Int32Array }
+/** A neck of white narrower than twice this divides two parts: the lines of a leg or a head seldom meet all the way round. In pixels of the drawing (1 200 wide). */
+const NECK = 24;
+/** A piece of white smaller than this is no part of its own when it hangs together with a bigger one. */
+const CRUMB = 400;
+
+/**
+ * Finds the parts of a line drawing from its own pixels (RGBA), never from the size it is shown at: a tap saved as a
+ * point gives the same part on every screen. The wide middles become parts, and then each grows until it meets a line or the next one.
+ */
+export function partsOf(data: ArrayLike<number>, w: number, h: number, neck = NECK, crumb = CRUMB): Parts {
+  const n = w * h;
+  const of = new Int32Array(n);
+  /** Steps to the nearest line. */
+  const far = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (data[i * 4 + 3]! <= 128) of[i] = -1;
+    else if (data[i * 4]! + data[i * 4 + 1]! + data[i * 4 + 2]! > 450) far[i] = n;
+  }
+  const near = (i: number, x: number, y: number, side: 1 | -1): void => {
+    if (!far[i]) return;
+    const at = (dx: number, dy: number): number => (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h ? 0 : far[i + dx + dy * w]!);
+    far[i] = Math.min(far[i]!, 1 + Math.min(at(side, 0), at(-1, side), at(0, side), at(1, side)));
+  };
+  for (let i = 0; i < n; i++) near(i, i % w, Math.floor(i / w), -1);
+  for (let i = n - 1; i >= 0; i--) near(i, i % w, Math.floor(i / w), 1);
+
+  const beside = (i: number): number[] => {
+    const x = i % w;
+    return [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w < n ? i + w : -1].filter((j) => j >= 0 && far[j]! > 0);
+  };
+  let parts = 0;
+  /** Gives all white that hangs together and lies more than `deep` from a line a number. */
+  const spread = (from: number, deep: number): number[] => {
+    const all = [from];
+    of[from] = ++parts;
+    for (const i of all) for (const j of beside(i)) if (!of[j] && far[j]! > deep) { of[j] = parts; all.push(j); }
+    return all;
+  };
+  const edge: number[][] = [];
+  for (let i = 0; i < n; i++) {
+    if (of[i] || far[i]! <= neck) continue;
+    const all = spread(i, neck);
+    if (all.length < crumb) for (const j of all) of[j] = -2; // too small: its neighbour takes it
+    else for (const j of all) (edge[far[j]!] ??= []).push(j);
+  }
+  for (let i = 0; i < n; i++) if (of[i] === -2) of[i] = 0;
+  // Widest first, so two parts meet where the white is narrowest.
+  for (let deep = edge.length - 1; deep > 0; deep--) {
+    for (const i of edge[deep] ?? []) for (const j of beside(i)) {
+      if (of[j]) continue;
+      of[j] = of[i]!;
+      (edge[Math.min(deep, far[j]!)] ??= []).push(j);
+    }
+  }
+  for (let i = 0; i < n; i++) if (!of[i] && far[i]) spread(i, 0); // narrow all over: claws, spikes, feathers
+  return { w, h, of };
+}
+
+/** How far outside a part a tap may land, in pixels of the drawing. */
+const MISS = 45;
+/** The part at a point (0 to 1000), or the nearest one for a finger on a line or just outside. 0: none. */
+export function partAt({ w, h, of }: Parts, x: number, y: number): number {
+  const [cx, cy] = [Math.min(w - 1, Math.floor((x / 1000) * w)), Math.min(h - 1, Math.floor((y / 1000) * h))];
+  let [best, far] = [0, MISS + 1];
+  for (let dy = -MISS; dy <= MISS; dy++) for (let dx = -MISS; dx <= MISS; dx++) {
+    const d = Math.hypot(dx, dy);
+    if (d >= far || cx + dx < 0 || cx + dx >= w || cy + dy < 0 || cy + dy >= h) continue;
+    const part = of[cx + dx + (cy + dy) * w]!;
+    if (part > 0) [best, far] = [part, d];
+  }
+  return best;
+}
+
+/** Every pixel of a part, and the black line round it to its middle, so no white shows along the edge. */
+export function pixelsOf({ w, h, of }: Parts, part: number): number[] {
+  const all: number[] = [];
+  const seen = new Uint8Array(w * h);
+  for (let i = 0; i < of.length; i++) if (of[i] === part) { all.push(i); seen[i] = 1; }
+  for (let step = 0, from = 0; step < 4; step++) {
+    const end = all.length;
+    for (; from < end; from++) for (const j of [all[from]! - 1, all[from]! + 1, all[from]! - w, all[from]! + w]) {
+      if (of[j] === undefined || of[j]! > 0 || seen[j]) continue;
+      seen[j] = 1;
+      all.push(j);
+    }
+  }
+  return all;
+}
 
 const STEP = 8;
 /** Adds a point, unless it is too close to the last one to be seen. */
@@ -91,14 +196,14 @@ function parseStrokes(raw: unknown[]): Stroke[] {
   return limit(raw.flatMap((v): Stroke[] => {
     const s = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
     if (!index(s.c, ERASER) || !index(s.w, LAST)) return [];
-    if (s.w >= FILL) return [{ c: s.c, w: s.w, p: [] }];
+    if (s.w >= FILL && s.w !== AREA) return [{ c: s.c, w: s.w, p: [] }];
     const from: unknown[] = Array.isArray(s.p) ? s.p : [];
     const p: number[] = [];
     for (let i = 0; i + 1 < from.length; i += 2) {
       const [x, y] = [from[i], from[i + 1]];
       if (finite(x) && finite(y)) p.push(unit(x), unit(y));
     }
-    return p.length ? [{ c: s.c, w: s.w, p }] : [];
+    return p.length ? [{ c: s.c, w: s.w, p: s.w === AREA ? p.slice(0, 2) : p }] : [];
   }));
 }
 

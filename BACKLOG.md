@@ -154,7 +154,7 @@ Uppifrån och ned. Beslut och ordlista står i `CONTEXT.md`, läget i `HANDOFF.m
 - [ ] `[needs-triage]` Målarbilderna är verklighetstrogna även i söt stil. Kräver nya linjeteckningar. Strider mot CONTEXT raden Söt stil, så Patrik bestämmer.
 - [ ] `[needs-triage]` Spring och tidslinjen har speglade bakgrunder, syns som tvillingvulkaner på breda skärmar. Kräver nya breda bilder.
 - [ ] `[needs-triage]` De engelska korttexterna har ingen uppläsning.
-- [ ] `[needs-triage]` Utmaningens kort är litet på 1 280×800 och byter höjd mellan frågorna.
+- [x] (byggt 2027-01-02, agent, `claude/nio-2027-01-01`) Utmaningens kort är litet på 1 280×800 och byter höjd mellan frågorna. Nu fyller det ytan (högst 1 000 px brett) och har samma höjd i fråga, förklaring och vinst.
 - [ ] `[needs-triage]` Att svep åt höger sparar favorit, och att åldern frågas varje gång, kostade poäng. Båda är låsta beslut.
 
 ## Appbutiker (granskning 2026-10-25)
