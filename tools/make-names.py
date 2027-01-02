@@ -1,17 +1,16 @@
-"""Speak the 30 names in Swedish and English, as ready-made clips.
+"""Speak the names in English, as ready-made clips. The Swedish ones are read by the card's voice: tools/pick-names-sv.py.
 
     uv run --python 3.12 --with piper-tts --with soundfile --with numpy tools/make-names.py
 
-  -> public/audio/<id>-say-sv.mp3, public/audio/<id>-say-en.mp3
+  -> public/audio/<id>-say-en.mp3
   -> public/audio/prompt-<key>-en.mp3: the challenge questions, read aloud for children who cannot read yet
 
-Runs Piper on this computer: no account, no service, nothing sent anywhere. The two voices are
-trained from scratch on free recordings (licences in VOICES below) and are downloaded on first run
+Runs Piper on this computer: no account, no service, nothing sent anywhere. The voice is
+trained from scratch on free recordings (licence in VOICES below) and is downloaded on first run
 to audio-src/voices/, which is not checked in.
 
-The names are not given to the voice as text. Left to itself it stresses every Swedish name on the
-first syllable and says "sh" in Brachiosaurus, and gets Deinonychus, Maiasaura and Iguanodon wrong in
-English. Each name is written out below in the voice's own phonetic alphabet instead (IPA, as espeak-ng
+The names are not given to the voice as text. Left to itself it gets Deinonychus, Maiasaura and
+Iguanodon wrong. Each name is written out below in the voice's own phonetic alphabet instead (IPA, as espeak-ng
 writes it), following the pronunciation hint on the card. ˈ marks the stressed syllable, ˌ a lighter one.
 
 Prints one line per check and exits non-zero if anything looks wrong.
@@ -31,98 +30,84 @@ HUB = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
 # Model card of each voice, read 2026-10-03. Both datasets are free to use, and neither model is a
 # fine-tune of a voice with stricter terms. The voices repository itself is MIT.
 VOICES = {
-    "sv": ("sv/sv_SE/nst/medium/sv_SE-nst-medium", "NST Swedish speech database, CC0, trained from scratch by KBLab (National Library of Sweden)"),
     "en": ("en/en_GB/cori/high/en_GB-cori-high", "LibriVox recordings, public domain, trained from scratch by Bryce Beattie"),
-}
-# Swedish names said by OmniVoice, the card's voice, instead (Patrik 2026-10-27): the draft from
-# tools/make-names-sv-omni.py that passed all three listens in `check-read.py --names`. Piper's own clips pass
-# that check 23 times of 40, so it is no stricter on either voice. The other names stay with Piper.
-OMNI = {
-    "tyrannosaurus-rex": 2, "triceratops": 1, "brachiosaurus": 2, "diplodocus": 1, "ankylosaurus": 2, "spinosaurus": 2,
-    "allosaurus": 1, "carnotaurus": 2, "dilophosaurus": 1, "compsognathus": 2, "archaeopteryx": 1, "microraptor": 1,
-    "apatosaurus": 2, "iguanodon": 1, "maiasaura": 1, "protoceratops": 1, "eoraptor": 1, "ceratosaurus": 1,
-    "kentrosaurus": 1, "ichthyosaurus": 1, "quetzalcoatlus": 1,
-    # Second round, 2026-10-28: two more takes of each spelling for the 19 left, these passed.
-    "pteranodon": 6, "gallimimus": 5, "oviraptor": 4, "therizinosaurus": 1, "pachycephalosaurus": 1, "plesiosaurus": 2,
-    "coelophysis": 4, "styracosaurus": 5,
 }
 SLOWER = 1.15  # a little slower than the voice's normal pace: these are for children learning a long word
 
-S = "sˈaʉːrʉːs"  # Swedish -saurus, stressed where a Swede puts it
 E = "sˈɔːɹəs"  # English -saurus
 NAMES: dict[str, dict[str, str]] = {
-    "tyrannosaurus-rex": {"sv": f"tˌyranuː{S} rˈɛks", "en": f"taɪɹˌanə{E} ɹˈɛks"},
-    "triceratops": {"sv": "trɪsˈeːratɔps", "en": "tɹaɪsˈɛɹətˌɒps"},
-    "stegosaurus": {"sv": f"stˌeːɡuː{S}", "en": f"stˌɛɡə{E}"},
-    "brachiosaurus": {"sv": f"brˌakɪuː{S}", "en": f"bɹˌakɪə{E}"},
-    "velociraptor": {"sv": "vˌɛluːsɪrˈaptɔr", "en": "vəlˈɒsəɹˌaptə"},
-    "diplodocus": {"sv": "dɪplˈoːdɔkʉːs", "en": "dɪplˈɒdəkəs"},
-    "ankylosaurus": {"sv": f"ˌaŋkyluː{S}", "en": f"aŋkˌaɪlə{E}"},
-    "pteranodon": {"sv": "tɛrˈɑːnuːdɔn", "en": "təɹˈanədˌɒn"},
-    "spinosaurus": {"sv": f"spˌiːnuː{S}", "en": f"spˌaɪnə{E}"},
-    "allosaurus": {"sv": f"ˌaluː{S}", "en": f"ˌalə{E}"},
-    "giganotosaurus": {"sv": f"ɡˌɪɡanuːtuː{S}", "en": f"dʒˌɪɡənˌəʊtə{E}"},
-    "carnotaurus": {"sv": "kˌɑːɳuːtˈaʉːrʉːs", "en": "kˌɑːnətˈɔːɹəs"},
-    "dilophosaurus": {"sv": f"dˌɪluːfuː{S}", "en": f"daɪlˌəʊfə{E}"},
-    "deinonychus": {"sv": "dɛjnˈoːnykʉːs", "en": "daɪnˈɒnɪkəs"},
-    "compsognathus": {"sv": "kˌɔmpsɔɡnˈɑːtʉːs", "en": "kˌɒmpsɒɡnˈaθəs"},
-    "gallimimus": {"sv": "ɡˌalɪmˈiːmʉːs", "en": "ɡˌalɪmˈaɪməs"},
-    "oviraptor": {"sv": "ˌuːvɪrˈaptɔr", "en": "ˈəʊvɪɹˌaptə"},
-    "therizinosaurus": {"sv": f"tˌɛrɪsɪnuː{S}", "en": f"θˌɛɹɪzˌɪnə{E}"},
-    "archaeopteryx": {"sv": "ˌarkɛˈɔptɛryks", "en": "ˌɑːkiːˈɒptəɹɪks"},
-    "microraptor": {"sv": "mˈiːkruːrˌaptɔr", "en": "mˈaɪkɹəʊɹˌaptə"},
-    "argentinosaurus": {"sv": f"ˌarɡɛntˌiːnuː{S}", "en": f"ˌɑːdʒəntˌiːnə{E}"},
-    "apatosaurus": {"sv": f"ˌapatuː{S}", "en": f"əpˌatə{E}"},
-    "iguanodon": {"sv": "ɪɡɵˈɑːnuːdɔn", "en": "ɪɡwˈɑːnədˌɒn"},
-    "parasaurolophus": {"sv": "pˌarasaʉːrˈoːluːfʉːs", "en": "pˌaɹəsɔːɹˈɒləfəs"},
-    "maiasaura": {"sv": "mˌajasˈaʉːra", "en": "mˌaɪəsˈɔːɹə"},
-    "pachycephalosaurus": {"sv": f"pˌakysˌɛfaluː{S}", "en": f"pˌakɪsˌɛfələ{E}"},
-    "protoceratops": {"sv": "prˌuːtuːsˈeːratɔps", "en": "pɹˌəʊtəʊsˈɛɹətˌɒps"},
-    "plateosaurus": {"sv": f"plˌatɛuː{S}", "en": f"plˌatɪə{E}"},
-    "mosasaurus": {"sv": f"mˌuːsa{S}", "en": f"mˌəʊzə{E}"},
-    "plesiosaurus": {"sv": f"plˌeːsɪuː{S}", "en": f"plˌiːsɪə{E}"},
-    "coelophysis": {"sv": "sˌeːluːfˈyːsɪs", "en": "sˌiːlˈəʊfaɪsɪs"},
-    "herrerasaurus": {"sv": f"hˌɛrɛra{S}", "en": f"hˌɛɹeɪɹˌɑː{E}"},
-    "eoraptor": {"sv": "ˌeːuːrˈaptɔr", "en": "ˌiːəʊɹˈaptə"},
-    "ceratosaurus": {"sv": f"sˌɛratuː{S}", "en": f"sɛɹˌatə{E}"},
-    "kentrosaurus": {"sv": f"kˌɛntruː{S}", "en": f"kˌɛntɹə{E}"},
-    "ichthyosaurus": {"sv": f"ˌɪktyuː{S}", "en": f"ˌɪkθɪə{E}"},
-    "baryonyx": {"sv": "bˌaryˈuːnyks", "en": "bˌaɹiˈɒnɪks"},
-    "styracosaurus": {"sv": f"stˌyrakuː{S}", "en": f"staɪɹˌakə{E}"},
-    "edmontosaurus": {"sv": f"ˌɛdmɔntuː{S}", "en": f"ɛdmˌɒntə{E}"},
-    "quetzalcoatlus": {"sv": "kˌɛtsalkuːˈatlʉs", "en": "kwˌɛtsəlkəʊˈatləs"},
+    "tyrannosaurus-rex": {"en": f"taɪɹˌanə{E} ɹˈɛks"},
+    "triceratops": {"en": "tɹaɪsˈɛɹətˌɒps"},
+    "stegosaurus": {"en": f"stˌɛɡə{E}"},
+    "brachiosaurus": {"en": f"bɹˌakɪə{E}"},
+    "velociraptor": {"en": "vəlˈɒsəɹˌaptə"},
+    "diplodocus": {"en": "dɪplˈɒdəkəs"},
+    "ankylosaurus": {"en": f"aŋkˌaɪlə{E}"},
+    "pteranodon": {"en": "təɹˈanədˌɒn"},
+    "spinosaurus": {"en": f"spˌaɪnə{E}"},
+    "allosaurus": {"en": f"ˌalə{E}"},
+    "giganotosaurus": {"en": f"dʒˌɪɡənˌəʊtə{E}"},
+    "carnotaurus": {"en": "kˌɑːnətˈɔːɹəs"},
+    "dilophosaurus": {"en": f"daɪlˌəʊfə{E}"},
+    "deinonychus": {"en": "daɪnˈɒnɪkəs"},
+    "compsognathus": {"en": "kˌɒmpsɒɡnˈaθəs"},
+    "gallimimus": {"en": "ɡˌalɪmˈaɪməs"},
+    "oviraptor": {"en": "ˈəʊvɪɹˌaptə"},
+    "therizinosaurus": {"en": f"θˌɛɹɪzˌɪnə{E}"},
+    "archaeopteryx": {"en": "ˌɑːkiːˈɒptəɹɪks"},
+    "microraptor": {"en": "mˈaɪkɹəʊɹˌaptə"},
+    "argentinosaurus": {"en": f"ˌɑːdʒəntˌiːnə{E}"},
+    "apatosaurus": {"en": f"əpˌatə{E}"},
+    "iguanodon": {"en": "ɪɡwˈɑːnədˌɒn"},
+    "parasaurolophus": {"en": "pˌaɹəsɔːɹˈɒləfəs"},
+    "maiasaura": {"en": "mˌaɪəsˈɔːɹə"},
+    "pachycephalosaurus": {"en": f"pˌakɪsˌɛfələ{E}"},
+    "protoceratops": {"en": "pɹˌəʊtəʊsˈɛɹətˌɒps"},
+    "plateosaurus": {"en": f"plˌatɪə{E}"},
+    "mosasaurus": {"en": f"mˌəʊzə{E}"},
+    "plesiosaurus": {"en": f"plˌiːsɪə{E}"},
+    "coelophysis": {"en": "sˌiːlˈəʊfaɪsɪs"},
+    "herrerasaurus": {"en": f"hˌɛɹeɪɹˌɑː{E}"},
+    "eoraptor": {"en": "ˌiːəʊɹˈaptə"},
+    "ceratosaurus": {"en": f"sɛɹˌatə{E}"},
+    "kentrosaurus": {"en": f"kˌɛntɹə{E}"},
+    "ichthyosaurus": {"en": f"ˌɪkθɪə{E}"},
+    "baryonyx": {"en": "bˌaɹiˈɒnɪks"},
+    "styracosaurus": {"en": f"staɪɹˌakə{E}"},
+    "edmontosaurus": {"en": f"ɛdmˌɒntə{E}"},
+    "quetzalcoatlus": {"en": "kwˌɛtsəlkəʊˈatləs"},
     # Batch 4, 2026-10-28, from the cards' pronunciation help.
-    "shonisaurus": {"sv": f"ɧˌuːnɪ{S}", "en": f"ʃˌəʊnɪ{E}"},
-    "cryolophosaurus": {"sv": f"krˌyːuːlˌuːfuː{S}", "en": f"kɹˌaɪəlˌəʊfə{E}"},
-    "anurognathus": {"sv": "ˌanʉːrɔɡnˈɑːtʉːs", "en": "ˌanʊəɹɒɡnˈaθəs"},
-    "liopleurodon": {"sv": "lˌiːuːplˈɛʉːruːdɔn", "en": "lˌaɪəʊplˈʊəɹədˌɒn"},
-    "amargasaurus": {"sv": f"ˌamarɡa{S}", "en": f"əmˌɑːɡə{E}"},
-    "ouranosaurus": {"sv": f"ʉːrˌɑːnuː{S}", "en": f"uːɹˌɑːnə{E}"},
-    "deinocheirus": {"sv": "dˌɛjnuːkˈɛjrʉːs", "en": "dˌaɪnəʊkˈaɪəɹəs"},
-    "psittacosaurus": {"sv": f"sˌɪtakuː{S}", "en": f"sˌɪtəkə{E}"},
-    "borealopelta": {"sv": "bˌuːrɛˌaluːpˈɛlta", "en": "bˌɔːɹiːˌaləʊpˈɛltə"},
-    "corythosaurus": {"sv": f"kˌuːrytuː{S}", "en": f"kəɹˌɪθə{E}"},
+    "shonisaurus": {"en": f"ʃˌəʊnɪ{E}"},
+    "cryolophosaurus": {"en": f"kɹˌaɪəlˌəʊfə{E}"},
+    "anurognathus": {"en": "ˌanʊəɹɒɡnˈaθəs"},
+    "liopleurodon": {"en": "lˌaɪəʊplˈʊəɹədˌɒn"},
+    "amargasaurus": {"en": f"əmˌɑːɡə{E}"},
+    "ouranosaurus": {"en": f"uːɹˌɑːnə{E}"},
+    "deinocheirus": {"en": "dˌaɪnəʊkˈaɪəɹəs"},
+    "psittacosaurus": {"en": f"sˌɪtəkə{E}"},
+    "borealopelta": {"en": "bˌɔːɹiːˌaləʊpˈɛltə"},
+    "corythosaurus": {"en": f"kəɹˌɪθə{E}"},
     # Batch 5, 2026-10-29.
-    "tanystropheus": {"sv": "tˌanystrˈoːfɛʉːs", "en": "tˌaniːstɹˈəʊfiːəs"},
-    "cartorhynchus": {"sv": "kˌartuːrˈyŋkʉːs", "en": "kˌɑːtəʊɹˈɪŋkəs"},
-    "heterodontosaurus": {"sv": f"hˌeːtɛruːdˌɔntuː{S}", "en": f"hˌɛtəɹəʊdˌɒntə{E}"},
-    "scelidosaurus": {"sv": f"skˌeːlɪduː{S}", "en": f"skɛlˌaɪdə{E}"},
-    "shunosaurus": {"sv": f"ɧˌʉːnuː{S}", "en": f"ʃˌuːnə{E}"},
-    "miragaia": {"sv": "mˌiːraɡˈaja", "en": "mˌɪəɹəɡˈaɪə"},
-    "monolophosaurus": {"sv": f"mˌuːnuːlˌuːfuː{S}", "en": f"mˌɒnəlˌəʊfə{E}"},
-    "yi-qi": {"sv": "iɕˈiː", "en": "ˈiː tʃˈiː"},
-    "epidexipteryx": {"sv": "ˌeːpɪdɛksˈɪptɛryks", "en": "ˌɛpɪdɛksˈɪptəɹɪks"},
-    "kunpengopterus": {"sv": "kˌʉnpɛŋˈɔptɛrʉs", "en": "kˌuːnpɛŋˈɒptəɹəs"},
-    "pachyrhinosaurus": {"sv": f"pˌakyrˌiːnuː{S}", "en": f"pˌakiːɹˌaɪnə{E}"},
-    "archelon": {"sv": "ˈarkɛlɔn", "en": "ˈɑːkəlˌɒn"},
-    "einiosaurus": {"sv": f"ˌɛjnɪuː{S}", "en": f"ˌaɪniːə{E}"},
-    "kosmoceratops": {"sv": "kˌɔsmuːsˈeːratɔps", "en": "kˌɒzməʊsˈɛɹətˌɒps"},
-    "pterodaustro": {"sv": "tˌeːruːdˈaʉstruː", "en": "tˌɛɹəʊdˈaʊstɹəʊ"},
-    "nyctosaurus": {"sv": f"nˌyktuː{S}", "en": f"nˌɪktə{E}"},
-    "caudipteryx": {"sv": "kaʉdˈɪptɛryks", "en": "kɔːdˈɪptəɹɪks"},
-    "mononykus": {"sv": "mˌuːnuːnˈyːkʉs", "en": "mˌɒnəʊnˈaɪkəs"},
-    "hesperornis": {"sv": "hˌɛspɛrˈuːɳɪs", "en": "hˌɛspəɹˈɔːnɪs"},
-    "jakapil": {"sv": "jˌakapˈiːl", "en": "jˌɑːkəpˈiːl"},
+    "tanystropheus": {"en": "tˌaniːstɹˈəʊfiːəs"},
+    "cartorhynchus": {"en": "kˌɑːtəʊɹˈɪŋkəs"},
+    "heterodontosaurus": {"en": f"hˌɛtəɹəʊdˌɒntə{E}"},
+    "scelidosaurus": {"en": f"skɛlˌaɪdə{E}"},
+    "shunosaurus": {"en": f"ʃˌuːnə{E}"},
+    "miragaia": {"en": "mˌɪəɹəɡˈaɪə"},
+    "monolophosaurus": {"en": f"mˌɒnəlˌəʊfə{E}"},
+    "yi-qi": {"en": "ˈiː tʃˈiː"},
+    "epidexipteryx": {"en": "ˌɛpɪdɛksˈɪptəɹɪks"},
+    "kunpengopterus": {"en": "kˌuːnpɛŋˈɒptəɹəs"},
+    "pachyrhinosaurus": {"en": f"pˌakiːɹˌaɪnə{E}"},
+    "archelon": {"en": "ˈɑːkəlˌɒn"},
+    "einiosaurus": {"en": f"ˌaɪniːə{E}"},
+    "kosmoceratops": {"en": "kˌɒzməʊsˈɛɹətˌɒps"},
+    "pterodaustro": {"en": "tˌɛɹəʊdˈaʊstɹəʊ"},
+    "nyctosaurus": {"en": f"nˌɪktə{E}"},
+    "caudipteryx": {"en": "kɔːdˈɪptəɹɪks"},
+    "mononykus": {"en": "mˌɒnəʊnˈaɪkəs"},
+    "hesperornis": {"en": "hˌɛspəɹˈɔːnɪs"},
+    "jakapil": {"en": "jˌɑːkəpˈiːl"},
 }
 
 
@@ -313,8 +298,6 @@ def main() -> None:
             if unknown:
                 problems.append(f"{dino} ({lang}): the voice has no sound for {sorted(unknown)}")
                 continue
-            if lang == "sv" and dino in OMNI:
-                continue  # said by the card's voice instead, tools/make-names-sv-omni.py
             path = OUT / f"{dino}-say-{lang}.mp3"
             if missing_only and path.exists():
                 continue

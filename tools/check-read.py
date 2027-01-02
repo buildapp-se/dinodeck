@@ -56,37 +56,9 @@ def check(model: str, clip: Path, text: str, brief: str = BRIEF, field: str = "p
     raise ValueError(f"{clip.name}: no usable answer in six tries")
 
 
-NAME_BRIEF = """You are checking a Swedish text-to-speech clip for a children's app about dinosaurs.
-The voice should say the dinosaur name {text}. CAPITALS mark the stressed syllable; the letters sound as in Swedish.
-Is the name said that way: these syllables, stress on the capital one, nothing missing or added?
-Answer with JSON only: {{"right": true or false}}"""
-
-
-def names(model: str) -> int:
-    """--names: for each animal not yet in OMNI (tools/make-names.py), the OmniVoice draft (tools/make-names-sv-omni.py) that says the name as the card's
-    hint does in all three listens, or none, and then Piper's clip stays."""
-    drafts = ROOT / "audio-src" / "names-omni"
-    rows = json.loads((drafts / "names.json").read_text(encoding="utf-8"))
-    src = (ROOT / "tools" / "make-names.py").read_text(encoding="utf-8")
-    done = set(re.findall(r'"([a-z-]+)": \d', src[src.index("OMNI = {"):src.index("}", src.index("OMNI = {"))]))
-    jobs = [(id_, int(p.stem.rsplit("-", 1)[1]), f'"{name}", pronounced "{hint}"') for id_, name, hint in rows if id_ not in done
-            for p in sorted(drafts.glob(f"{id_}-*.wav"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))]
-    with ThreadPoolExecutor(8) as pool:
-        got = list(pool.map(lambda j: sum(bool(check(model, drafts / f"{j[0]}-{j[1]}.wav", j[2], NAME_BRIEF, "right")) for _ in range(VOTES)), jobs))
-    picks = {}
-    for (id_, n, _), v in zip(jobs, got):
-        if v == VOTES and id_ not in picks:
-            picks[id_] = n
-    print(" ".join(f"{i}={n}" for i, n in picks.items()))
-    print(f"ok   {len(picks)} of {len(rows)} names pass")
-    return 0
-
-
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]  # Windows would write å, ä, ö in its own code page
     args = sys.argv[1:]
-    if args and args[0] == "--names":
-        return names(args[1] if len(args) > 1 else "google/gemini-4-argon")
     model = args.pop(0) if args and "/" in args[0] and not args[0].endswith(".mp3") else "google/gemini-4-argon"
     times = json.loads((ROOT / "src" / "read-sv.json").read_text(encoding="utf-8"))
     clips = [Path(a) for a in args] or sorted(CLIPS.glob("*.mp3"))

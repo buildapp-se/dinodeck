@@ -8,8 +8,7 @@ Built with Higgs Materials licensed from Boson AI USA, Inc., Copyright Boson AI 
 Meta Llama 3 is licensed under the Meta Llama 3 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
 Boson Higgs Audio 2 is licensed under the Boson Community License, Copyright © Boson AI USA, Inc. All Rights Reserved.
 
-Namnen och de engelska frågorna läses av Piper med rösterna sv_SE-nst (NST, CC0, KBLab)
-och en_GB-cori (LibriVox, public domain).
+De engelska namnen och frågorna läses av Piper med rösten en_GB-cori (LibriVox, public domain).
 
 Vrålet när man trycker på djuret på kortet är för några av djuren gjort med elevenlabs.io
 (ElevenLabs Sound Effects, gratisplanen: icke-kommersiellt, med källangivelse).

@@ -18,6 +18,7 @@ import difflib
 import gc
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -40,6 +41,19 @@ _spec.loader.exec_module(voice)  # REF, REF_TEXT, PACE, trim() and plain() are s
 SAY = {"banan": "banaan"}
 
 
+ONES = "noll ett två tre fyra fem sex sju åtta nio tio elva tolv".split()
+
+
+def in_words(m: re.Match[str]) -> str:
+    """"4,5 m" made the voice stumble ("fyra konfallmeter"), so it is given the words. Hard spaces: on the page it is still one word (2027-01-02)."""
+    whole, part, unit = int(m[1]), m[2], m[3]
+    if whole >= len(ONES):
+        return m[0]
+    one = "en" if whole == 1 and part in (None, "5") else ONES[whole]
+    number = one if part is None else ("en halv" if whole == 0 else f"{one} och en halv") if part == "5" else f"{one} komma {ONES[int(part)]}"
+    return f"{number}{' meter' if unit else ''}".replace(" ", "\u00a0")
+
+
 def spoken(text: str) -> str:
     def say(w: str) -> str:
         core = w.rstrip(".,!?")
@@ -47,6 +61,8 @@ def spoken(text: str) -> str:
         return w if not new else (new.capitalize() if core[0].isupper() else new) + w[len(core):]
     if text == "USA.":
         return "U-ess-a."  # alone it became a third of a second of nothing
+    text = re.sub(r"\b(\d+)(?:,(\d))?(\u00a0m\b)", in_words, text)
+    text = re.sub(r"(?<![\d,])(\d+),(\d)()(?!\d)", in_words, text)
     return " ".join(say(w) for w in text.split(" "))
 
 
@@ -107,7 +123,7 @@ def main() -> None:
         sr = model.sampling_rate
         for u in speak:
             for _ in range(3):  # the model now and then returns nothing; a new try usually speaks
-                y = np.asarray(model.generate(text=u["said"], language="sv", ref_audio=str(voice.REF), ref_text=voice.REF_TEXT, duration=max(0.8, voice.PACE * len(u["said"])))[0], dtype=np.float32).reshape(-1)
+                y = np.asarray(model.generate(text=u["said"].replace("\u00a0", " "), language="sv", ref_audio=str(voice.REF), ref_text=voice.REF_TEXT, duration=max(0.8, voice.PACE * len(u["said"])))[0], dtype=np.float32).reshape(-1)
                 if y.size:
                     break
             else:
@@ -126,11 +142,11 @@ def main() -> None:
         y, sr = sf.read(SRC / f"{u['id']}-{u['key']}.wav", dtype="float32")
         heard = np.pad(y, (0, max(0, int(1.5 * sr) - len(y))))  # on a very short clip Whisper never came back (2027-01-02)
         out = asr({"raw": heard, "sampling_rate": sr}, generate_kwargs={"language": "sv", "max_new_tokens": 200})
-        score = difflib.SequenceMatcher(None, voice.plain(u["text"]), voice.plain(out["text"])).ratio()
+        score = max(difflib.SequenceMatcher(None, voice.plain(t), voice.plain(out["text"]), autojunk=False).ratio() for t in (u["text"], u["said"]))
         secs = len(y) / sr
         times = word_times(u["said"], y, sr)
         # ponytail: Whisper leans towards real words, so a low score flags a clip to listen to, not a verdict.
-        if score < 0.75 or not 0.03 * len(u["text"]) <= secs <= 0.12 * len(u["text"]) + 0.3:
+        if score < 0.75 or not 0.03 * len(u["text"]) <= secs <= 0.12 * len(u["said"]) + 0.3:
             problems.append(f"{u['id']}-{u['key']}: {secs:.1f} s, heard {out['text'].strip()!r:.80} ({score:.2f})")
         if any(b[0] < a[0] for a, b in zip(times, times[1:])) or times[-1][1] > secs + 0.2:
             problems.append(f"{u['id']}-{u['key']}: word times out of order or past the end")
