@@ -566,8 +566,14 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .wish img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .eat-note { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 2; width: max-content; max-width: calc(100% - 24px); padding: 5px 16px; border-radius: var(--r-pill); background: var(--card); color: var(--ink); box-shadow: var(--shadow-btn); font-weight: 700; text-align: center; pointer-events: none; }
 .eat-note:empty { visibility: hidden; }
+/* Who just left, and the way back: one tap. */
+.undo-note { position: absolute; left: 50%; top: 8px; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 20px 4px 12px; border: 0; border-radius: var(--r-pill); background: var(--forest); color: var(--card); box-shadow: var(--shadow-btn); font: inherit; font-size: 1.15rem; font-weight: 700; white-space: nowrap; cursor: pointer; animation: star-in 300ms var(--ease-out); }
+.undo-note[hidden] { display: none; }
+.undo-note img { width: 56px; height: 44px; object-fit: contain; }
+.undo-note svg { width: 28px; height: 28px; }
 .eat-note.up { left: calc(50% + 32px); bottom: auto; top: 68px; max-width: calc(100% - 84px); }
 .item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; -webkit-user-drag: none; }
+.item.afloat { --dip: 72%; -webkit-mask: linear-gradient(#000 calc(var(--dip) - 5%), transparent var(--dip)); mask: linear-gradient(#000 calc(var(--dip) - 5%), transparent var(--dip)); } /* 1 - UNDER in torch.ts */
 .item:focus-visible { outline: 4px solid var(--forest); outline-offset: 4px; border-radius: var(--r-s); }
 .item.selected { outline: 3px dashed var(--paper); outline-offset: 4px; border-radius: var(--r-s); }
 .tools { position: absolute; left: 50%; top: 64px; /* top of the stage: new animals land in its lower part */ translate: -50% 0; z-index: 3; display: flex; gap: 10px; justify-content: center; padding: 6px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); visibility: hidden; }

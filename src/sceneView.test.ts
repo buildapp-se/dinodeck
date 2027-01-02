@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 
 import { test } from 'node:test';
 
-import { fitAcross, itemStyle, keepInView, renderScene, shownItems, startSize } from './sceneView.ts';
+import { fitAcross, itemStyle, keepInView, renderScene, shownItems } from './sceneView.ts';
 import { DINOS } from './catalog.ts';
-import type { Dino } from './dinos.ts';
-import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, parseState, type Scene } from './state.ts';
+import { MAX_SCENE_ITEMS, parseState, type Scene } from './state.ts';
 
 test('scene items are placed with translate, not left/top (left/top would run layout on every drag move)', () => {
   const f = { worldWidth: 300, worldHeight: 200, left: 10, top: 20 };
@@ -21,17 +20,6 @@ test('itemStyle keeps the centre of the item at its x/y, flip only mirrors', () 
   const s = itemStyle(f, { id: 'velociraptor', x: 0.8, y: 0.5, size: 0.12, flip: false });
   assert.equal(s.translate, '800px 200px');
   assert.equal(s.transform, 'translate(-50%, -50%) scaleX(1)');
-});
-
-test('startSize: a placed animal starts at a size that follows its length, inside the scene limits', () => {
-  const sized = (lengthM: number): number => startSize({ ...DINOS[0]!, lengthM });
-  const of = (id: string): Dino => DINOS.find((d) => d.id === id)!;
-  assert.ok(startSize(of('diplodocus')) > startSize(of('velociraptor')), 'a Diplodocus dwarfs a Velociraptor');
-  assert.equal(sized(0), MIN_SIZE);
-  assert.equal(sized(7), 0.22);
-  assert.equal(sized(35), 0.62);
-  assert.equal(sized(100), MAX_SIZE, 'never bigger than the largest size the resize buttons allow');
-  assert.equal(sized(-10), MIN_SIZE, 'never smaller than the smallest');
 });
 
 test('shownItems: an animal locked again (parent mode turned "every card open" off) leaves the scene but is kept in the save', () => {
@@ -64,7 +52,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const element = () => Object.assign(new EventTarget(), {
     style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {}, remove() {} }, isConnected: true, hidden: false, textContent: '', src: '',
     parentElement: undefined as unknown, querySelector: (): unknown => undefined,
-    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, querySelectorAll: () => [], setPointerCapture() {}, remove() {}, animate() {},
+    getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, before() {}, querySelectorAll: () => [], setPointerCapture() {}, remove() {}, animate() {},
   });
   let keys = 0;
   let left = (): void => {};
@@ -74,7 +62,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   set('matchMedia', () => ({ matches: true }));
   set('ResizeObserver', class { constructor(fn: () => void) { left = fn; } observe() {} disconnect() {} });
 
-  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element(), '.scene': element() };
+  const parts: Record<string, ReturnType<typeof element>> = { '.stage': element(), '.animals': element(), '.foods': element(), '.eat-note': element(), '.undo-note': element(), '.tools': element(), '.scene-full': element(), '.tray': element(), '[data-print]': element(), '.scene': element() };
   const view = { innerHTML: '', querySelector: (s: string) => parts[s], querySelectorAll: () => [] };
   const scene: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, (_, i) => ({ id: i ? 'triceratops' : 'stegosaurus', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
   renderScene(view as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene, selectId: 'allosaurus', painted: new Set(), art: (id) => id, showMine() {}, sayName() {}, tell: () => false, say() {}, save() {}, print() {}, roar() {}, chime() {}, hush() {} });
@@ -88,6 +76,9 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   parts['.tools']!.dispatchEvent(click);
   parts['.tools']!.dispatchEvent(click); // a double tap takes one animal away, not two
   assert.equal(scene.items.length, MAX_SCENE_ITEMS - 1);
+  parts['.undo-note']!.dispatchEvent(new Event('click'));
+  parts['.undo-note']!.dispatchEvent(new Event('click'));
+  assert.deepEqual([scene.items.length, scene.items.at(-1)!.id, scene.items[0]!.size.toFixed(6)], [MAX_SCENE_ITEMS, 'allosaurus', '0.200000'], 'one tap brings it back, and the others to their size');
 
   assert.equal(keys, 1);
   parts['.stage']!.isConnected = false;
@@ -206,6 +197,38 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   for (const id of ['triceratops', 'velociraptor', 'ankylosaurus']) { show(heap, id); leave(); }
   const sent = heap.items.filter((i) => ['velociraptor', 'ankylosaurus'].includes(i.id)).map((i) => i.x);
   assert.equal(new Set([0.5, ...sent]).size, 3, String(sent));
+
+  // The one that had to leave a full scene comes back, and the newcomer leaves.
+  const full: Scene = { bg: 'jurassic', items: Array.from({ length: MAX_SCENE_ITEMS }, (_, i) => ({ id: i ? 'triceratops' : 'stegosaurus', x: 0.5, y: 0.5, size: 0.2, flip: false })) };
+  show(full, 'allosaurus');
+  parts['.undo-note']!.dispatchEvent(new Event('click'));
+  assert.deepEqual([full.items.length, full.items[0]!.id, full.items.some((i) => i.id === 'allosaurus')], [MAX_SCENE_ITEMS, 'stegosaurus', false]);
+  leave();
+
+  // Two fingers make it larger on the spot, and the one left behind neither drags nor roars. In the air it falls to the ground.
+  const two = Object.fromEntries(Object.keys(parts).map((k) => [k, element()]));
+  const big = { ...home };
+  const roars: string[] = [];
+  renderScene({ innerHTML: '', querySelector: (s: string) => two[s], querySelectorAll: () => [] } as unknown as HTMLElement, { lang: 'sv', open: DINOS, scene: { bg: 'jurassic', items: [big] }, painted: new Set(), art: (id) => id, showMine() {}, sayName() {}, tell: () => false, say() {}, save() {}, print() {}, roar(id) { roars.push(id); }, chime() {}, hush() {} });
+  const own2 = items.at(-1)!;
+  const touch = (type: string, pointerId: number, clientX: number, clientY: number, on = [two['.stage']!, own2]): void => on.forEach((e) => e.dispatchEvent(Object.assign(new Event(type), { pointerType: 'touch', isPrimary: pointerId === 1, clientX, clientY, pointerId })));
+  const feet = big.y + (big.size * 0.6 * 1.5) / 2;
+  touch('pointerdown', 1, 140, 140);
+  const stands = big.x;
+  touch('pointerdown', 2, 180, 140, [two['.stage']!]);
+  touch('pointermove', 2, 220, 140);
+  assert.ok(Math.abs(big.size - 0.4) < 1e-9 && big.x === stands, JSON.stringify(big));
+  assert.ok(Math.abs(big.y + (big.size * 0.6 * 1.5) / 2 - feet) < 1e-9, 'on the same feet');
+  touch('pointerup', 2, 220, 140);
+  touch('pointermove', 1, 40, 40);
+  touch('pointerup', 1, 40, 40);
+  assert.deepEqual([big.x, roars], [stands, []]);
+  touch('pointerdown', 1, 140, 140);
+  touch('pointermove', 1, 140, 20);
+  touch('pointerup', 1, 140, 20);
+  assert.ok(Math.abs(big.y + (big.size * 0.6 * 1.5) / 2 - 0.54) < 1e-9, `on the ground: ${big.y}`);
+  two['.stage']!.isConnected = false;
+  left();
 
   // The mountain erupts: the others turn to it, the one that eats goes on eating, and nothing is saved.
   set('matchMedia', () => ({ matches: false }));

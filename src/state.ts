@@ -33,7 +33,7 @@ export function enter(items: SceneItem[], item: SceneItem, held: ReadonlySet<Sce
   items.push(item);
   return out;
 }
-export const MIN_SIZE = 0.12;
+export const MIN_SIZE = 0.01;
 export const MAX_SIZE = 0.8;
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number): number =>

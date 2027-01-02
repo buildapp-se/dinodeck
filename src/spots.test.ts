@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DINOS } from './catalog.ts';
 import type { Period } from './dinos.ts';
 import { LANDS } from './landscape.ts';
-import { berth, clearest, crowded, frameOf, overlap, type Area } from './spots.ts';
-import { MIN_SIZE } from './state.ts';
+import { afloat, berth, clearest, crowded, depthAt, frameOf, moor, overlap, ownSize, type Area } from './spots.ts';
+import { MAX_SIZE, MIN_SIZE } from './state.ts';
 
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
 
@@ -14,8 +15,38 @@ test('overlap: the share of the smaller box', () => {
   assert.equal(overlap(a, { left: 100, top: 0, width: 50, height: 50 }), 0);
 });
 
+const SCREENS = [[346, 324, 66], [377, 560, 66], [768, 808, 92], [960, 640, 92]] as const;
+
+test('ownSize: of all 70 the longer animal is the wider one, on every screen and in a full scene, and the largest fits', () => {
+  const all = [...DINOS].sort((a, b) => a.lengthM - b.lengthM);
+  for (const [w, h, strip] of SCREENS) {
+    const f = frameOf(w, h);
+    const px = (d: (typeof DINOS)[number]): number => ownSize(f, d.lengthM) * f.worldWidth;
+    all.slice(1).forEach((d, i) => assert.ok(d.lengthM === all[i]!.lengthM || px(d) > px(all[i]!) + 0.05, `${d.id} over ${all[i]!.id}: ${px(d)}`));
+    const [least, most] = [px(all[0]!), px(all.at(-1)!)];
+    assert.ok(most > 4 * least && most <= w - strip && ownSize(f, 35) * 1.2 <= MAX_SIZE, `${w}: ${least} to ${most}`);
+    assert.ok(ownSize(f, all[0]!.lengthM) * crowded(20) * 0.7 > MIN_SIZE, 'never stopped by the smallest size, or two would be as big');
+    for (const bg of Object.keys(LANDS) as Period[]) assert.ok(depthAt(f, bg, 0.97 * h) > 0.99 && depthAt(f, bg, 0) < 0.71);
+  }
+});
+
+test('a sea animal comes to the water of every landscape, the prize stands large in front, and another landscape moves swimmers to its water', () => {
+  for (const [w, h] of SCREENS) for (const bg of Object.keys(LANDS) as Period[]) for (const first of [true, false]) {
+    const f = frameOf(w, h);
+    const rnd = seeded(5);
+    const [x0, y, x1] = LANDS[bg].swim;
+    const fish = berth(f, bg, { group: 'marine', size: ownSize(f, 13), ratio: 0.45 }, [], rnd, first);
+    const high = (fish.size * f.worldWidth * 0.45) / f.worldHeight;
+    assert.ok(fish.x > x0 && fish.x < x1 && Math.abs(fish.y - afloat(bg, high)) < 1e-9 && fish.y < y, `${w}x${h} ${bg} ${JSON.stringify(fish)}`);
+    for (const to of Object.keys(LANDS) as Period[]) { const x = moor(f, bg, to, fish.x); assert.ok(x > LANDS[to].swim[0] - 0.01 && x < LANDS[to].swim[2] + 0.01); }
+    const size = ownSize(f, 9);
+    const star = berth(f, bg, { group: 'dinosaur', size, ratio: 0.6 }, [], rnd, true);
+    assert.ok(star.size > 1.15 * size && f.top + star.y * f.worldHeight > h * 0.5, JSON.stringify(star));
+  }
+});
+
 test('berth: twelve animals one after another stand apart, whole on the screen and where they belong, on every screen', () => {
-  for (const [w, h, strip] of [[346, 400, 66], [377, 560, 66], [768, 800, 92], [960, 640, 92]] as const) for (const bg of Object.keys(LANDS) as Period[]) for (let seed = 0; seed < 8; seed++) {
+  for (const [w, h, strip] of SCREENS) for (const bg of Object.keys(LANDS) as Period[]) for (let seed = 0; seed < 8; seed++) {
     const f = frameOf(w, h);
     const rnd = seeded(seed);
     const all: { x: number; y: number; size: number; ratio: number }[] = [];
@@ -23,10 +54,11 @@ test('berth: twelve animals one after another stand apart, whole on the screen a
     for (let i = 0; i < 12; i++) {
       const group = i % 6 === 4 ? 'pterosaur' : i % 6 === 5 ? 'marine' : 'dinosaur';
       const ratio = 0.5 + 0.5 * rnd();
-      const spot = { ...berth(f, bg, { group, size: 0.15 + 0.35 * rnd(), ratio }, all, strip, rnd), ratio };
+      const spot = { ...berth(f, bg, { group, size: ownSize(f, 1 + 20 * rnd()) * crowded(12), ratio }, all, rnd), ratio };
       const b = box(spot);
       const where = `${w}x${h} ${bg} ${seed}: ${group} ${i} ${JSON.stringify(b)}`;
-      assert.ok(b.left >= strip - 1 && b.left + b.width <= w, where);
+      assert.ok(b.left >= (group === 'dinosaur' ? 5 : strip - 1) && b.left + b.width <= w, where);
+      if (group === 'dinosaur' && b.top < h / 2 && b.top + b.height > h / 2) assert.ok(b.left >= strip - 1, `${where}: beside the food buttons`);
       assert.ok(b.top >= 0 && b.top + b.height <= h, where);
       assert.ok(spot.size >= MIN_SIZE, where);
       if (group === 'dinosaur') assert.ok(b.top + b.height > f.top + LANDS[bg].water[3] * f.worldHeight, `${where}: feet on the ground`);
@@ -35,18 +67,18 @@ test('berth: twelve animals one after another stand apart, whole on the screen a
       all.push(spot);
     }
   }
-  assert.ok(crowded(1) === 1 && crowded(11) < 0.6 && crowded(11) >= 0.45);
+  assert.ok(crowded(1) === 1 && crowded(4) === 1 && crowded(11) < 0.7 && crowded(20) > 0.5);
 });
 
 test('berth: the first animals stand in front, beside each other, and clearest finds the open ground', () => {
-  for (const [w, h, strip] of [[377, 560, 66], [960, 640, 92]] as const) for (let seed = 0; seed < 20; seed++) {
+  for (const [w, h] of [[377, 560], [960, 640]] as const) for (let seed = 0; seed < 20; seed++) {
     const f = frameOf(w, h);
     const rnd = seeded(seed);
     const all: { x: number; y: number; size: number; ratio: number }[] = [];
     const feet = (o: (typeof all)[number]): number => f.top + o.y * f.worldHeight + (o.size * f.worldWidth * o.ratio) / 2;
     const ground = f.top + LANDS.cretaceous.water[3] * f.worldHeight;
-    all.push({ ...berth(f, 'cretaceous', { group: 'dinosaur', size: 0.3, ratio: 0.6 }, all, strip, rnd), ratio: 0.6 });
-    all.push({ ...berth(f, 'cretaceous', { group: 'dinosaur', size: 0.2, ratio: 0.6 }, all, strip, rnd), ratio: 0.6 });
+    all.push({ ...berth(f, 'cretaceous', { group: 'dinosaur', size: ownSize(f, 9), ratio: 0.6 }, all, rnd), ratio: 0.6 });
+    all.push({ ...berth(f, 'cretaceous', { group: 'dinosaur', size: ownSize(f, 4), ratio: 0.6 }, all, rnd), ratio: 0.6 });
     assert.ok(feet(all[0]!) > (ground + h) / 2, `${w} ${seed}: in the near half, ${feet(all[0]!)}`);
     assert.ok(overlap(...(all.map((o) => ({ left: o.x - o.size / 2, top: (o.y * f.worldHeight) / f.worldWidth - (o.size * o.ratio) / 2, width: o.size, height: o.size * o.ratio })) as [Area, Area])) < 0.1, `${w} ${seed}`);
   }
