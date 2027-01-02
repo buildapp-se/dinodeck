@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import type { Dino } from './dinos.ts';
-import { busiest, BOUNDS, MAX_PX_PER_MYA, layoutTimelineCompact, maxShift, midMya, xOf } from './timeline.ts';
+import { busiest, BOUNDS, FOLD_W, foldGaps, myaAt, xAt, MAX_PX_PER_MYA, layoutTimelineCompact, maxShift, midMya, xOf } from './timeline.ts';
 
 test('every animal sits inside the period its card names', () => {
   for (const d of DINOS) {
@@ -95,10 +95,10 @@ test('allows shift up to exactly 60 px and rejects shifts exceeding 60 px', () =
   );
 });
 
-test('lane selection minimizes shift and prefers lower lanes on ties', () => {
+test('lane selection minimizes shift, and among equal rows a walker stands on the ground and a flyer is in the sky', () => {
   // Two animals with identical desired time in Jurassic:
-  // First animal finds shift 0 in all lanes, so it picks lane 0 (tie-break to earlier lane).
-  // Second animal finds lane 0 shifted by 46px, but lane 1 free with shift 0, so it picks lane 1.
+  // First animal finds shift 0 in all lanes, so it picks the lowest but one (the lowest is over the painting's edge).
+  // Second animal finds that lane shifted by 46px, but the other free with shift 0.
   const d1 = { id: 'd1', period: 'jurassic', fromMya: 160, toMya: 160 } as Dino;
   const d2 = { id: 'd2', period: 'jurassic', fromMya: 160, toMya: 160 } as Dino;
   const placed = layoutTimelineCompact([d1, d2], 10, 40, 2);
@@ -106,6 +106,8 @@ test('lane selection minimizes shift and prefers lower lanes on ties', () => {
     { id: 'd1', x: 920, lane: 0 },
     { id: 'd2', x: 920, lane: 1 },
   ]);
+  const flyer = { ...d1, id: 'f', group: 'pterosaur' } as Dino;
+  assert.deepEqual(layoutTimelineCompact([d1, flyer], 10, 40, 4).items.map((i) => i.lane), [2, 0]);
 });
 
 test('throws descriptive error when timeline has no room for an animal', () => {
@@ -125,4 +127,35 @@ test('the timeline opens where the child has most animals, and among equals wher
   const at = (x: number, open: boolean) => ({ x, open });
   assert.equal(busiest([at(0, true), at(500, true), at(560, true), at(900, false), at(910, false), at(920, false)], 100), 530);
   assert.equal(busiest([at(0, true), at(500, true), at(540, false)], 100), 520);
+});
+
+test('the folded strip leaves no wide empty stretch, keeps the order and never folds across a border', () => {
+  for (const [px, w, lanes] of [[56, 104, 5], [52, 104, 4], [56, 112, 4]] as const) {
+    const even = layoutTimelineCompact(DINOS, px, w, lanes).items;
+    const { items, folds, knots } = foldGaps(even, w, px);
+    assert.deepEqual(items.map((i) => i.id), [...even].sort((a, b) => a.x - b.x).map((i) => i.id));
+    const end = knots.at(-1)![1];
+    let free = 0;
+    for (const i of [...items, { x: end + w / 2 }]) {
+      assert.ok(i.x - w / 2 - free < 280, `empty ${i.x - w / 2 - free} px before ${i.x}`);
+      free = Math.max(free, i.x + w / 2);
+    }
+    for (const f of folds) {
+      assert.ok(items.every((i) => i.x + w / 2 <= f.x || i.x - w / 2 >= f.x + f.w), 'a card under a fold');
+      const [from, to] = [myaAt(knots, f.x), myaAt(knots, f.x + FOLD_W)];
+      assert.ok(Math.abs(from - to - f.my) < 1e-6, 'a fold says the years it hides');
+      assert.ok([201, 145, 66].every((b) => !(from > b && to < b)), 'a fold over a border');
+    }
+    // A card stands as far from its date as before.
+    for (const i of items) assert.ok(Math.abs(i.x - xAt(knots, midMya(DINOS.find((d) => d.id === i.id)!))) <= maxShift(lanes) + 1e-6, i.id);
+  }
+});
+
+test('a date and its place on the folded strip lead to each other', () => {
+  const knots = [[252, 0], [200, 100], [150, 150], [66, 400], [66, 660], [0, 700]] as const;
+  for (const m of [252, 226, 175, 100, 66]) assert.ok(Math.abs(myaAt(knots, xAt(knots, m)) - m) < 1e-9, String(m));
+  assert.equal(xAt(knots, 66), 400);
+  assert.equal(myaAt(knots, 500), 66); // the asteroid's own picture
+  assert.equal(myaAt(knots, -20), 252);
+  assert.equal(myaAt(knots, 9999), 0);
 });

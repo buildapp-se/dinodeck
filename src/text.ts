@@ -198,10 +198,35 @@ export const UI = {
   },
   done: { sv: 'Klar', en: 'Done' },
   version: { sv: 'Version', en: 'Version' },
+  // The timeline's last stretch, the deck's locked cards, the collection's eggs and the parents' page (2027-01-02).
+  afterDinos: { sv: 'Efter dinosaurierna', en: 'After the dinosaurs' },
+  skips: { sv: 'Här hoppar vi över', en: 'Here we skip' },
+  whatHappened: { sv: 'Vad hände?', en: 'What happened?' },
+  impact1: { sv: 'För 66 miljoner år sedan kom en jättestor sten från rymden.', en: '66 million years ago a giant rock came from space.' },
+  impact2: { sv: 'Den slog ned där Mexiko ligger i dag. Damm flög högt upp i himlen.', en: 'It hit the place we call Mexico today. Dust flew high up into the sky.' },
+  impact3: { sv: 'Dammet skymde solen. Växter dog, och maten tog slut. Nästan alla dinosaurier dog ut.', en: 'The dust hid the sun. Plants died, and the food ran out. Nearly all dinosaurs died out.' },
+  impact4: { sv: 'Sedan blev det ljust igen. Ormbunkarna kom tillbaka först.', en: 'Then it grew light again. Ferns came back first.' },
+  impact5: { sv: 'Några fåglar klarade sig! De var små, och forskare tror att de åt frön. Fåglarna i dag är deras släktingar.', en: 'Some birds made it! They were small, and scientists think they ate seeds. The birds of today are their relatives.' },
+  penguins: { sv: 'Tidiga pingviner', en: 'Early penguins' },
+  penguinsDate: { sv: 'för 62 miljoner år sedan', en: '62 million years ago' },
+  penguinsSay: { sv: 'Fåglarna levde vidare. De här dök i havet, men kunde nog inte flyga.', en: 'The birds lived on. These dived in the sea, but probably could not fly.' },
+  sabre: { sv: 'Sabeltandad katt', en: 'Sabre-toothed cat' },
+  sabreDate: { sv: 'för 2,5 miljoner år sedan', en: '2.5 million years ago' },
+  sabreSay: { sv: 'De längsta tänderna var 28 centimeter, nästan som en linjal.', en: 'The longest teeth were 28 centimetres, almost like a ruler.' },
+  mammoth: { sv: 'Mammut', en: 'Woolly mammoth' },
+  mammothDate: { sv: 'för 800 000 år sedan', en: '800,000 years ago' },
+  mammothSay: { sv: 'Den hade tjock päls. De sista dog för 4 000 år sedan.', en: 'It had thick fur. The last ones died 4,000 years ago.' },
+  people: { sv: 'De första människorna', en: 'The first people' },
+  peopleDate: { sv: 'för 300 000 år sedan', en: '300,000 years ago' },
+  peopleSay: { sv: 'Ingen människa har träffat en T. rex. Den var borta för länge sedan.', en: 'No person has ever met a T. rex. It was gone long before.' },
+  child: { sv: 'Du!', en: 'You!' },
+  childDate: { sv: 'i dag', en: 'today' },
+  childSay: { sv: 'Dinosaurier finns kvar i dag: vi kallar dem fåglar.', en: 'There are still dinosaurs today: we call them birds.' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
 } satisfies Record<string, Record<Lang, string>>;
 
-export const t = (lang: Lang, key: keyof typeof UI): string => UI[key][lang];
+export type UiKey = keyof typeof UI;
+export const t = (lang: Lang, key: UiKey): string => UI[key][lang];
 
 const PERIOD: Record<Period, Record<Lang, string>> = {
   triassic: { sv: 'Trias', en: 'Triassic' },

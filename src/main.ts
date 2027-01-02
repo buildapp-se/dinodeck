@@ -302,8 +302,9 @@ function showFace(card: HTMLElement, back: boolean): void {
   card.querySelector<HTMLElement>('.back')!.inert = !back;
 }
 
-/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). */
-const say = (key: string): void => { if (!state.muted) play(`audio/prompt-${key}-${lang()}.mp3`); };
+/** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
+const say = (key: string): void => { if (!state.muted && hasLine(key)) play(`audio/prompt-${key}-${lang()}.mp3`); };
+const hasLine = (key: string): boolean => __PROMPTS__.includes(`${key}-${lang()}`);
 
 /** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. */
 function roar(id: string, picture: HTMLElement): void {
@@ -862,7 +863,7 @@ function render(visit = true): void {
     const [, , selectId, mine] = hash.split('/');
     const open = DINOS.filter(isOpen);
     renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
-  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
+  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute), say, hasLine, chime: (kind) => { if (!state.muted) chime(kind); }, peep: () => { if (!state.muted) peep('bird', 1); } });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
     if (backInGrid) {
@@ -906,6 +907,8 @@ document.addEventListener('keydown', (e) => {
   if (card) flyOff(card, dir, handlers);
   // On an animal's page they turn to the next or the previous one.
   view.querySelector<HTMLAnchorElement>(`.step[rel="${dir > 0 ? 'next' : 'prev'}"]`)?.click();
+  // On the timeline they go along the strip.
+  view.querySelector('.strip')?.scrollBy({ left: dir * innerWidth * 0.6, behavior: 'smooth' });
 });
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 
