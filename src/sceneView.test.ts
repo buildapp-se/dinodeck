@@ -62,7 +62,7 @@ test('a prize for a full scene sends the oldest animal away, a scene that is lef
   const box = { left: 0, top: 0, width: 300, height: 200 };
   const items: ReturnType<typeof element>[] = [];
   const element = () => Object.assign(new EventTarget(), {
-    style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {}, remove() {} }, isConnected: true, hidden: false, textContent: '',
+    style: {}, dataset: {} as Record<string, string>, classList: { toggle() {}, add() {}, remove() {} }, isConnected: true, hidden: false, textContent: '', src: '',
     getBoundingClientRect: () => box, setAttribute() {}, contains: () => false, append(el: never) { items.push(el); }, querySelectorAll: () => [], setPointerCapture() {}, remove() {}, animate() {},
   });
   let keys = 0;

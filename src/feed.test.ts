@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
-import { FOODS, MOUTHS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, menu } from './feed.ts';
+import { FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, menu } from './feed.ts';
 import { startSize } from './sceneView.ts';
 
 const dino = (id: string) => DINOS.find((d) => d.id === id)!;
@@ -47,10 +47,6 @@ test('pickNewcomer: only open animals, on land before the sea, from the scene\'s
   assert.equal(pickNewcomer([dino('triceratops')], 'meat', 'cretaceous', () => 0), undefined);
 });
 
-test('MOUTHS names animals that exist', () => {
-  for (const id of Object.keys(MOUTHS)) assert.ok(dino(id), id);
-});
-
 test('stepTo arrives and never overshoots', () => {
   const to = { x: 0.8, y: 0.6 };
   assert.deepEqual(stepTo({ x: 0.79, y: 0.6 }, to, 0.001, 50), to);
@@ -68,7 +64,7 @@ const wide = { worldWidth: 900, worldHeight: 600, left: 0, top: -110 }; // a 900
 
 test('standAt puts the snout at the food, whichever way the animal faces, and a walker\'s feet level with it', () => {
   const food = { x: 0.5, y: 0.8, h: 0.08 };
-  const look = { ratio: 0.6, mouth: { x: 0.02, y: 0.3 } };
+  const look = { ratio: 0.6, mouth: { x: 0.02, y: 0.3 }, eye: { x: 0.1, y: 0.2 } };
   for (const flip of [false, true]) {
     const p = standAt(wide, food, 0.3, look, flip, false);
     assert.ok(Math.abs(mouthAt(wide, { ...p, flip }, 0.3, look).x - food.x) < 1e-9);

@@ -1,6 +1,8 @@
-import { COLS, STUCK_MS, centre, enough, finishCells, newBath, nextPhase, rub, shareDone, undone, type Bath, type Point } from './bath.ts';
+import { COLS, STUCK_MS, centre, enough, finishCells, newBath, nextPhase, planBath, rub, shareDone, undone, type Bath, type Coat, type Friend, type Point } from './bath.ts';
 import { burstHtml } from './challengeView.ts';
 import type { Dino, Lang } from './dinos.ts';
+import { makeBather, type Bather, type Hold } from './gait.ts';
+import { guardEnd } from './guard.ts';
 import { icon } from './icons.ts';
 import { lookOf } from './sceneView.ts';
 import { wakeSound } from './sound.ts';
@@ -15,24 +17,46 @@ export interface BathContext {
   scene: string;
   /** Puts the animal in the picture: the child's own painting when there is one. */
   showArt(img: HTMLImageElement): void;
-  roar(id: string, el: HTMLElement): void;
-  chime(kind: 'scrub' | 'splash' | 'rain'): void;
+  /** `named`: and then its name. */
+  roar(id: string, el: HTMLElement, named?: boolean): void;
+  chime(kind: 'scrub' | 'splash' | 'rain' | 'right' | 'munch'): void;
   hush(): void;
   /** Reads the instruction aloud, for the child who cannot read it. */
-  say(key: 'rub' | 'rinse'): void;
+  say(key: 'rub' | 'rinse' | 'dry'): void;
 }
 
 /** The mud and the foam are drawn at this size (longest side) and stretched over the picture, so a turned screen changes nothing. */
 const SIZE = 640;
-/** How much of the animal is muddy at the start. */
-const MUDDY = 0.7;
+/** How much of the animal is covered at the start. */
+const MUDDY: Record<Coat, number> = { brown: 0.7, red: 0.62, grey: 0.72, paint: 0.58 };
+/** Deep and thin, as red, green, blue. Paint comes in several pots. */
+const COLOURS: Record<Coat, readonly (readonly [number, number, number])[]> = {
+  brown: [[52, 30, 15], [124, 80, 46]],
+  red: [[104, 38, 18], [176, 84, 46]],
+  grey: [[54, 62, 68], [124, 134, 138]],
+  paint: [[24, 92, 190], [66, 150, 236], [196, 40, 92], [244, 96, 150], [206, 138, 0], [255, 205, 48], [22, 128, 84], [70, 190, 120]],
+};
 const REST_MS = 500;
 const SOUND_MS = 300;
-/** As in the run: a child who is still rubbing must not press the end panel away. */
-const END_MS = 1000;
+/** It draws its breath, and then it sneezes the foam away. */
+const ACHOO_MS = 480;
+/** Baths finished since the app was opened: each new one has something new in it. */
+let baths = 0;
 
 const SPONGE = '<svg class="sponge" viewBox="0 0 100 76" aria-hidden="true"><path d="M14 12Q50 2 86 12q12 4 11 24t-9 30q-38 10-76 0Q3 58 3 36T14 12z" fill="#f2c14a"/><path d="M5 48q45 14 90 0-2 13-7 18-38 10-76 0-5-5-7-18z" fill="#cf9327"/><g fill="#c98d24"><ellipse cx="26" cy="25" rx="7" ry="5"/><ellipse cx="50" cy="17" rx="4" ry="3"/><ellipse cx="68" cy="28" rx="8" ry="6"/><ellipse cx="44" cy="37" rx="5" ry="4"/><ellipse cx="85" cy="40" rx="4" ry="4"/><ellipse cx="18" cy="42" rx="4" ry="3"/></g></svg>';
 const SHOWER = '<svg class="head" viewBox="0 0 100 76" aria-hidden="true"><path d="M52 30Q56 6 94 5" fill="none" stroke="#4c6b7c" stroke-width="11" stroke-linecap="round"/><path d="M10 58q4-32 40-32t40 32z" fill="#7f9fb0"/><path d="M20 50q6-17 26-18" fill="none" stroke="#dcebf2" stroke-width="5" stroke-linecap="round"/><rect x="5" y="56" width="90" height="12" rx="6" fill="#4c6b7c"/></svg>';
+
+const BRUSH = '<svg class="scrub" viewBox="0 0 100 76" aria-hidden="true"><g stroke="#f7efdc" stroke-width="5" stroke-linecap="round"><path d="M12 46v22M21 46v25M30 46v22M39 46v25M48 46v22M57 46v25M66 46v22M75 46v25M84 46v22"/></g><path d="M6 32q0-10 10-10h10Q50 2 76 22h8q10 0 10 10v10q0 6-6 6H12q-6 0-6-6z" fill="#3f8f84"/><path d="M36 25q14-11 30 0-14 7-30 0z" fill="#a9cfdc"/><path d="M14 28h16M72 28h10" stroke="#8fd0c5" stroke-width="4" stroke-linecap="round"/></svg>';
+const BUCKET = '<svg class="pail" viewBox="0 0 100 76" aria-hidden="true"><g transform="rotate(-118 54 36)"><path d="M30 12h52l-8 50H38z" fill="#e2574c"/><path d="M32 24h48l-2 11H34z" fill="#fff" opacity=".35"/><ellipse cx="56" cy="12" rx="26" ry="7" fill="#8fd3ea" stroke="#b23a31" stroke-width="4"/></g></svg>';
+const TOWEL = '<svg class="cloth" viewBox="0 0 100 76" aria-hidden="true"><path d="M8 18q20-14 42-4t42-2q6 24 0 50-22 12-42 2T8 66Q2 42 8 18z" fill="#f48fb1"/><path d="M8 30q21-13 43-3t42-2v9q-22 12-42 2T7 40zM7 52q22-13 43-3t43-2v6q-22 12-43 3T8 60z" fill="#fff" opacity=".75"/></svg>';
+const PALS: Record<Friend, string> = {
+  duck: '<path d="M6 32q-3-10 8-8l12 2Q24 6 38 5t15 12q0 7-6 11 6 14-9 18H20Q9 46 6 32z" fill="#ffd23f"/><path d="M51 15l8 2q2 4-2 5l-7 1z" fill="#f08a24"/><circle cx="43" cy="14" r="2.6" fill="#2e2a20"/><path d="M16 33q8 8 18 1" fill="none" stroke="#d99e12" stroke-width="3" stroke-linecap="round"/>',
+  frog: '<path d="M8 40Q4 22 20 16q-2-12 8-10 2 0 4 4 2-4 5-4 9-2 8 10 13 6 9 24l4 5H4z" fill="#6cbf4b"/><circle cx="25" cy="13" r="5" fill="#fff"/><circle cx="41" cy="13" r="5" fill="#fff"/><circle cx="25" cy="13" r="2.5" fill="#2e2a20"/><circle cx="41" cy="13" r="2.5" fill="#2e2a20"/><path d="M22 27q11 8 22 0" fill="none" stroke="#2f6b25" stroke-width="3" stroke-linecap="round"/><path d="M18 45q-2-9 5-9M48 45q2-9-5-9" fill="none" stroke="#479332" stroke-width="3" stroke-linecap="round"/>',
+  snail: '<path d="M4 45q-1-7 8-7h30q7-1 7-12l-1-9 3-1 3 9 4-8 3 2-4 12q-1 14-13 14z" fill="#e9bf87"/><circle cx="24" cy="26" r="17" fill="#c9683f"/><path d="M24 26q5-5 8 1t-6 9-14-5 3-16 17 1" fill="none" stroke="#f6d9ae" stroke-width="3.5" stroke-linecap="round"/><circle cx="53" cy="33" r="1.8" fill="#2e2a20"/>',
+  fish: '<path d="M4 12q12 2 14 11Q28 8 44 12q13 4 14 14-3 11-16 14-15 2-24-10-2 9-14 11 5-15 0-29z" fill="#ff8f4a"/><path d="M30 11q-5 14 1 29M40 11q-4 14 1 29" fill="none" stroke="#fff" stroke-width="5"/><circle cx="50" cy="22" r="3" fill="#2e2a20"/>',
+};
+const pal = (f: Friend): string => `<svg viewBox="0 0 62 50">${PALS[f]}</svg>`;
+const LEAVES = ['#5d9b3c', '#d98a2b', '#8fb53a', '#b9532c'].map((c) => `<svg viewBox="0 0 50 30"><path d="M2 15Q16-4 42 12l7 2-7 3Q16 34 2 15z" fill="${c}"/><path d="M8 15h36M18 15l6-6M18 15l6 7M28 15l6-5M28 15l6 6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>`);
 
 const paper = (w: number, h: number): CanvasRenderingContext2D | null => Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext?.('2d') ?? null;
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -49,9 +73,12 @@ function hills(x: number, y: number): number {
   return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v);
 }
 
-/** Thick wet mud over most of the animal, thickest low down and thin round the face. Lit from the upper left, like the paintings. */
-function mudCoat(g: CanvasRenderingContext2D, alpha: Uint8ClampedArray, face: Point): Uint8Array {
+/** Thick wet mud (or paint) over most of the animal, thickest low down and thin round the face, never twice in the same places. Lit from the upper left, like the paintings. */
+function mudCoat(g: CanvasRenderingContext2D, alpha: Uint8ClampedArray, face: Point, coat: Coat): Uint8Array {
   const { width: w, height: h } = g.canvas;
+  const [ox, oy] = [Math.floor(Math.random() * 900), Math.floor(Math.random() * 900)];
+  const size = coat === 'paint' ? 7 : 6 + Math.random() * 4;
+  const colours = COLOURS[coat];
   const lie = new Float32Array(w * h);
   const on: number[] = [];
   for (let i = 0; i < lie.length; i++) {
@@ -59,10 +86,10 @@ function mudCoat(g: CanvasRenderingContext2D, alpha: Uint8ClampedArray, face: Po
     const x = (i % w) / SIZE;
     const y = Math.floor(i / w) / SIZE;
     const bare = Math.max(0, 1 - Math.hypot(x - face.x / SIZE - 0.08, y - face.y / SIZE + 0.03) / 0.2);
-    lie[i] = 0.62 * hills(x * 8, y * 8) + 0.26 * hills(x * 19 + 7, y * 19) + 0.12 * hills(x * 45, y * 45 + 3) + (0.2 * y * SIZE) / h - 0.5 * bare;
+    lie[i] = 0.62 * hills(x * size + ox, y * size + oy) + 0.26 * hills(x * 19 + ox, y * 19 + oy) + 0.12 * hills(x * 45, y * 45 + 3) + (0.2 * y * SIZE) / h - 0.5 * bare;
     if (alpha[i * 4 + 3]! > 128 && i % 3 === 0) on.push(lie[i]!);
   }
-  const shore = on.sort((a, b) => a - b)[Math.floor((1 - MUDDY) * on.length)] ?? 0;
+  const shore = on.sort((a, b) => a - b)[Math.floor((1 - MUDDY[coat]) * on.length)] ?? 0;
   const high = lie.map((v, i) => v < shore ? 0 : 0.75 * smooth((v - shore) / 0.14) + 0.3 * hills((i % w) / 17, Math.floor(i / w) / 13));
   const paint = g.createImageData(w, h);
   const muddy = new Uint8Array(w * h);
@@ -75,9 +102,11 @@ function mudCoat(g: CanvasRenderingContext2D, alpha: Uint8ClampedArray, face: Po
     const deep = smooth((lie[i]! - shore) / 0.08);
     const light = Math.max(-0.3, Math.min(0.3, slope * 1.5));
     const wet = smooth((slope - 0.055) / 0.07) * 0.7;
-    paint.data[i * 4] = mix(mix(52, 124, deep) * (1 + light), 246, wet);
-    paint.data[i * 4 + 1] = mix(mix(30, 80, deep) * (1 + light), 220, wet);
-    paint.data[i * 4 + 2] = mix(mix(15, 46, deep) * (1 + light), 184, wet);
+    const [px, py] = [((i % w) / SIZE) * 5 + ox, (Math.floor(i / w) / SIZE) * 5 + oy];
+    // Patches with crooked edges, each from its own pot.
+    const pot = colours.length > 2 ? 2 * Math.floor(3.99 * hash(Math.floor(px + 1.1 * hills(px * 2, py * 2)), Math.floor(py + 1.1 * hills(py * 2, px * 2)))) : 0;
+    const [thin, thick] = [colours[pot]!, colours[pot + 1]!];
+    for (let k = 0; k < 3; k++) paint.data[i * 4 + k] = mix(mix(thin[k]!, thick[k]!, deep) * (1 + light), [246, 226, 200][k]!, wet);
     paint.data[i * 4 + 3] = 255 * smooth(over);
   }
   g.putImageData(paint, 0, 0);
@@ -86,16 +115,18 @@ function mudCoat(g: CanvasRenderingContext2D, alpha: Uint8ClampedArray, face: Po
 
 export function renderBath(view: HTMLElement, ctx: BathContext): void {
   const { lang: l, dino: d } = ctx;
+  const plan = planBath(baths, Math.random);
   view.innerHTML = `
     <section class="bath">
       <h2 class="visually-hidden">${t(l, 'bath')} <span lang="la">${d.name}</span></h2>
       <div class="run-top"><a class="chip" href="${ctx.back}">${icon('next')} ${t(l, 'back')}</a></div>
       <div class="stage bath-stage">
         <i class="pool"></i>
-        <div class="washed"><div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><canvas aria-hidden="true"></canvas></div></div>
+        <div class="washed"><div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><canvas aria-hidden="true"></canvas></div><div class="stuck" aria-hidden="true"></div></div>
         <i class="pool near"></i>
+        <div class="pals" aria-hidden="true"></div>
         <div class="bits" aria-hidden="true"></div>
-        <div class="bath-tool idle" aria-hidden="true">${SPONGE}${SHOWER}<i class="water"></i><span class="point">${icon('hand')}</span></div>
+        <div class="bath-tool idle ${plan.tool}" aria-hidden="true">${plan.tool === 'brush' ? BRUSH : SPONGE}${plan.rinse === 'bucket' ? BUCKET : SHOWER}${plan.towel ? TOWEL : ''}<i class="water"></i><span class="point">${icon('hand')}</span></div>
         <p class="run-hint" role="status">${t(l, 'rub')}!</p>
         <button type="button" class="big bath-do">${t(l, 'rub')}</button>
         <div class="run-end">
@@ -112,6 +143,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   const [root, stage, washed, art, bits, tool, hint, button, end] = ['.bath', '.bath-stage', '.washed', '.bath .art', '.bits', '.bath-tool', '.bath .run-hint', '.bath-do', '.run-end'].map((s) => $(s)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const img = $<HTMLImageElement>('.bath .art img');
   const canvas = $<HTMLCanvasElement>('.bath .art canvas');
+  const [stuck, pals] = [$('.stuck'), $('.pals')];
   const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let bath: Bath | null = null;
@@ -124,11 +156,16 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   const fingers = new Map<number, Point>();
   let sounded = -SOUND_MS;
   let bubbled = 0;
-  let ended = 0;
-  /** When the last spot got clean, and how many times the child has been stuck in this phase. */
+  const showEnd = guardEnd(end);
+  /** When the last spot got clean, and when the child began with this phase (0: not yet). */
   let progress = performance.now();
-  let stuck = 0;
-  let eased = 0;
+  let began = 0;
+  /** The picture that leans and squints, where there is WebGL. */
+  let body: Bather | null = null;
+  let dirty = true;
+  /** What lies on the animal: leaves, and friends under the mud. Where, in cells. */
+  const things: { el: HTMLElement; at: Point; friend: boolean }[] = [];
+  let sneezed = 0;
 
   const after = (ms: number, what: () => void): void => void setTimeout(() => { if (stage.isConnected) what(); }, ms);
   /** How wide the sponge rubs, from the middle, in px: never less than a fingertip. */
@@ -143,6 +180,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     g.drawImage(foam.canvas, 0, 0);
     g.globalCompositeOperation = 'destination-in';
     g.drawImage(img, 0, 0, w, h);
+    dirty = true;
   };
 
   /** One round bubble of foam, and the mud under it gone. The blue rim shows it on a pale animal. */
@@ -165,7 +203,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     const cell = canvas.width / COLS;
     for (const i of cells) {
       const c = centre(bath!, i);
-      if (bath!.phase === 'foam') rinse(c.x * cell, c.y * cell, cell * 0.85);
+      if (bath!.phase !== 'mud') rinse(c.x * cell, c.y * cell, cell * 0.85);
       else for (let n = 0; n < 7; n++) puff((c.x + (n ? some(-0.55, 0.55) : 0)) * cell, (c.y + (n ? some(-0.55, 0.55) : 0)) * cell, cell * (n ? some(0.22, 0.5) : 0.72));
     }
   };
@@ -199,7 +237,80 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     if (tool.classList.contains('idle')) setTool(w / 2 + width * 0.12, 0.92 * h - lift - width * ratio * 0.5);
   };
 
+  const jump = (): void => void washed.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-9%) rotate(-3deg)', easing: 'ease-in' }, { transform: 'scale(1.04, .95)', offset: 0.85 }, { transform: 'none' }], { duration: 460 });
+  const shine = (): void => { for (let i = 0; i < 8; i++) after(i * 60, () => bit('twinkle', washed.offsetLeft + washed.clientWidth * some(0.1, 0.9), washed.offsetTop + washed.clientHeight * some(0.1, 0.8), some(22, 40), 0, 0)); };
+
+  /** A leaf falls off, or a friend comes out of the mud and hops down to the pool, where it stays. */
+  const loosen = (one: (typeof things)[number]): void => {
+    things.splice(things.indexOf(one), 1);
+    const { el } = one;
+    if (!one.friend) {
+      if (calm()) return el.remove();
+      el.classList.add('off');
+      el.addEventListener('animationend', () => el.remove());
+      return;
+    }
+    const [from, n] = [el.getBoundingClientRect(), pals.children.length];
+    el.className = `pal pal-${n}`;
+    el.style.left = el.style.top = '';
+    pals.append(el);
+    ctx.chime('right');
+    if (calm()) return;
+    const to = el.getBoundingClientRect();
+    const [dx, dy] = [from.left - to.left, from.top - to.top];
+    el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.8)` }, { transform: `translate(${dx}px, ${dy}px) scale(1.5)`, offset: 0.3, easing: 'ease-out' }, { transform: `translate(${dx / 2}px, ${Math.min(dy, 0) - 70}px) scale(1.3)`, offset: 0.65, easing: 'ease-in' }, { transform: 'none' }], 1100);
+    after(1050, () => { for (let i = 0; i < 7; i++) bit('drip fly', el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight * 0.7, some(5, 10), some(-45, 45), -some(20, 60)); });
+  };
+
+  const aim: Hold = { squint: 0, nod: 0, thrust: 0, breath: 0, lift: 0, foot: 0.3 };
+  const hold: Hold = { ...aim };
+  let lean = 0;
+  let happy = 0;
+  let lastFrame = 0;
+  /** The finger on the picture, as shares of it, and when it last rubbed. */
+  let touch = { x: 0.5, y: 0.5, when: -1e9 };
+  /** The animal is alive: it breathes and blinks, leans into the sponge, squints when it comes near the eye, and lifts a foot that is washed. */
+  const live = (now: number): void => {
+    if (!stage.isConnected) return body?.free();
+    requestAnimationFrame(live);
+    if (!body) return;
+    const dt = Math.min(50, now - lastFrame);
+    lastFrame = now;
+    const look = lookOf(img, d.id);
+    const rubbing = fingers.size > 0 && now - touch.when < 350;
+    const close = Math.hypot(touch.x - look.eye.x, (touch.y - look.eye.y) * look.ratio) < 0.26;
+    const phase = bath?.phase ?? 'mud';
+    Object.assign(aim, {
+      squint: now < happy || (rubbing && (close || phase === 'wet')) ? 1 : now % 3700 < 150 ? 1 : 0,
+      nod: rubbing && close ? 0.025 * Math.sin(now / 110) : phase === 'foam' && rubbing ? 0.02 : 0,
+      thrust: 0,
+      lift: rubbing && touch.y > 0.68 ? 1 : 0,
+    });
+    if (hold.lift < 0.06) hold.foot = touch.x;
+    const sneeze = sneezed && now - sneezed;
+    if (sneeze && sneeze < ACHOO_MS + 260) Object.assign(aim, sneeze < ACHOO_MS ? { thrust: 0.045, nod: -0.035, squint: 1 } : { thrust: -0.07, nod: 0.05, squint: 1 });
+    const k = 1 - Math.exp(-dt / (sneeze && sneeze > ACHOO_MS && sneeze < ACHOO_MS + 260 ? 35 : 90));
+    for (const key of ['squint', 'nod', 'thrust', 'lift'] as const) hold[key] += (aim[key] - hold[key]) * k;
+    hold.breath = 0.007 * (1 + Math.sin(now / 620));
+    lean += ((rubbing ? Math.max(-5, Math.min(5, (touch.x - 0.5) * 11)) + 1.1 * Math.sin(now / 95) : 0) - lean) * k;
+    washed.style.rotate = `${lean.toFixed(2)}deg`;
+    if (dirty) { body.coat(canvas); dirty = false; }
+    body.draw(hold);
+  };
+  /** The foam tickles, once in every bath. */
+  const sneeze = (): void => {
+    if (sneezed || calm() || !body) return;
+    sneezed = performance.now();
+    after(ACHOO_MS, () => {
+      const { mouth } = lookOf(img, d.id);
+      const [x, y] = [washed.offsetLeft + mouth.x * washed.clientWidth, washed.offsetTop + mouth.y * washed.clientHeight];
+      ctx.chime('munch');
+      for (let i = 0; i < 16; i++) bit('bubble', x + some(-6, 14), y + some(-10, 10), some(10, 34), -some(20, Math.max(50, x)), some(-90, 60));
+    });
+  };
+
   const finish = (): void => {
+    baths++;
     ctx.hush();
     tool.hidden = true;
     hint.hidden = true;
@@ -215,9 +326,9 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
       }
       washed.insertAdjacentHTML('beforeend', burstHtml());
     });
-    after(still ? 100 : 1050, () => ctx.roar(d.id, art));
+    after(still ? 100 : 1050, () => { happy = performance.now() + 900; if (!still) shine(); ctx.roar(d.id, art, true); });
     after(still ? 800 : 1500, () => {
-      ended = performance.now();
+      showEnd();
       end.classList.add('on');
       end.querySelector('p')!.innerHTML = `${nameHtml(d.name)} ${t(l, 'isClean')}`;
       end.querySelector('div')!.hidden = false;
@@ -226,28 +337,56 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     });
   };
 
+  /** Drops of water where the foam was. */
+  const wet = (): void => {
+    foam!.globalCompositeOperation = 'source-over';
+    const cell = canvas.width / COLS;
+    for (const i of undone(bath!)) for (let n = 0; n < 3; n++) {
+      const c = centre(bath!, i);
+      const [x, y, r] = [(c.x + some(-0.5, 0.5)) * cell, (c.y + some(-0.5, 0.5)) * cell, cell * some(0.1, 0.24)];
+      const drop = foam!.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r);
+      for (const [at, colour] of [[0, '#fff'], [0.25, '#d8f1fb'], [0.8, '#7cc3e0'], [1, '#3f8fb4']] as const) drop.addColorStop(at, colour);
+      foam!.fillStyle = drop;
+      foam!.beginPath();
+      foam!.arc(x, y, r, 0, 7);
+      foam!.fill();
+    }
+  };
+
   const goOn = (): void => {
+    [...things].forEach((one, i) => after(i * 130, () => { if (things.includes(one)) loosen(one); }));
     nextPhase(bath!);
-    [progress, stuck] = [performance.now(), 0];
-    busy = false;
-    if (bath!.phase === 'clean') { foam!.canvas.width = 0; canvas.hidden = true; busy = true; return finish(); }
+    [progress, began, busy] = [performance.now(), 0, false];
+    const { phase } = bath!;
     mud!.clearRect(0, 0, canvas.width, canvas.height);
+    if (phase === 'clean') {
+      g!.clearRect(0, 0, canvas.width, canvas.height);
+      if (body) { body.coat(canvas); dirty = false; }
+      foam!.canvas.width = 0;
+      canvas.hidden = busy = true;
+      return finish();
+    }
+    if (phase === 'wet') wet();
     show();
     foam!.globalCompositeOperation = 'destination-out';
     foam!.fillStyle = '#000';
-    tool.classList.add('shower');
+    tool.classList.remove(plan.tool, plan.rinse);
+    tool.classList.add(phase === 'wet' ? 'towel' : plan.rinse);
     if (!fingers.size) { tool.classList.add('idle'); fit(); }
-    hint.textContent = `${t(l, 'rinse')}!`;
+    const key = phase === 'wet' ? 'dry' : 'rinse';
+    ctx.hush();
+    hint.textContent = `${t(l, key)}!`;
     hint.classList.remove('gone');
-    button.textContent = t(l, 'rinse');
-    ctx.say('rinse');
+    button.textContent = t(l, key);
+    ctx.say(key);
   };
 
   /** Draws what was rubbed, and goes on to the next phase when enough is done. */
   const rubbed = (cells: readonly number[]): void => {
     cover(cells);
     if (cells.length) progress = performance.now();
-    if (shareDone(bath!) >= enough(stuck)) {
+    if (bath!.phase === 'mud' && shareDone(bath!) > 0.4) sneeze();
+    if (shareDone(bath!) >= enough(began ? performance.now() - began : 0)) {
       busy = true;
       const rest = finishCells(bath!, 1).sort(() => Math.random() - 0.5);
       const all = rest.length;
@@ -274,13 +413,11 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     tool.classList.add('idle');
     setTool(left[0].x, left[0].y);
   };
-  const look = (): void => after(1300, () => {
+  const look = (): void => after(900, () => {
     if (!bath || bath.phase === 'clean') return;
     const wait = performance.now() - progress;
-    if (!busy && wait > STUCK_MS) {
-      if (shareDone(bath) && performance.now() - eased > STUCK_MS) { eased = performance.now(); stuck++; rubbed([]); }
-      if (!busy) point();
-    }
+    if (!busy && began) rubbed([]);
+    if (!busy && wait > STUCK_MS) point();
     look();
   });
 
@@ -295,25 +432,31 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     if (from !== at && from.x === at.x && from.y === at.y) return;
     const px = canvas.width / washed.clientWidth; // px on the paper for each px on the screen
     const cell = canvas.width / COLS;
-    const rinsing = bath.phase === 'foam';
-    const r = reach() * px;
+    const { phase } = bath;
+    const big = phase === 'foam' && plan.rinse === 'bucket';
+    const r = reach() * px * (big ? 1.5 : 1);
     const on = (p: Point): Point => ({ x: ((p.x - washed.offsetLeft) * px) / cell, y: ((p.y - washed.offsetTop) * px) / cell });
     const [a, b] = [on(from), on(at)];
+    for (const one of [...things]) if (!one.friend && Math.hypot(one.at.x - b.x, one.at.y - b.y) < (1.2 * r) / cell) { loosen(one); ctx.chime('scrub'); }
     const { touched, done } = rub(bath, a, b, r / cell);
     if (!touched) return;
+    for (const one of [...things]) if (one.friend && bath.left[COLS * Math.floor(one.at.y) + Math.floor(one.at.x)] === 0) loosen(one);
+    began ||= performance.now();
+    touch = { x: (at.x - washed.offsetLeft) / washed.clientWidth, y: (at.y - washed.offsetTop) / washed.clientHeight, when: performance.now() };
     hint.classList.add('gone');
     const steps = Math.ceil((Math.hypot(b.x - a.x, b.y - a.y) * cell) / (r * 0.45)) || 1;
     for (let i = 1; i <= steps; i++) {
       const [x, y] = [mix(a.x, b.x, i / steps) * cell, mix(a.y, b.y, i / steps) * cell];
-      if (rinsing) rinse(x + some(-0.5, 0.5) * r, y + some(-0.4, 0.8) * r, r * some(0.3, 0.5));
+      if (phase !== 'mud') rinse(x + some(-0.5, 0.5) * r, y + some(-0.4, 0.8) * r, r * some(0.3, 0.5));
       else puff(x + some(-0.75, 0.75) * r, y + some(-0.75, 0.75) * r, r * some(0.2, 0.45));
     }
     const now = performance.now();
-    if (now - sounded > SOUND_MS) { sounded = now; ctx.chime(rinsing ? 'rain' : 'scrub'); }
+    if (now - sounded > SOUND_MS) { sounded = now; ctx.chime(big ? 'splash' : phase === 'foam' ? 'rain' : 'scrub'); }
     if (now - bubbled > 90) {
       bubbled = now;
       const s = reach();
-      if (rinsing) bit('suds', at.x + some(-1, 1) * s, at.y + s * 0.6, s * some(0.25, 0.6), some(-8, 8), Math.max(20, washed.offsetTop + washed.clientHeight - at.y));
+      if (phase === 'wet') bit('twinkle', at.x + some(-1, 1) * s, at.y + some(-1, 1) * s, s * some(0.6, 1), 0, 0);
+      else if (phase === 'foam') bit(big && Math.random() < 0.6 ? 'drip run' : 'suds', at.x + some(-1, 1) * s, at.y + s * 0.6, s * some(0.25, 0.6), some(-8, 8), Math.max(20, washed.offsetTop + washed.clientHeight - at.y));
       else bit('bubble', at.x + some(-1, 1) * s, at.y - s * 0.4, s * some(0.3, 0.9), some(-40, 40), -s * some(3, 6));
     }
     rubbed(done);
@@ -325,7 +468,15 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
   };
 
   stage.addEventListener('pointerdown', (e) => {
-    if (e.button || !bath || bath.phase === 'clean' || (e.target as Element).closest('button, a')) return;
+    if (e.button || !bath || (e.target as Element).closest('button, a, .run-end.on')) return;
+    if (bath.phase === 'clean') {
+      const box = washed.getBoundingClientRect();
+      // Clean and shining: a tap on it, and it says hello.
+      if (!end.classList.contains('on') || e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return;
+      happy = performance.now() + 700;
+      if (!calm()) { jump(); shine(); }
+      return ctx.roar(d.id, art, true);
+    }
     wakeSound();
     button.blur(); // WebKit may show it after a tap on a link
     fingers.delete(e.pointerId);
@@ -343,14 +494,20 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     if (busy || !bath) return;
     hint.classList.add('gone');
     ctx.chime(bath.phase === 'foam' ? 'splash' : 'scrub');
+    began ||= performance.now();
+    for (const one of things.slice(0, 2)) loosen(one);
     rubbed(finishCells(bath, 0.25));
   });
-  end.addEventListener('click', (e) => { if (performance.now() - ended < END_MS) { e.preventDefault(); e.stopPropagation(); } }, true);
   end.querySelector('.again')!.addEventListener('click', () => renderBath(view, ctx));
 
   const begin = (): void => {
     if (!stage.isConnected || !img.complete) return;
     fit();
+    body?.free();
+    body?.canvas.remove();
+    body = calm() ? null : makeBather(img, lookOf(img, d.id), img.src.includes('/cute/'));
+    if (body) art.append(body.canvas);
+    art.classList.toggle('live', !!body);
     if (bath) return show(); // the child's painting has taken the drawing's place: the same animal, so the bath goes on
     const { ratio, mouth } = lookOf(img, d.id);
     const w = Math.round(SIZE / Math.max(1, ratio));
@@ -362,16 +519,35 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     if (!g || !mud || !foam) return finish();
     g.drawImage(img, 0, 0, w, h);
     const alpha = g.getImageData(0, 0, w, h).data;
-    const muddy = mudCoat(mud, alpha, { x: mouth.x * w, y: mouth.y * h });
+    const muddy = mudCoat(mud, alpha, { x: mouth.x * w, y: mouth.y * h }, plan.coat);
     mud.globalCompositeOperation = 'destination-out';
     const cell = w / COLS;
     const cells = Array<number>(COLS * Math.ceil(h / cell)).fill(0);
     muddy.forEach((m, i) => { if (m && alpha[i * 4 + 3]! > 128) cells[COLS * Math.floor(Math.floor(i / w) / cell) + Math.floor((i % w) / cell)]! += 1 / (cell * cell); });
-    bath = newBath(cells, COLS);
+    bath = newBath(cells, COLS, plan.towel);
     if (!bath.counts.includes(true)) return finish(); // nothing to rub: never leave the child with a sponge that does nothing
     show();
+    strew();
     progress = performance.now();
     look();
+    if (body) requestAnimationFrame(live);
+  };
+  /** The leaves stick where they like, and the friends sit in the thick of the mud, away from each other. */
+  const strew = (): void => {
+    const all = bath!.counts.flatMap((counts, i) => (counts ? [i] : [])).sort(() => Math.random() - 0.5);
+    const inside = all.filter((i) => [i - 1, i + 1, i - COLS, i + COLS].every((j) => bath!.counts[j]));
+    const put = (i: number, html: string, kind: string, friend: boolean): void => {
+      const [el, at] = [document.createElement('span'), centre(bath!, i)];
+      el.className = kind;
+      el.innerHTML = html;
+      el.style.left = `${(100 * at.x) / COLS}%`;
+      el.style.top = `${(100 * at.y * canvas.width) / COLS / canvas.height}%`;
+      if (!friend) el.style.rotate = `${some(-80, 80)}deg`;
+      stuck.append(el);
+      things.push({ el, at, friend });
+    };
+    plan.friends.forEach((f, n) => { const i = inside[n * 5] ?? all[n]; if (i !== undefined) put(i, pal(f), 'lump', true); });
+    all.slice(-plan.leaves || all.length).forEach((i, n) => put(i, LEAVES[n % 4]!, 'leaf', false));
   };
   // WebKit draws nothing on a canvas from a picture that has loaded but is not decoded yet.
   img.addEventListener('load', () => void img.decode().then(begin, begin));

@@ -40,7 +40,7 @@ export function stepTo(from: Point, to: Point, speed: number, dt: number): Point
 }
 
 /** What the picture of an animal says: its height as a share of its width, and where the mouth is, as fractions of the picture (facing left). */
-export interface Look { ratio: number; mouth: Point }
+export interface Look { ratio: number; mouth: Point; eye: Point }
 
 /** A picture's height in the scene, as a fraction of the scene's. */
 export const tall = (f: StageFrame, size: number, ratio: number): number => (size * ratio * f.worldWidth) / f.worldHeight;
@@ -71,22 +71,6 @@ export function standAt(f: StageFrame, food: Point & { h: number }, size: number
   const lowest = floor(f) - h / 2;
   return { x, y: glides ? Math.min(food.y - food.h / 2 + (0.5 - look.mouth.y) * h, lowest) : Math.max(food.y - h / 2, Math.min(lowest, h / 2 - f.top / f.worldHeight)) };
 }
-
-/** Mouths read by eye, as [painting, cute picture]: here a wing, a claw or a horn reaches further than the snout. */
-export const MOUTHS: Record<string, readonly [Point?, Point?]> = {
-  anurognathus: [{ x: 0.08, y: 0.49 }, { x: 0.1, y: 0.55 }],
-  archaeopteryx: [undefined, { x: 0.07, y: 0.2 }],
-  deinocheirus: [undefined, { x: 0.04, y: 0.17 }],
-  einiosaurus: [{ x: 0.04, y: 0.44 }, { x: 0.15, y: 0.6 }],
-  kosmoceratops: [{ x: 0.07, y: 0.48 }, { x: 0.3, y: 0.57 }],
-  microraptor: [{ x: 0.07, y: 0.27 }],
-  nyctosaurus: [{ x: 0.02, y: 0.57 }, { x: 0.02, y: 0.51 }],
-  pteranodon: [{ x: 0.01, y: 0.46 }],
-  styracosaurus: [{ x: 0.05, y: 0.48 }, { x: 0.04, y: 0.6 }],
-  therizinosaurus: [{ x: 0.04, y: 0.1 }, { x: 0.2, y: 0.09 }],
-  triceratops: [{ x: 0.03, y: 0.47 }, { x: 0.09, y: 0.55 }],
-  'yi-qi': [{ x: 0.01, y: 0.25 }, { x: 0.12, y: 0.42 }],
-};
 
 /** What the page shows as the animal's food. Two cards say "insects" in their own text; a meat-eater in the sea ate other sea animals. */
 const INSECTS = new Set(['anurognathus', 'mononykus']);

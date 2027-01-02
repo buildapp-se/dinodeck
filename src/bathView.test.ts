@@ -18,10 +18,10 @@ function page(ctx: TestContext, paper: (canvas: object) => unknown) {
   const parts = new Map<string, ReturnType<typeof element>>();
   const part = (s: string) => parts.get(s) ?? parts.set(s, element()).get(s)!;
   const element = () => Object.assign(new EventTarget(), {
-    style: { setProperty() {} }, classList: { add() {}, remove() {}, contains: () => false }, width: 300, height: 150, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: 'x', innerHTML: '',
+    style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, children: [], className: '', width: 300, height: 150, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: 'x', innerHTML: '',
     complete: true, naturalWidth: 900, naturalHeight: 500, offsetLeft: 0, offsetTop: 0, getContext(): unknown { return paper(this); }, getBoundingClientRect: () => ({ left: 0, top: 0 }), closest: () => null, setPointerCapture() {}, blur() {}, decode: () => Promise.resolve(), querySelector: part, append() {}, remove() {}, focus() {},
   });
-  set('document', { createElement: element });
+  set('document', Object.assign(new EventTarget(), { createElement: element }));
   set('matchMedia', () => ({ matches: true }));
   set('ResizeObserver', class { constructor(f: () => void) { at.resized = f; } observe() {} disconnect() { at.watching = false; } });
   set('requestAnimationFrame', () => { throw new Error('no loop here'); });
@@ -40,7 +40,7 @@ test('without a canvas the animal is clean at once, the end panel survives hamme
   const stopped = (): boolean => { const e = new Event('click', { cancelable: true }); part('.run-end').dispatchEvent(e); return e.defaultPrevented; };
   at.clock += 300;
   assert.equal(stopped(), true, 'still hammering');
-  at.clock += 1000;
+  at.clock += 1600;
   assert.equal(stopped(), false, 'a tap of its own');
 
   const quiet = at.hushed;

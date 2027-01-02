@@ -1,7 +1,8 @@
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dragScroll } from './dragScroll.ts';
 import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, enter, type Scene, type SceneItem } from './state.ts';
-import { FOODS, MOUTHS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, type Food, type Look } from './feed.ts';
+import { FACES } from './faces.ts';
+import { FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, type Food, type Look } from './feed.ts';
 import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
 import { LANDS, spotAt, type Spot } from './landscape.ts';
@@ -130,29 +131,12 @@ const STIR_MS = 1500;
 const SPOTS = ['peak', 'sky', 'water'] as const;
 const LABEL = { meat: 'giveMeat', plants: 'givePlants', fish: 'giveFish' } as const;
 
-const looks = new Map<string, Look>();
-/** The pictures are trimmed and face left, so the snout is the first thing from the left, but for the few in MOUTHS. */
+const NO_FACE = [0, 35, 12, 25, 0, 35, 12, 25];
+/** The picture's shape, and for an animal where its mouth and eye are. */
 export function lookOf(img: HTMLImageElement, id = ''): Look {
-  if (!img.complete || !img.naturalWidth) return { ratio: 0.6, mouth: { x: 0, y: 0.35 } };
-  const known = looks.get(img.src);
-  if (known) return known;
-  const ratio = img.naturalHeight / img.naturalWidth;
-  const mouth = { x: 0, y: 0.35 };
-  const byEye = MOUTHS[id]?.[img.src.includes('/cute/') ? 1 : 0];
-  if (byEye) Object.assign(mouth, byEye);
-  else try {
-    const [w, h] = [48, Math.max(1, Math.round(48 * ratio))];
-    const g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d')!;
-    g.drawImage(img, 0, 0, w, h);
-    const { data } = g.getImageData(0, 0, w, h);
-    for (let x = 0, n = 0, sum = 0; x < w / 2 && !n; x++) {
-      for (let y = 0; y < h; y++) if (data[(y * w + x) * 4 + 3]! > 128) { n++; sum += y + 0.5; }
-      if (n) Object.assign(mouth, { x: x / w, y: sum / n / h });
-    }
-  } catch { /* no canvas: about where most of them have it */ }
-  const look = { ratio, mouth };
-  looks.set(img.src, look);
-  return look;
+  const ratio = img.complete && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.6;
+  const [mx, my, ex, ey] = (FACES[id] ?? NO_FACE).slice(img.src.includes('/cute/') ? 4 : 0) as [number, number, number, number];
+  return { ratio, mouth: { x: mx / 100, y: my / 100 }, eye: { x: ex / 100, y: ey / 100 } };
 }
 
 export function renderScene(view: HTMLElement, ctx: SceneContext): void {
