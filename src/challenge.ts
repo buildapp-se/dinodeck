@@ -1,7 +1,6 @@
 import type { Diet, Dino, L, Lang, Period } from './dinos.ts';
 import { BABIES } from './babies.ts';
 import { FOOD_SIGNS, SHOWS } from './clues.ts';
-import { menu } from './feed.ts';
 import { dietName, num, periodName } from './text.ts';
 import { midMya } from './timeline.ts';
 
@@ -258,7 +257,7 @@ function baby({ rand, seen }: Deal): Question | null {
 }
 
 /** "Meat" says it all: not one that ate insects, small shelled animals or only what lives in the sea. */
-const ateMeat = (d: Dino): boolean => menu(d).words === null && !['kunpengopterus', 'epidexipteryx', 'pterodaustro'].includes(d.id);
+const ateMeat = (d: Dino): boolean => d.group !== 'marine' && !['anurognathus', 'mononykus', 'kunpengopterus', 'epidexipteryx', 'pterodaustro'].includes(d.id);
 
 /** Who ate this? One plant eater among meat eaters or the other way round; those that ate both or fish sit it out. */
 function eats({ rand, seen }: Deal): Question | null {
