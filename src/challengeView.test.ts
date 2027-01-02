@@ -110,6 +110,27 @@ test('a question answered after a miss comes back as a waiting star, nothing is 
   assert.equal(questions, 10, 'five questions, and each once more');
 });
 
+test('8 to 10: a child who only guesses meets no question more than twice, gets another instead, and the round ends', (t) => {
+  const { view, press, html, ctx, won } = game(t);
+  let swapped = false;
+  for (let round = 1; round <= 20; round++) {
+    renderLevelPicker(view, ctx);
+    press('level', 'big');
+    const met = new Map<string, number>();
+    let questions = 0;
+    while (won.length < round) {
+      assert.ok(++questions <= 13, 'five questions and at most eight that come back');
+      const q = /<h2[^>]*>(.*?)<\/h2>/.exec(html())![1]!;
+      met.set(q, (met.get(q) ?? 0) + 1);
+      for (let i = 0; i < 3 && !html().includes('go-on'); i++) { press('i', String(i)); mock.timers.tick(700); }
+      swapped ||= html().includes('en annan fråga');
+      press('go', '1');
+    }
+    assert.ok(Math.max(...met.values()) <= 2, [...met].join(' | '));
+  }
+  assert.ok(swapped);
+});
+
 test('with the voices recorded, the question, the clue and the explanation are said, and the next question waits for the last word', (t) => {
   const { view, press, html, ctx, answer } = game(t);
   const said: string[] = [];

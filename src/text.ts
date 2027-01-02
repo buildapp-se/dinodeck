@@ -270,6 +270,7 @@ export const UI = {
   knowWhere: { sv: 'Var den har hittats', en: 'Where it was found' },
   knowWhen: { sv: 'Ungefär när den levde', en: 'Roughly when it lived' },
   knowColour: { sv: 'Färgen', en: 'The colour' },
+  anotherComes: { sv: 'Du får en annan fråga i stället.', en: 'You will get another question instead.' },
   knowSound: { sv: 'Hur den lät', en: 'What it sounded like' },
 } satisfies Record<string, Record<Lang, string>>;
 

@@ -10,6 +10,9 @@ export type Level = 'small' | 'mid' | 'big';
 export const LEVELS: readonly Level[] = ['small', 'mid', 'big'];
 export const WINS_NEEDED = 5;
 
+/** Sentences to say, each a row of clips: a recorded line by its key, an animal's name as `name/<id>`. */
+export type Lines = readonly (readonly string[])[];
+
 /** A wrong option carries its own clue, shown when it is picked, and sometimes a short label for its picture. */
 export type Option = ({ text: L } | { dino: string }) & { clue?: L; badge?: L };
 
@@ -52,7 +55,9 @@ export interface Question {
   prompt: L;
   show?: Show;
   /** The read-aloud clip, public/audio/prompt-<say>-<lang>.mp3, for questions a non-reader gets. Played when it is recorded. A sum is put together from its numbers (challengeView.ts). */
-  say?: 'count' | 'who' | 'who-animal' | 'longest' | 'baby' | 'meat' | 'plants' | 'odd';
+  say?: 'count' | 'who' | 'who-animal' | 'longest' | 'baby' | 'meat' | 'plants' | 'odd' | 'who-first' | 'colour-trace';
+  /** The same for a question about named animals: the name first and then a whole recorded question, since the names are read on their own. */
+  ask?: Lines;
   options: Option[];
   answer: number;
   /** The clue after a second miss, where the option's own would only say the first one again. */
@@ -75,6 +80,8 @@ export function shuffle<T>(rand: Rand, xs: readonly T[]): T[] {
   return out;
 }
 
+const name = (d: Dino): string => `name/${d.id}`;
+export const numberLine = (n: number): string => `number-${n}`;
 const both = (f: (lang: Lang) => string): L => ({ sv: f('sv'), en: f('en') });
 const same = (s: string): L => ({ sv: s, en: s });
 const text = (s: string, clue?: L): Option => ({ text: same(s), clue });
@@ -172,7 +179,7 @@ function times({ rand, step }: Deal): Question {
     ? { sv: `5 × ${b} = ${5 * b}. Lägg till ${a - 5} × ${b}.`, en: `5 × ${b} = ${5 * b}. Add ${a - 5} × ${b}.` }
     : { sv: `Räkna ${Array<number>(a).fill(b).join(' + ')}.`, en: `Work out ${Array<number>(a).fill(b).join(' + ')}.` };
   const wrong = [...new Set([a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b])].filter((n) => n !== a * b);
-  return build(rand, { kind: 'times', key: `times ${[a, b].sort().join(' ')}`, prompt: same(`${a} × ${b} = ?`), show: { sum: `${a} × ${b} = ?`, eggs: [a, b] }, proof: { grid: [a, b] }, second: a > 5 ? { sv: `10 × ${b} = ${10 * b}. Ta bort ${10 - a} × ${b}.`, en: `10 × ${b} = ${10 * b}. Take away ${10 - a} × ${b}.` } : { sv: `${a - 1} × ${b} = ${(a - 1) * b}. Lägg till ${b} till.`, en: `${a - 1} × ${b} = ${(a - 1) * b}. Add ${b} more.` }, why: { sv: `${a} rader med ${b} blir ${a * b}.`, en: `${a} rows of ${b} make ${a * b}.` } },
+  return build(rand, { kind: 'times', key: `times ${[a, b].sort().join(' ')}`, prompt: same(`${a} × ${b} = ?`), ask: [[numberLine(a), 'times', numberLine(b)], ['sum']], show: { sum: `${a} × ${b} = ?`, eggs: [a, b] }, proof: { grid: [a, b] }, second: a > 5 ? { sv: `10 × ${b} = ${10 * b}. Ta bort ${10 - a} × ${b}.`, en: `10 × ${b} = ${10 * b}. Take away ${10 - a} × ${b}.` } : { sv: `${a - 1} × ${b} = ${(a - 1) * b}. Lägg till ${b} till.`, en: `${a - 1} × ${b} = ${(a - 1) * b}. Add ${b} more.` }, why: { sv: `${a} rader med ${b} blir ${a * b}.`, en: `${a} rows of ${b} make ${a * b}.` } },
     text(String(a * b)), shuffle(rand, wrong).slice(0, 2).map((w) => text(String(w), clue)));
 }
 
@@ -181,14 +188,14 @@ function measure({ rand, open, step }: Deal): Question | null {
   const pool = shuffle(rand, open.filter((d) => !d.wingspan && Number.isInteger(d.lengthM) && d.lengthM > 1));
   const pairs = pool.flatMap((a) => pool.filter((b) => b.lengthM < a.lengthM).map((b) => [a, b] as const));
   const type = step < 2 ? 0 : int(rand, 0, 2);
-  const ask = (key: string, prompt: L, why: L, show: Row[], proof: Row[], clue: L, second: L, value: number, unit: boolean, wrong: number[]): Question => {
+  const ask = (key: string, lines: Lines, prompt: L, why: L, show: Row[], proof: Row[], clue: L, second: L, value: number, unit: boolean, wrong: number[]): Question => {
     const option = (n: number, c?: L): Option => ({ text: unit ? metres(n) : same(String(n)), clue: c });
-    return build(rand, { kind: 'measure', key, prompt, why, second, show: { rows: show }, proof: { rows: proof } }, option(value), shuffle(rand, [...new Set(wrong)].filter((n) => n > 0 && n !== value)).slice(0, 2).map((n) => option(n, clue)));
+    return build(rand, { kind: 'measure', key, ask: lines, prompt, why, second, show: { rows: show }, proof: { rows: proof } }, option(value), shuffle(rand, [...new Set(wrong)].filter((n) => n > 0 && n !== value)).slice(0, 2).map((n) => option(n, clue)));
   };
   if (type === 1 && pairs.length) {
     const [a, b] = one(rand, pairs)!;
     const [x, y] = [a.lengthM, b.lengthM];
-    return ask(`longer ${a.id} ${b.id}`,
+    return ask(`longer ${a.id} ${b.id}`, [[name(a), 'and', name(b)], ['how-much-longer']],
       { sv: `${a.name} var ungefär ${x} meter lång, ${b.name} ungefär ${y} meter. Hur mycket längre var ${a.name}?`, en: `${a.name} was about ${x} metres long, ${b.name} about ${y} metres. How much longer was ${a.name}?` },
       { sv: `${x} − ${y} = ${x - y}. ${a.name} var ungefär ${x - y} meter längre.`, en: `${x} − ${y} = ${x - y}. ${a.name} was about ${x - y} metres longer.` },
       [{ id: a.id, n: 1 }, { id: b.id, n: 1 }], [{ id: a.id, n: 1 }, { id: b.id, n: 1 }],
@@ -198,7 +205,7 @@ function measure({ rand, open, step }: Deal): Question | null {
   if (type === 2 && fits.length) {
     const [a, b] = one(rand, fits)!;
     const n = a.lengthM / b.lengthM;
-    return ask(`fit ${a.id} ${b.id}`,
+    return ask(`fit ${a.id} ${b.id}`, [[name(a), 'and', name(b)], ['how-many-fit']],
       { sv: `${a.name} var ungefär ${a.lengthM} meter lång, ${b.name} ungefär ${b.lengthM} meter. Hur många ${b.name} på rad blir lika långt?`, en: `${a.name} was about ${a.lengthM} metres long, ${b.name} about ${b.lengthM} metres. How many ${b.name} in a row are just as long?` },
       { sv: `${a.lengthM} / ${b.lengthM} = ${n}. Det behövs ${n} ${b.name} på rad.`, en: `${a.lengthM} ÷ ${b.lengthM} = ${n}. It takes ${n} ${b.name} in a row.` },
       [{ id: a.id, n: 1 }, { id: b.id, n: 1 }], [{ id: a.id, n: 1 }, { id: b.id, n }],
@@ -209,7 +216,7 @@ function measure({ rand, open, step }: Deal): Question | null {
   const d = pool.find((x) => x.lengthM > 2 && n * x.lengthM <= [0, 40, 50, 70, 200][step]!);
   if (!d) return null;
   const m = d.lengthM;
-  return ask(`row ${n} ${d.id}`,
+  return ask(`row ${n} ${d.id}`, [[name(d)], ['how-long-row', numberLine(n)]],
     { sv: `${d.name} var ungefär ${m} meter lång. Hur lång blir en rad med ${n}?`, en: `${d.name} was about ${m} metres long. How long is a row of ${n}?` },
     { sv: `${n} × ${m} = ${n * m}. Raden blir ungefär ${n * m} meter lång.`, en: `${n} × ${m} = ${n * m}. The row is about ${n * m} metres long.` },
     [{ id: d.id, n }], [{ id: d.id, n }],
@@ -261,7 +268,7 @@ function baby({ rand, seen }: Deal): Question | null {
 const ateMeat = (d: Dino): boolean => d.group !== 'marine' && !NOT_MEAT.has(d.id);
 
 /** Who ate this? One plant eater among meat eaters or the other way round; those that ate both or fish sit it out. */
-function eats({ rand, seen }: Deal): Question | null {
+function eats({ rand, seen }: Deal, small: boolean): Question | null {
   const meat = shuffle(rand, seen.filter((d) => d.diet === 'carnivore' && ateMeat(d)));
   const plants = shuffle(rand, seen.filter((d) => d.diet === 'herbivore'));
   const food = rand() < 0.5 ? 'plants' : 'meat';
@@ -271,7 +278,8 @@ function eats({ rand, seen }: Deal): Question | null {
   const [this_, that] = food === 'meat' ? [ate, other] : [other, ate];
   const order = [right, ...wrong];
   return build(rand, {
-    kind: 'eats', key: `eats ${food} ${order.map((d) => d.id).sort().join(' ')}`, say: food, show: { food },
+    // For the youngest the food alone: with few cards nearly the same animals stand there every time, whoever is right.
+    kind: 'eats', key: small ? `eats ${food}` : `eats ${food} ${order.map((d) => d.id).sort().join(' ')}`, say: food, show: { food },
     prompt: { sv: `Vem åt ${this_.sv}?`, en: `Who ate ${this_.en}?` },
     why: { sv: `${right.name} åt ${this_.sv}. De andra två åt ${that.sv}.`, en: `${right.name} ate ${this_.en}. The other two ate ${that.en}.` },
     proof: { trio: order.map((d) => ({ id: d.id, food: d.diet })) },
@@ -323,7 +331,7 @@ function diet({ rand, open }: Deal): Question | null {
   const meat: readonly Diet[] = ['carnivore', 'piscivore'];
   const wrong = shuffle(rand, DIETS.filter((x) => x !== d.diet && !(meat.includes(x) && meat.includes(d.diet)))).slice(0, 2);
   return build(rand, {
-    kind: 'diet', key: `diet ${d.id}`, prompt: { sv: `Vad åt ${d.name}?`, en: `What did ${d.name} eat?` }, show: { animal: d.id },
+    kind: 'diet', key: `diet ${d.id}`, ask: [[name(d)], ['what-eat']], prompt: { sv: `Vad åt ${d.name}?`, en: `What did ${d.name} eat?` }, show: { animal: d.id },
     why: both((l) => `${d.name} ${l === 'sv' ? 'åt' : 'ate'} ${dietName(l, d.diet).toLowerCase()}.`), proof: { trio: [{ id: d.id, food: d.diet }] },
     // A flying reptile's beak was for fish, so the line about beaks would mislead there.
     second: d.diet === 'piscivore' ? { sv: 'Vad kan man fånga i vattnet?', en: 'What can you catch in the water?' } : { sv: 'Spetsiga tänder håller fast byten. Näbbar och platta tänder klipper och mal växter.', en: 'Pointed teeth hold on to prey. Beaks and flat teeth snip and grind plants.' },
@@ -340,7 +348,7 @@ function period({ rand, open }: Deal): Question | null {
   const clue: L = both((l) => l === 'sv' ? `Den levde för ungefär ${years(l, midMya(d))} miljoner år sedan. Leta på tidslinjen.` : `It lived about ${years(l, midMya(d))} million years ago. Look along the timeline.`);
   const second: L = { triassic: { sv: 'Det var när de allra första dinosaurierna kom.', en: 'That was when the very first dinosaurs came.' }, jurassic: { sv: 'Det var i mitten, mellan de första dinosaurierna och de sista.', en: 'That was in the middle, between the first dinosaurs and the last.' }, cretaceous: { sv: 'Perioden slutade när asteroiden slog ned.', en: 'The period ended when the asteroid hit.' } }[d.period];
   return build(rand, {
-    kind: 'period', key: `period ${d.id}`, second, prompt: { sv: `När levde ${d.name}?`, en: `When did ${d.name} live?` }, show: { animal: d.id },
+    kind: 'period', key: `period ${d.id}`, ask: [[name(d)], ['when-live']], second, prompt: { sv: `När levde ${d.name}?`, en: `When did ${d.name} live?` }, show: { animal: d.id },
     why: both((l) => l === 'sv' ? `${d.name} levde för ungefär ${years(l, midMya(d))} miljoner år sedan, under ${periodName(l, d.period).toLowerCase()}.` : `${d.name} lived about ${years(l, midMya(d))} million years ago, in the ${periodName(l, d.period)}.`),
     proof: { times: [d.id] },
   }, { text: both((l) => periodName(l, d.period)) }, PERIODS.filter((p) => p !== d.period).map((p) => ({ text: both((l) => periodName(l, p)), clue })));
@@ -353,7 +361,7 @@ function meaning({ rand, open }: Deal): Question | null {
   for (const x of rest) if (wrong.length < 2 && [d!, ...wrong].every((y) => y.meaning.sv !== x.meaning.sv && y.meaning.en !== x.meaning.en)) wrong.push(x);
   if (!d || wrong.length < 2) return null;
   return build(rand, {
-    kind: 'meaning', key: `meaning ${d.id}`, prompt: { sv: `Vad betyder ${d.name}?`, en: `What does ${d.name} mean?` }, show: { animal: d.id },
+    kind: 'meaning', key: `meaning ${d.id}`, ask: [[name(d)], ['what-name-means']], prompt: { sv: `Vad betyder ${d.name}?`, en: `What does ${d.name} mean?` }, show: { animal: d.id },
     why: { sv: `${d.name} betyder ”${d.meaning.sv}”.`, en: `${d.name} means “${d.meaning.en}”.` }, proof: { trio: [{ id: d.id }] },
   }, { text: d.meaning }, wrong.map((x) => ({ text: x.meaning, clue: { sv: `Det är ${x.name} som betyder så.`, en: `That is what ${x.name} means.` } })));
 }
@@ -372,7 +380,7 @@ function know({ rand, open, seen }: Deal): Question | null {
   if (traced.length && plain.length === 2 && rand() < 0.35) {
     const d = one(rand, traced)!;
     return build(rand, {
-      kind: 'know', key: `trace ${d.id}`, prompt: { sv: 'Vems färg har forskare hittat spår av?', en: 'Whose colour have scientists found traces of?' },
+      kind: 'know', key: `trace ${d.id}`, say: 'colour-trace', prompt: { sv: 'Vems färg har forskare hittat spår av?', en: 'Whose colour have scientists found traces of?' },
       why: { sv: `I fossil av ${d.name} finns spår av färg kvar. För de flesta djur är färgen en gissning.`, en: `Fossils of ${d.name} still hold traces of colour. For most animals the colour is a guess.` }, proof: { know: d.id },
     }, { dino: d.id }, plain.map((x) => ({ dino: x.id, clue: noTrace(x) })));
   }
@@ -391,7 +399,7 @@ function know({ rand, open, seen }: Deal): Question | null {
   if (!trace(d) && rand() < 0.5) {
     const right = one(rand, known)!;
     return build(rand, {
-      kind: 'know', key: `know ${d.id}`, prompt: { sv: `Vet vi eller gissar vi? En sak vet forskare om ${d.name}. Vilken?`, en: `Do we know or guess? Scientists know one of these about ${d.name}. Which?` }, show: { animal: d.id },
+      kind: 'know', key: `know ${d.id}`, ask: [[name(d)], ['know-one']], prompt: { sv: `Vet vi eller gissar vi? En sak vet forskare om ${d.name}. Vilken?`, en: `Do we know or guess? Scientists know one of these about ${d.name}. Which?` }, show: { animal: d.id },
       why: right === known[0]
         ? both((l) => l === 'sv' ? `Fossil av ${d.name} har hittats i ${d.found.sv}. Färgen och ljudet är gissningar.` : `Fossils of ${d.name} were found in ${placeIn(l, d.found.en)}. The colour and the sound are guesses.`)
         : { sv: 'Stenen runt fossilen visar ungefär när djuret levde. Färgen och ljudet är gissningar.', en: 'The rock around the fossils shows roughly when it lived. The colour and the sound are guesses.' },
@@ -401,7 +409,7 @@ function know({ rand, open, seen }: Deal): Question | null {
   const guessColour = !trace(d) && rand() < 0.5;
   const wrong = trace(d) ? [one(rand, known)!, { text: colour, clue: { sv: `Hos ${d.name} har forskare hittat spår av färg.`, en: `Scientists have found traces of colour in ${d.name}.` } }] : known;
   return build(rand, {
-    kind: 'know', key: `guess ${d.id}`, prompt: { sv: `Vet vi eller gissar vi? En sak om ${d.name} är en gissning. Vilken?`, en: `Do we know or guess? One of these is a guess about ${d.name}. Which?` }, show: { animal: d.id },
+    kind: 'know', key: `guess ${d.id}`, ask: [[name(d)], ['know-guess']], prompt: { sv: `Vet vi eller gissar vi? En sak om ${d.name} är en gissning. Vilken?`, en: `Do we know or guess? One of these is a guess about ${d.name}. Which?` }, show: { animal: d.id },
     why: guessColour
       ? { sv: `Ingen har hittat färgen hos ${d.name}. Bilden är målad efter djur vi känner till.`, en: `Nobody has found the colour of ${d.name}. The picture is painted after animals we know.` }
       : { sv: `Ingen har hört ${d.name}. Ljud blir inte kvar i sten, så lätet är en gissning.`, en: `Nobody has ever heard ${d.name}. Sounds do not stay in stone, so its call is a guess.` },
@@ -419,7 +427,7 @@ function first({ rand, seen }: Deal): Question | null {
   if (!right) return null;
   const wrong = shuffle(rand, before(right)).slice(0, 2);
   return build(rand, {
-    kind: 'first', key: `first ${[right, ...wrong].map((d) => d.id).sort().join(' ')}`, prompt: { sv: 'Vem levde först?', en: 'Who lived first?' },
+    kind: 'first', key: `first ${[right, ...wrong].map((d) => d.id).sort().join(' ')}`, prompt: { sv: 'Vem levde först?', en: 'Who lived first?' }, say: 'who-first',
     why: both((l) => l === 'sv' ? `${right.name} levde först, för ungefär ${years(l, midMya(right))} miljoner år sedan.` : `${right.name} lived first, about ${years(l, midMya(right))} million years ago.`),
     proof: { times: [right, ...wrong.sort((a, b) => midMya(b) - midMya(a))].map((d) => d.id) },
   }, { dino: right.id }, wrong.map((d) => ({
@@ -452,7 +460,7 @@ function meet({ rand, open }: Deal): Question | null {
     const met: Option = { text: { sv: 'Ja, de levde samtidigt', en: 'Yes, they lived at the same time' }, clue };
     const no = (d: Dino): Option => ({ text: { sv: `Nej, ${d.name} levde tidigare`, en: `No, ${d.name} lived earlier` }, clue });
     return build(rand, {
-      kind: 'meet', key: `meet ${[a.id, b.id].sort().join(' ')}`, second: { sv: 'Störst tal är längst sedan. Har de något år gemensamt?', en: 'The biggest number is longest ago. Do they share any years?' }, show: { pair: [a.id, b.id] },
+      kind: 'meet', key: `meet ${[a.id, b.id].sort().join(' ')}`, ask: [[name(a), 'and', name(b)], ['could-meet']], second: { sv: 'Störst tal är längst sedan. Har de något år gemensamt?', en: 'The biggest number is longest ago. Do they share any years?' }, show: { pair: [a.id, b.id] },
       prompt: { sv: `Kunde ${a.name} och ${b.name} ha träffats?`, en: `Could ${a.name} and ${b.name} have met?` },
       why: yes
         ? both((l) => l === 'sv' ? `Ja, kanske! Båda levde för ${num(l, at)} miljoner år sedan och har hittats i ${place![l]}.` : `Yes, maybe! Both lived ${num(l, at)} million years ago and were found in ${place![l]}.`)
@@ -473,16 +481,16 @@ export const PLAN: Record<Level, readonly (readonly Kind[])[]> = {
 /** The child counts as more used to the numbers once this many cards are won. */
 export const LATER_AFTER = 3;
 
-/** One question for a step of the round, about the child's own open cards, and not of the kind `not` while there is another. */
-export function drawQuestion(level: Level, rand: Rand, open: readonly Dino[], withImage: readonly string[], step: number, later: boolean, not?: Kind): Question {
+/** One question for a step of the round, about the child's own open cards, and not of the kind `not` while there is another. `only`: of that kind if it can be made. */
+export function drawQuestion(level: Level, rand: Rand, open: readonly Dino[], withImage: readonly string[], step: number, later: boolean, not?: Kind, only?: Kind): Question {
   const deal: Deal = { rand, open, seen: open.filter((d) => withImage.includes(d.id)), step, later };
   const make: Record<Kind, () => Question | null> = {
     count: () => count(deal), add: () => add(deal), math: () => math(deal), times: () => times(deal), measure: () => measure(deal),
     silhouette: () => who('silhouette', deal, level === 'big'), dig: () => who('dig', deal, false),
-    baby: () => baby(deal), eats: () => eats(deal), size: () => size(deal, level === 'big'), odd: () => odd(deal),
+    baby: () => baby(deal), eats: () => eats(deal, level === 'small'), size: () => size(deal, level === 'big'), odd: () => odd(deal),
     diet: () => diet(deal), period: () => period(deal), meaning: () => meaning(deal), know: () => know(deal), first: () => first(deal), meet: () => meet(deal),
   };
-  for (const kind of shuffle(rand, PLAN[level][step]!)) {
+  for (const kind of only ? [only] : shuffle(rand, PLAN[level][step]!)) {
     const q = kind === not ? null : make[kind]();
     if (q) return q;
   }
@@ -503,6 +511,13 @@ export function freshQuestion(asked: string[], draw: () => Question): Question {
   asked.push(best.key);
   if (asked.length > REMEMBERED) asked.shift();
   return best;
+}
+
+/** Instead of a question missed twice: one of the same kind, a step easier, or when the child has met them all an easier one of another kind. */
+export function swapQuestion(asked: string[], missed: Question, draw: (not?: Kind, only?: Kind) => Question): Question {
+  const met = [...asked, missed.key];
+  const other = freshQuestion(asked, () => draw(undefined, missed.kind));
+  return met.includes(other.key) ? freshQuestion(asked, () => draw(missed.kind)) : other;
 }
 
 /** The stone over a dig question, as a coarse grid: a finger clears the cells around it, and the animal is dug out when most are gone. */

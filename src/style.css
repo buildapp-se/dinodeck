@@ -1598,7 +1598,9 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .flock i { position: relative; aspect-ratio: 1.5; }
 .flock img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .flock .walked { cursor: default; }
-.flock .walked img { opacity: .3; filter: grayscale(1); }
+/* The last one goes first, and the faint traces come when all have gone: nobody walks over one. */
+.flock .walked img { opacity: .3; filter: grayscale(1); animation: trace 300ms calc(2300ms + var(--gone) * 90ms) backwards; }
+@keyframes trace { from { opacity: 0; } }
 .flock .walked img + img { opacity: 1; filter: none; transform: scaleX(-1); animation: walk-off 1.9s calc(700ms + var(--nr) * 90ms) ease-in both; }
 @keyframes walk-off { 20% { translate: 4% -7%; } 40% { translate: 30% 0; } 60% { translate: 90% -7%; opacity: 1; } to { translate: 300% 0; opacity: 0; } }
 .sum-clue { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; animation: clue-in 320ms var(--ease-out); }
@@ -1640,6 +1642,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .beside .rail :is(.herd, .bar, p) { margin: 0 auto; }
 .rail .herd { display: flex; width: var(--w, 0); height: var(--h, 0); }
 .rail .herd img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: fill; }
+.ask-show:has(.rows-fig) { padding-bottom: 12px; } /* the lengths are not part of the question under them */
 .rail .bar { display: flex; gap: 2px; width: var(--w, 0); transform-origin: 0 50%; }
 .proof .rail .bar { animation: measure 700ms var(--ease-out) backwards; }
 @keyframes measure { from { scale: 0 1; } }
@@ -1748,6 +1751,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .quiz { gap: 6px; padding: 8px 12px 12px; height: calc(100% - 8px); }
+  .quiz .options.words .big { font-size: 1.7rem; }
   .quiz-top .progress svg { width: 30px; height: 30px; }
   .quiz-top .goal { width: 46px; height: 40px; }
   .quiz .options:not(.words) .big:not(.pic) { min-height: 72px; }
