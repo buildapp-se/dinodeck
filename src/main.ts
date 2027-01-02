@@ -16,7 +16,7 @@ import { related } from './kin.ts';
 import { BOUNDS, START_MYA, midMya } from './timeline.ts';
 import { dinoSheet, printSheet, sceneSheet } from './print.ts';
 import { renderBath } from './bathView.ts';
-import { chime, hush, peep, play, playLines, quiet, wakeSound } from './sound.ts';
+import { chime, hush, peep, play, playLines, quiet, stretch, wakeSound } from './sound.ts';
 import { DINOS } from './catalog.ts';
 import READ_EN from './read-en.json';
 import READ_SV from './read-sv.json';
@@ -216,6 +216,18 @@ function readable(l: Lang, d: Dino, key: string, text: string): string {
   const words = spans(clipName(l, d, key), text, times);
   const last = words.lastIndexOf('<span class="w"');
   return `${words.slice(0, last)}<span class="last">${words.slice(last)}${readBtn(l, clipName(l, d, key))}</span>`;
+}
+
+/** One sentence of the card in a game: where a clip says just that, the same button plays just that stretch. The rest of its text may have changed since. */
+function readPart(l: Lang, d: Dino, sentence: string): string {
+  for (const key of ['short', 'facts', 'long', 'colour']) {
+    const said = READ[l][d.id]?.[key];
+    const part = said && stretch(said, sentence);
+    if (!part) continue;
+    const clip = clipName(l, d, key);
+    return `${spans(clip, sentence, said.words.slice(part.first))}${readBtn(l, clip).replace('data-read', `data-from="${part.from}" data-to="${part.to}" data-read`)}`;
+  }
+  return sentence;
 }
 
 /** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. The first has a picture, often one more. */
@@ -1096,9 +1108,9 @@ function render(visit = true): void {
   else if (dino) renderChallenge(dino.id);
   else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
   else if (toPaint) renderChallenge(toPaint.id);
-  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, say, others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
+  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say, read: (text) => readPart(lang(), toRun, text), others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
   else if (toRun) renderChallenge(toRun.id);
-  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush, say });
+  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush, say, read: (text) => readPart(lang(), toBath, text) });
   else if (toBath) renderChallenge(toBath.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
   else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), babies: DINOS.filter((d) => isOpen(d) && d.id in BABIES).map((d) => d.id), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), baby: (id) => babySrc(id, state.cute), roar: (id, el) => roar(id, el, true), hop: (id, el) => { hop(id, el); setTimeout(() => { if (el.isConnected) sayName(id); }, 700); }, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say });
@@ -1178,7 +1190,8 @@ document.addEventListener('click', (e) => {
   if (sound && !state.muted) play(`audio/${sound}.mp3`);
   const read = (e.target as Element).closest<HTMLElement>('[data-read]');
   if (!read || state.muted) return;
-  play(readSrc(read.dataset.read!), (elapsed) => lightWords(read.dataset.read!, elapsed));
+  const { read: clip, from, to } = read.dataset;
+  play(readSrc(clip!), (elapsed) => lightWords(clip!, elapsed), undefined, from && to ? { from: +from, to: +to } : undefined);
 });
 const readSrc = (clip: string): string => `audio/read/${clip}.mp3`;
 /** Lights each word while the voice says it. */

@@ -2,10 +2,12 @@ import { shuffle } from './challenge.ts';
 import { burstHtml } from './challengeView.ts';
 import type { Dino, Lang } from './dinos.ts';
 import type { Look } from './feed.ts';
+import { nextFact } from './bathFact.ts';
 import { makeWalker, type Walker } from './gait.ts';
 import { guardEnd } from './guard.ts';
 import { icon } from './icons.ts';
-import { GOAL, HIGH, RIVER_MS, cleared, foodFor, heightOf, hopTo, jump, lesson, newRun, overRiver, planRun, step, type Item } from './run.ts';
+import { topOf } from './picture.ts';
+import { GOAL, HIGH, RIVER_MS, WHOLE, cleared, foodFor, gapNear, heightOf, hopTo, jump, lesson, newRun, overRiver, planRun, step, type Item } from './run.ts';
 import { lookOf } from './sceneView.ts';
 import { wakeSound } from './sound.ts';
 import { nameHtml, t } from './text.ts';
@@ -21,9 +23,11 @@ export interface RunContext {
   showArt(img: HTMLImageElement): void;
   /** `named`: and then its name. */
   roar(id: string, el: HTMLElement, named?: boolean): void;
-  chime(kind: 'munch' | 'splash' | 'crack' | 'right'): void;
+  chime(kind: 'munch' | 'splash' | 'crack' | 'right', step?: number): void;
   /** Reads the instruction aloud, for the child who cannot read it. */
-  say(key: 'jump' | 'twice'): void;
+  say(key: 'jump' | 'twice' | 'flap' | 'flap-twice'): void;
+  /** A sentence from the card as HTML, with a speaker where it is recorded. */
+  read(sentence: string): string;
   /** The child's other land animals from the same time: they stand along the way. */
   others: readonly string[];
   art(id: string): string;
@@ -75,6 +79,15 @@ const INSECTS = 5;
 const SKIES = ['day', 'evening', 'morning'] as const;
 /** Runs finished since the app was opened: each new one has something new in it. */
 let runs = 0;
+/** What each animal wears since the app was opened: one more for every whole trail. A keepsake, never counted out. */
+const worn = new Map<string, number>();
+const MOST_WORN = 5;
+/** Flowers are as new as the butterflies: before the Cretaceous it is the leaf of a ginkgo. */
+const CHARM = {
+  flower: '<g fill="var(--petal)" stroke="#2e2a20" stroke-opacity=".3" stroke-width="1"><ellipse cx="20" cy="9" rx="7" ry="8.500"/><ellipse cx="20" cy="9" rx="7" ry="8.500" transform="rotate(72 20 20)"/><ellipse cx="20" cy="9" rx="7" ry="8.500" transform="rotate(144 20 20)"/><ellipse cx="20" cy="9" rx="7" ry="8.500" transform="rotate(216 20 20)"/><ellipse cx="20" cy="9" rx="7" ry="8.500" transform="rotate(288 20 20)"/></g><circle cx="20" cy="20" r="5.500" fill="#fff3c4" stroke="#b9772a" stroke-width="1.500"/>',
+  leaf: '<path d="M20 38q1-9 0-14Q9 26 2 15 5 5 15 3q4 1 5 7 1-6 5-7 10 2 13 12-7 11-18 9" fill="var(--petal)" stroke="#2e2a20" stroke-opacity=".4" stroke-width="1.200" stroke-linejoin="round"/><path d="M20 23L8 11M20 23L15 7M20 23L25 7M20 23L32 11" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.200" stroke-linecap="round"/>',
+};
+const PETALS = ['#ff6f9f', '#ffd23f', '#7d8cf2', '#ff8a4c', '#fffaf0'] as const;
 /** A friend jumps this long after the child's animal. */
 const COPY_MS = 240;
 const WHIRL_MS = 620;
@@ -92,6 +105,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Without motion each tap is a bite: nothing to jump over or wade through.
   const plan = planRun(runs, Math.random);
+  const charm = `<svg viewBox="0 0 40 40">${CHARM[d.period === 'cretaceous' ? 'flower' : 'leaf']}</svg>`;
   const has = calm() ? { friend: !!plan.friend } : plan;
   const along = shuffle(Math.random, ctx.others);
   const mate = has.friend ? along.pop() ?? d.id : null;
@@ -112,17 +126,18 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
           ${mate ? '<div class="runner mate"><div class="rock"><div class="art"><img alt=""></div></div></div>' : ''}
           <div class="things"></div>
           <div class="runner own"><div class="rock">
-            <div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><div class="mud-on">${SPOTS.map(([x, y, s]) => `<i style="left:${x}%;top:${y}%;width:${s}%"></i>`).join('')}</div></div>
+            <div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><div class="mud-on">${SPOTS.map(([x, y, s]) => `<i style="left:${x}%;top:${y}%;width:${s}%"></i>`).join('')}</div><div class="worn"></div></div>
           </div></div>
           <div class="shallows"></div>
           <i class="run-mouth"></i>
           <div class="friends"></div>
           <span class="tap-hand" hidden>${icon('hand')}</span>
         </div>
-        <button type="button" class="run-tap" aria-label="${t(l, 'jump')}"></button>
-        <p class="run-hint" aria-hidden="true">${t(l, has.double ? 'tapTwice' : 'tapToJump')}</p>
+        <button type="button" class="run-tap" aria-label="${t(l, flies ? 'flap' : 'jump')}"></button>
+        <p class="run-hint" aria-hidden="true">${t(l, flies ? (has.double ? 'flapTwice' : 'tapToFlap') : has.double ? 'tapTwice' : 'tapToJump')}</p>
         <div class="run-end">
           <p role="status"></p>
+          <p class="clean-fact"></p>
           <div hidden>
             <button type="button" class="big again">${icon('again')}${t(l, 'again')}</button>
             <a class="big" href="${ctx.scene}">${icon('scene')}${t(l, 'display')}</a>
@@ -137,6 +152,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const mud = $('.mud-on');
   const mouth = $('.run-mouth');
   const hand = $('.tap-hand');
+  const wornOn = $('.worn');
   const [crowd, friends] = [$('.crowd'), $('.friends')];
   /** The insects that have joined, and where each is now. */
   const joined: { el: HTMLElement; x: number; y: number }[] = [];
@@ -144,6 +160,8 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   let waited = 0;
   let glee = 0;
   let told = '';
+  /** When each of the others along the way is passed. */
+  const posts: number[] = [];
   /** Food on its way into the mouth: where it was caught, seen from the mouth, and ms since. */
   const gulps = new Map<Item, { x: number; y: number; ms: number }>();
   /** The picture with legs that move, once it has loaded. */
@@ -203,6 +221,16 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     }
   };
 
+  /** What it has caught hangs in a row from its head along its neck and back. */
+  const dress = (): void => {
+    const n = worn.get(d.id) ?? 0;
+    if (!n || !img.naturalWidth) return;
+    wornOn.innerHTML = PETALS.slice(0, n).map((petal, i) => {
+      const x = Math.min(0.9, look.eye.x + 0.05 + 0.085 * i);
+      return `<i style="left:${100 * x}%;top:${100 * topOf(img, x)}%;--petal:${petal}">${charm}</i>`;
+    }).join('');
+  };
+
   /** A high bite is golden, and an insect comes along for the rest of the way. */
   const join = (): void => {
     if (!calm()) spray('spark', f.mouthX, 9);
@@ -224,13 +252,15 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
         continue;
       }
       if (item.kind === 'gold' && calm()) continue;
+      const trail = item.kind === 'trail';
       const low = item.kind === 'mud' || item.kind === 'log' || item.kind === 'river';
       const x = (low ? f.left + f.width * 0.5 : f.mouthX) + (item.at - run.now) * f.speed;
       let el = els.get(item);
       if (!el) {
         if (x > stage.clientWidth * 1.3 + (item.kind === 'river' ? (RIVER_MS / 2) * f.speed : 0) || full >= 0) continue;
-        el = document.createElement(low || item.kind === 'gold' ? 'i' : 'img');
-        el.className = low ? { mud: 'puddle', log: 'log', river: 'river' }[item.kind as 'mud' | 'log' | 'river'] : item.kind === 'gold' ? 'bait gold' : 'bait';
+        el = document.createElement(low || trail || item.kind === 'gold' ? 'i' : 'img');
+        el.className = low ? { mud: 'puddle', log: 'log', river: 'river' }[item.kind as 'mud' | 'log' | 'river'] : item.kind === 'gold' ? 'bait gold' : trail ? 'charm' : 'bait';
+        if (trail) el.innerHTML = charm;
         if (item.kind === 'log') el.innerHTML = '<img src="img/log.webp" alt="">';
         if (item.kind === 'river') el.innerHTML = `<img src="img/brook-${d.period}.webp" alt="">`;
         if (item.kind === 'gold') el.innerHTML = `<img src="${food}" alt="">`;
@@ -246,12 +276,15 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       el.style.translate = `${x}px ${low ? f.ground : f.mouthY - heightOf(item) * f.jump}px`;
       if (item.kind === 'river') nears.get(item)!.style.translate = el.style.translate;
     }
-    CROWD.forEach((at, i) => {
+    CROWD.forEach((about, i) => {
       const el = crowd.children[i] as HTMLElement | undefined;
       if (!el) return;
-      const x = f.left + f.width * 0.5 + (at - run.now) * f.speed;
+      if (about > run.now + 7000) return;
+      const x = f.mouthX + ((posts[i] ??= gapNear(run, about)) - run.now) * f.speed;
       el.style.translate = `${x}px 0`;
-      el.classList.toggle('cheer', x < stage.clientWidth * 0.62);
+      el.classList.toggle('cheer', x < stage.clientWidth * 0.8);
+      // A wide stage has the animal's head as high as theirs: they are gone before they come behind it.
+      el.style.opacity = String(f.ground - f.height > 0.56 * stage.clientHeight ? 1 : ease((x - f.mouthX - f.food - 0.17 * f.width) / (0.2 * f.width)));
     });
     const show = full < 0 ? lesson(run) : null;
     hand.hidden = !(calm() ? run.eaten === 0 : show && show.left < 1500);
@@ -322,6 +355,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       showEnd();
       end.classList.add('on');
       end.querySelector('p')!.innerHTML = `${nameHtml(d.name)} ${t(l, 'isFull')}`;
+      end.querySelector('.clean-fact')!.innerHTML = ctx.read(nextFact('moves', d, l));
       end.querySelector('div')!.hidden = false;
       tap.hidden = true;
       end.querySelector<HTMLElement>('.again')!.focus({ preventScroll: true });
@@ -340,6 +374,18 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       ctx.chime('splash');
       spray('drop', f.left + f.width * 0.5, 10);
       mud.querySelectorAll('i:not(.on)').forEach((spot, i) => { if (i < 2) spot.classList.add('on'); });
+      return;
+    }
+    if (item.kind === 'trail') {
+      ctx.chime('right', run.trail.got - 1);
+      els.get(item)?.classList.add('eaten');
+      spray('spark', f.mouthX, 3);
+      if (run.trail.got !== WHOLE) return;
+      // All of it: one of them stays on the animal, to the end and in the next run too.
+      worn.set(d.id, Math.min(MOST_WORN, (worn.get(d.id) ?? 0) + 1));
+      dress();
+      glee = GLEE_MS;
+      spray('spark', f.left + f.width * 0.6, 14);
       return;
     }
     ctx.chime(item.kind === 'gold' ? 'right' : 'munch');
@@ -376,7 +422,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       for (const g of gulps.values()) g.ms += dt;
       if (full >= 0) full += dt;
       const show = full < 0 ? lesson(run) : null;
-      if (show && show.left < 1500 && told !== show.item.kind) { told = show.item.kind; ctx.say(told === 'top' ? 'twice' : 'jump'); }
+      if (show && show.left < 1500 && told !== show.item.kind) { told = show.item.kind; ctx.say(told === 'top' ? (flies ? 'flap-twice' : 'twice') : flies ? 'flap' : 'jump'); }
       const waiting = !!show && show.item.kind === 'high' && show.left < WAIT_AT && waited < WAIT_MS;
       if (waiting) waited += dt;
       glee = Math.max(0, glee - dt);
@@ -438,6 +484,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     if (walker) img.after(walker.canvas);
     img.style.opacity = walker ? '0' : '';
     fit();
+    dress();
   });
   pal?.img.addEventListener('load', () => {
     pal.el.style.setProperty('--ratio', String(pal.img.naturalHeight / pal.img.naturalWidth));
@@ -449,7 +496,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     draw();
   });
   if (pal && mate) pal.img.src = ctx.art(mate);
-  crowd.innerHTML = along.slice(0, CROWD.length).map((id, i) => `<span style="bottom:${[36, 33, 38, 34][i]}%"><img src="${ctx.art(id)}" alt=""></span>`).join('');
+  crowd.innerHTML = along.slice(0, CROWD.length).map((id, i) => `<span style="bottom:${[45, 43, 46, 44][i]}%"><img src="${ctx.art(id)}" alt=""></span>`).join('');
   ctx.showArt(img);
   // Fires with the first size, when the screen is turned, and once more when the view is left.
   const watch = new ResizeObserver(() => {

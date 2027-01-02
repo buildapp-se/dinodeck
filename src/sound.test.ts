@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { JOIN_MS, STOP_MS, chime, hush, peep, play, playLines, quiet } from './sound.ts';
+import { CLEAN, MOVES, factOf } from './bathFact.ts';
+import { DINOS } from './catalog.ts';
+import { JOIN_MS, STOP_MS, chime, hush, peep, play, playLines, quiet, stretch } from './sound.ts';
 
 // Node has no Web Audio, like WebKit (Playwright) on Windows: the sounds stay silent instead of throwing.
 test('sounds without Web Audio do nothing and do not throw', () => {
@@ -67,4 +70,22 @@ test('a sentence from clips: in order, a short pause inside it and a longer one 
     t.mock.timers.tick(5000); await settle();
   }
   assert.deepEqual([heard.slice(5), done, cut], [['a', 'a'], 1, 3]);
+});
+
+test('stretch: the sentences the games read aloud are found in the English clips, and the time holds just its own words', () => {
+  const read = JSON.parse(readFileSync('src/read-en.json', 'utf8')) as Record<string, Record<string, { text: string; words: number[][] }>>;
+  let found = 0;
+  for (const [from, kind] of [[CLEAN, 'clean'], [MOVES, 'moves']] as const) for (const d of DINOS) for (let i = 0; i < (from[d.id]?.split(' ').length ?? 0); i++) {
+    const sentence = factOf(from, d, 'en', i);
+    const clip = Object.values(read[d.id]!).find((c) => c.text.includes(sentence));
+    if (!clip) continue; // rewritten since it was read: then there is no button
+    found++;
+    const part = stretch(clip, sentence)!;
+    const last = part.first + sentence.split(' ').length - 1;
+    assert.equal(clip.text.split(' ').slice(part.first, last + 1).join(' '), sentence, `${kind} ${d.id}`);
+    assert.ok(part.from <= clip.words[part.first]![0]! && part.to >= clip.words[last]![1]! && part.to - part.from < 14, d.id);
+    assert.ok(part.from >= (clip.words[part.first - 1]?.[1] ?? 0) && part.to <= (clip.words[last + 1]?.[0] ?? Infinity), d.id);
+  }
+  assert.ok(found > 190, String(found));
+  assert.equal(stretch({ text: 'It ran.', words: [[0, 1], [1, 2]] }, 'It flew.'), null);
 });

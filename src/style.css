@@ -716,7 +716,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 [data-sky='evening'] .sky { background: linear-gradient(rgb(226 84 60 / .42), rgb(255 168 76 / .3) 45%, rgb(120 46 70 / .26)); }
 [data-sky='morning'] .sky { background: linear-gradient(rgb(255 236 190 / .5), rgb(255 250 235 / .34) 48%, transparent 70%); }
 /* The others stand further off and hop as the child's animal comes by. */
-.crowd span { position: absolute; left: 0; width: calc(var(--w) * .46); margin-left: calc(var(--w) * -.23); }
+.crowd span { position: absolute; left: 0; width: calc(var(--w) * .34); margin-left: calc(var(--w) * -.17); filter: saturate(.6) brightness(1.12) opacity(.8); }
 .crowd img { display: block; width: 100%; }
 .crowd .cheer img { animation: cheer 520ms ease-out 3; }
 @keyframes cheer { 0%, 100% { transform: none; } 20% { transform: scale(1.06, .92); } 55% { transform: translateY(-22%) scale(.97, 1.04); } }
@@ -748,6 +748,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .mud-on.clean i { opacity: 0; scale: .5; transition: scale 400ms ease-in, opacity 400ms; }
 .bait { position: absolute; left: 0; top: 0; width: var(--food); height: var(--food); padding: calc(var(--food) * .13); object-fit: contain; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 3px var(--ochre), 0 4px 10px rgb(46 42 32 / .3); transform: translate(-50%, -50%); transition: scale 160ms ease-in, opacity 160ms; }
 .bait.eaten { scale: .25; opacity: 0; transition: scale 180ms ease-in, opacity 60ms 130ms; }
+/* A trail along a jump, and what the animal wears of it (runView.ts, dress). */
+.charm { position: absolute; left: 0; top: 0; width: calc(var(--food) * .68); height: calc(var(--food) * .68); transform: translate(-50%, -50%); --petal: #ffcf33; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 248 210 / .95), rgb(255 224 110 / .6) 60%, transparent); transition: scale 160ms ease-in, opacity 160ms; }
+.charm.eaten { scale: 1.7; opacity: 0; }
+.charm svg, .worn svg { display: block; width: 100%; height: 100%; }
+.worn { position: absolute; inset: 0; pointer-events: none; }
+.worn i { position: absolute; width: max(16px, 11%); aspect-ratio: 1; translate: -50% -42%; animation: star-in 400ms var(--ease-out); }
 /* The golden piece, and the animal that got it. */
 .gold { background: radial-gradient(circle at 35% 30%, #fff8d2, #ffd23f 55%, #e39b12); box-shadow: 0 0 0 3px #fff8d2, 0 0 calc(var(--food) * .35) calc(var(--food) * .12) rgb(255 214 74 / .85); }
 .gold img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -772,7 +778,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end.on { background: var(--card); box-shadow: var(--shadow-card); pointer-events: auto; animation: star-in 320ms var(--ease-out); }
 .run-end p { font-size: 1.35rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
 .run-end .clean-fact { margin-top: 4px; font-size: 1.05rem; font-weight: 500; line-height: 1.3; }
-/* A long sentence on a small phone covered the clean animal. */
+/* A long sentence on a small phone. */
 @media (max-width: 380px), (max-height: 700px) { .run-end:has(.clean-fact) { padding: 8px 10px; } .run-end:has(.clean-fact) p:first-child { font-size: 1.1rem; } .run-end .clean-fact { margin-top: 2px; font-size: .95rem; line-height: 1.25; } .run-end:has(.clean-fact) div { margin-top: 9px; } .run-end:has(.clean-fact) .big { min-height: 52px; font-size: 1.15rem; } }
 .run-end .name { display: inline-block; max-width: 100%; }
 .run-end div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
@@ -832,7 +838,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .bath .bath-stage { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; cursor: grab; -webkit-touch-callout: none; background: linear-gradient(transparent calc(78% - var(--lift, 0px)), #a9cfdc calc(78% - var(--lift, 0px))), linear-gradient(90deg, rgb(255 255 255 / .55) 3px, transparent 3px) 0 0 / 72px 72px, linear-gradient(rgb(255 255 255 / .55) 3px, transparent 3px) 0 0 / 72px 72px, #cfe6ee; }
 .pool { position: absolute; left: 3%; right: 3%; bottom: calc(3% + var(--lift, 0px)); height: 17%; border-radius: 50%; background: radial-gradient(closest-side, #8cc6dc 60%, #6fb2cc 92%, #e9f5f9 93%); }
 .pool.near { height: 9%; border-radius: 0 0 50% 50% / 0 0 100% 100%; left: 8%; right: 8%; background: linear-gradient(rgb(140 198 220 / .25), rgb(111 178 204 / .8)); }
-.washed { position: absolute; left: 0; right: 0; bottom: calc(8% + var(--lift, 0px)); margin: 0 auto; transform-origin: 50% 100%; }
+.washed { position: absolute; left: 0; right: var(--side, 0px); bottom: calc(8% + var(--lift, 0px)); margin: 0 auto; transform-origin: 50% 100%; }
 .washed .art { height: 100%; pointer-events: none; }
 .washed canvas { width: 100%; height: 100%; }
 .washed canvas[hidden], .bath-tool[hidden], .bath .run-hint[hidden], .bath-do[hidden] { display: none; }
@@ -880,8 +886,19 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes pour { to { -webkit-mask-position: 0 22px; mask-position: 0 22px; } }
 .bath .run-hint { font-size: 1.5rem; }
 /* The finger does the work. This is for a keyboard or a screen reader, and shows when it has the focus. */
+/* The clean animal is never covered: it moves up, and the panel comes under it (bathFrame). */
+.bath .run-end { top: auto; bottom: 12px; }
+.bath-stage.done :is(.washed, .pool, .pal) { transition: bottom 450ms var(--ease-out), width 450ms var(--ease-out), height 450ms var(--ease-out), right 450ms var(--ease-out); }
+/* On the bare wall over the animal. */
+.shelf { display: none; position: absolute; left: 50%; top: max(66px, 9%); width: min(38%, 300px); translate: -50% 0; }
+.tall .shelf { display: block; }
+.bath .low .run-end { left: auto; right: 12px; bottom: 50%; translate: 0 50%; width: min(45%, 288px); }
+.bath .low .run-end div { grid-template-columns: 1fr; }
+.bath .low .run-end .big { min-height: 48px; }
 .bath-do { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; min-height: 56px; padding: 6px 28px; }
 .bath-do:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.low .bath-do { left: auto; right: 12px; translate: none; }
+.run-end .say-btn { width: 44px; height: 44px; margin: -12px 0; vertical-align: middle; }
 .bath.failed .bath-tool, .bath.failed .bath-do, .bath.failed canvas { display: none; }
 .bath.failed .run-hint { font-size: 1.1rem; border-radius: var(--r-l); }
 @media (prefers-reduced-motion: reduce) { .bath-tool.idle, .bath-tool .water, .lump, .pal { animation: none !important; } }
