@@ -346,7 +346,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       const [from, to] = [keepInView(f, x0, y0), keepInView(f, x1, y1)];
       b.style.translate = `${f.left + from.x * f.worldWidth}px ${f.top + from.y * f.worldHeight}px`;
       b.style.width = `${(to.x - from.x) * f.worldWidth}px`;
-      b.style.height = `${(to.y - from.y) * f.worldHeight}px`;
+      b.style.height = `${Math.max(44, (to.y - from.y) * f.worldHeight)}px`;
     });
   };
 
@@ -466,7 +466,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const [w, h] = [f.worldWidth + 2 * f.left, f.worldHeight + 2 * f.top];
     const right = poses.get(item)?.flip ?? item.flip;
     wish.classList.toggle('right', right);
-    wish.style.translate = `${clamp(f.left + (box.left + box.width * (right ? 0.8 : 0.2)) * f.worldWidth, half + 4, w - half - 4)}px ${clamp(f.top + box.top * f.worldHeight - half - 8, half + 4, h - half)}px`;
+    wish.style.translate = `${clamp(f.left + (box.left + box.width * (right ? 0.6 : 0.4)) * f.worldWidth, half + 4, w - half - 4)}px ${clamp(f.top + box.top * f.worldHeight - half - 8, half + 4, h - half)}px`;
     stage.append(wish);
     setTimeout(() => wish.remove(), SNIFF_MS + 500);
   };

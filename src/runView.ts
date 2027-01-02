@@ -74,7 +74,7 @@ const TINTS = ['#ffd23f', '#5cc8f2', '#ff9a76', '#9ee37d', '#e3a6ff'];
 const SKIES = ['day', 'evening', 'morning'] as const;
 /** Runs finished since the app was opened: each new one has something new in it. */
 let runs = 0;
-const LOG = '<svg viewBox="0 0 120 50"><path d="M16 6h86q14 4 14 20t-14 20H16z" fill="#7a4f2c"/><path d="M30 15h52M44 26h58M28 36h44" stroke="#5a371c" stroke-width="4" stroke-linecap="round"/><path d="M70 7q2-9 14-7l-2 7z" fill="#6fae45"/><path d="M40 7q10-7 26 0z" fill="#6fae45"/><ellipse cx="16" cy="26" rx="12" ry="20" fill="#e0b57d"/><ellipse cx="16" cy="26" rx="7" ry="12" fill="none" stroke="#a87643" stroke-width="3"/><ellipse cx="16" cy="26" rx="2" ry="4" fill="#a87643"/></svg>';
+const LOG = '<svg viewBox="0 0 120 50"><path d="M16 6h86q14 4 14 20t-14 20H16z" fill="#94623a"/><path d="M30 15h52M44 26h58M28 36h44" stroke="#6b4323" stroke-width="4" stroke-linecap="round"/><path d="M70 7q2-9 14-7l-2 7z" fill="#6fae45"/><path d="M40 7q10-7 26 0z" fill="#6fae45"/><ellipse cx="16" cy="26" rx="12" ry="20" fill="#f0cf9a"/><ellipse cx="16" cy="26" rx="7" ry="12" fill="none" stroke="#a87643" stroke-width="3"/><ellipse cx="16" cy="26" rx="2" ry="4" fill="#a87643"/></svg>';
 // A brook from the lake in the painting that flows out under the bottom edge. It is stretched to its place.
 const RIVER = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="brook" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f93ab"/><stop offset=".5" stop-color="#7fb4c6"/><stop offset="1" stop-color="#4d8aa6"/></linearGradient></defs>
 <path class="bank" d="M49 0C46 12 56 20 40 30S32 44 22 56S4 78-9 100H110C104 84 92 74 86 62S66 46 64 34S62 12 57 0z"/><path class="stream" fill="url(#brook)" d="M50 0C47 12 58 20 43 30S36 44 26 56S9 78-3 100H103C98 84 87 74 80 62S61 46 60 34S61 12 56 0z"/>
@@ -284,7 +284,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       while (pal.trail.length > 1 && pal.trail[1]!.at <= ran - COPY_MS) pal.trail.shift();
       const h = pal.trail[0]!.h;
       const size = pal.el.offsetWidth;
-      const come = ease((ran - START_MS) / 1800);
+      const come = calm() ? 1 : ease((ran - START_MS) / 1800);
       const px = come * (size * 1.1 + f.left + f.width * 0.82) - size * 1.1 + x - f.left;
       const step2 = ran / 88 + 1.7;
       pal.walker?.draw(step2, h > 0 ? 0.5 : going);

@@ -22,7 +22,7 @@ export const enough = (ms: number): number => Math.max(0.12, ENOUGH - 0.13 * Mat
 /** A cell with less than this much mud in it is not worth looking for. */
 const SOME = 0.2;
 /** Strokes straight over a cell before it is done. */
-const STROKES = { mud: 2, foam: 1.4, wet: 0.9 };
+const STROKES = { mud: 3.4, foam: 2.3, wet: 1.5 };
 
 export type Coat = 'brown' | 'red' | 'grey' | 'paint';
 export type Friend = 'duck' | 'frog' | 'snail' | 'fish';

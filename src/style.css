@@ -639,7 +639,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* A friend runs along, a little further off. */
 .mate { width: min(calc(var(--w) * .54), calc(25cqh / var(--ratio, .6))); height: auto; aspect-ratio: 1 / var(--ratio, .6); transform-origin: 50% 100%; }
 .run .run-stage { container-type: size; }
-.log { position: absolute; left: 0; top: 0; width: calc(var(--food) * 1.5); transform: translate(-50%, -72%); }
+.log { position: absolute; left: 0; top: 0; width: calc(var(--food) * 1.75); transform: translate(-50%, -72%); }
 .log svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 4px 2px rgb(46 26 12 / .35)); }
 .log.bumped svg { animation: bumped 600ms ease-out; transform-origin: 50% 100%; }
 @keyframes bumped { 20% { transform: translateX(5%) rotate(7deg); } 50% { transform: translateX(2%) rotate(-5deg); } 75% { transform: rotate(2deg); } }
