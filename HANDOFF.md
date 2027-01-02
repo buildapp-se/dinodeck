@@ -9,6 +9,11 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-02: Bada, Spring och Scen, varv 2 (session, gren `claude/spel2-2027-01-02`, klart)
+
+- reviewedAt 2027-01-02. Ny lera och nytt fynd per bad, något nytt per löptur, munringen följer nosen (`src/faces.ts`), ätaren fram i scenen, fel mat nobbas, namn sägs. Natten och Måla hade redan 9,1 och 9,0. Repliker som saknas: `jump`, `twice`, `rub`, `rinse`, `dry`, `found-all`.
+- **Verifierat i Chromium:** `npm test` 192/192, minst fyra omgångar av bad och löpning på fyra storlekar. **Ej provat:** riktig telefon, Safari, scenen med tangentbord, ljudet.
+
 ## 2027-01-02: utmaningen ombyggd för varje ålder (session, gren `claude/nio-2027-01-01`, klart)
 
 - reviewedAt 2027-01-02. Frågor bara om barnets egna kort, från lätt till svår, förklaring med bild efter varje svar, missad fråga kommer tillbaka. Underlag: `docs/research/malgrupp-2027-01.md`. Regler i CONTEXT raden Utmaningar.
