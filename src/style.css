@@ -256,18 +256,37 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .find summary svg { width: 20px; height: 20px; }
 .find[open] summary { margin-bottom: 10px; background: var(--forest); color: var(--card); }
 .find .search { width: 100%; margin: 0 0 10px; }
-.find .filters { padding: 0; }
 .win-count.wide { font-size: 1.1rem; }
 .win-count.wide .collect { flex: 1; max-width: 420px; height: 16px; }
 .collection { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; min-height: 100%; }
 .collection .win-count, .collection .hint { margin: 0 16px; }
 .search { margin: 0 16px; min-height: 48px; padding: 8px 16px; border: 2px solid var(--muted); border-radius: var(--r-pill); background: var(--card); color: var(--ink); font: inherit; font-size: 1.05rem; }
-.filters { display: grid; gap: 8px; padding: 0 16px; }
-.filters > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.filters .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: var(--page-2); color: var(--ink); }
-.filters .chip svg { width: 18px; height: 18px; }
-.filters .chip[aria-pressed='true'] { background: var(--forest); color: var(--card); }
-.filters [data-f='fav'][aria-pressed='true'] svg { fill: currentColor; }
+.filters { display: grid; gap: 10px; }
+.filters > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 104px); gap: 8px; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 5px 3px 7px; border: 0; border-radius: var(--r-m); background: var(--card); color: var(--ink); font: inherit; font-size: min(.875rem, 17px); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; box-shadow: var(--shadow-btn); cursor: pointer; transition: transform var(--t-tap) var(--ease-out); }
+.pick:active { transform: scale(.95); }
+.pick-pic { display: flex; align-items: center; justify-content: center; gap: 2px; width: calc(100% - 4px); height: 46px; padding: 5px; border-radius: 10px; background: var(--page); overflow: hidden; }
+.pick-pic > * { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 100%; object-fit: contain; }
+.pick-pic[data-pic='period'] { padding: 0; } .pick-pic[data-pic='period'] img { width: 100%; object-fit: cover; }
+.pick-pic[data-pic='fav'] { color: var(--heart); } .pick-pic[data-pic='fav'] svg { fill: currentColor; height: 32px; }
+.pick[aria-pressed='true'] { background: var(--forest); color: var(--card); box-shadow: 0 0 0 3px var(--forest); }
+.found-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-right: 16px; }
+.found-top[hidden] { display: none; }
+.found-top .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--ochre); }
+.found-top .chip svg { width: 18px; height: 18px; }
+@media (min-width: 1000px) { .filters { grid-template-columns: repeat(3, max-content); gap: 10px 28px; } .filters > div { grid-auto-columns: 84px; } }
+@media (max-width: 420px) { .pick { padding-inline: 0; font-size: .8125rem; } .pick-pic { width: calc(100% - 10px); } }
+/* While looking for something the rows above give their room to what is found. */
+.collection:has(.find[open]) .mine-row { display: none; }
+@media (min-width: 1132px) { .collection > :not(#found) { width: 1068px; margin-inline: auto; } }
+/* Babies and the eggs still to hatch. */
+.nest p { min-height: 1.5em; margin: 0 0 4px; color: var(--muted); font-weight: 700; }
+.nest h2 { float: left; margin-right: 12px; } .nest p { padding-top: .2em; } .nest ul { clear: both; }
+.mine-row.nest li { width: 84px; }
+.nest button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; height: 96px; padding: 6px 2px; border: 0; border-radius: var(--r-m); background: var(--card); color: var(--ink); font: inherit; font-size: min(.75rem, 15px); font-weight: 700; line-height: 1.1; box-shadow: var(--shadow-btn); cursor: pointer; }
+.nest img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; transform-origin: 50% 90%; }
+.nest button:not([data-baby], .ready) { background: var(--page-2); box-shadow: none; } .nest button:not([data-baby], .ready) img { padding: 12px 0 8px; opacity: .75; }
+.nest .ready { background: var(--ochre); } .nest .ready img { animation: egg-nudge 2.4s ease-in-out infinite; }
 #found { display: flex; flex-direction: column; flex: 1; }
 .empty { margin: auto; padding: 32px; max-width: 30ch; color: var(--ink); text-align: center; font-size: 1.2rem; line-height: 1.5; }
 .empty-favorites { display: grid; justify-items: center; gap: 16px; margin: auto; padding: 24px; max-width: 320px; text-align: center; }
@@ -1303,7 +1322,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .deck:has(.card[data-depth='0'].flipped) .egg-btn { display: none; } /* it would cover the name on the back */
 /* Forced colours (Windows contrast themes) drop backgrounds and shadows: give controls an edge and keep each state visible. */
 @media (forced-colors: active) {
-  button:not(.link), .big, .chip, .row, .tile { border: 2px solid ButtonText; }
+  button:not(.link), .big, .chip, .row, .tile, .pick { border: 2px solid ButtonText; }
   .switch { border: 2px solid ButtonText; }
   .switch::after { forced-color-adjust: none; background: ButtonText; }
   [aria-checked='true'] .switch::after { background: Highlight; }

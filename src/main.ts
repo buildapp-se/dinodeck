@@ -28,7 +28,7 @@ import { PAINT_KEY, paintStore } from './paint.ts';
 import { renderPaint, showPainted } from './paintView.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
-import type { Dino, Lang } from './dinos.ts';
+import type { Diet, Dino, Group, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey } from './text.ts';
@@ -592,12 +592,13 @@ function hatch(): void {
   dialog.querySelector('.see')!.addEventListener('click', () => {
     queue = [id, ...queue.filter((x) => x !== id)]; // the card with its new baby on top
     dialog.close();
+    if (view.querySelector('.collection')) location.hash = '#/'; // hatched from the row of eggs
   });
   dialog.querySelector('.shut')!.addEventListener('click', () => dialog.close());
   // The dark around the egg closes it too, but not under a finger still tapping.
   dialog.addEventListener('pointerdown', (e) => { if (e.target === dialog && (e.clientX < dialog.offsetLeft || e.clientX > dialog.offsetLeft + dialog.offsetWidth || e.clientY < dialog.offsetTop || e.clientY > dialog.offsetTop + dialog.offsetHeight)) dialog.close(); });
   // Escape or "see the card": either way the deck is drawn again, without the egg once it is used.
-  dialog.addEventListener('close', () => { dialog.remove(); if (location.hash === '' || location.hash === '#/') render(); });
+  dialog.addEventListener('close', () => { dialog.remove(); if (location.hash === '' || location.hash === '#/' || location.hash === '#/favoriter') render(); });
   dialog.showModal();
 }
 
@@ -610,30 +611,49 @@ const filter: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
 // The card opened from the grid and how far down it was: 70 animals are a long way to scroll again.
 const leftAt = { id: '', top: 0 };
 
+const filtering = (): boolean => !!(filter.q || filter.fav || filter.period || filter.diet || filter.group);
+const clearFilter = (): void => void Object.assign(filter, { q: '', fav: false, period: '', diet: '', group: '' } satisfies Filter);
+
+/** The babies that have hatched, and an egg for each that has not. A baby hops and peeps, today's egg can be opened here too. */
+function nestHtml(): string {
+  const l = lang();
+  const left = Object.keys(BABIES).filter((id) => !state.hatched.includes(id)).length;
+  const waiting = eggToday();
+  const babies = [...state.hatched].reverse().map((id) => { const d = byId.get(id); return d ? `<li><button type="button" data-baby="${id}"><img src="${babySrc(id, state.cute)}" alt="" loading="lazy"><span lang="la">${softName(d.name)}</span></button></li>` : ''; });
+  const eggs = Array.from({ length: left }, (_, i) => `<li><button type="button"${waiting && !i ? ' class="ready"' : ''} aria-label="${t(l, waiting && !i ? 'eggToday' : 'anEgg')}"><img src="img/baby/egg.webp" alt="" loading="lazy"></button></li>`);
+  if (waiting) babies.unshift(eggs.shift()!); // the one to open comes first
+  return `<section class="mine-row nest"><h2>${t(l, 'babies')}</h2><p role="status">${state.hatched.length} / ${Object.keys(BABIES).length}</p><ul>${babies.join('')}${eggs.join('')}</ul></section>`;
+}
+
 /** The collection: every animal in a grid (locked ones as dark shapes that lead to their challenge), a search field and filters. */
 function renderFavorites(): void {
   const l = lang();
+  if (filtering() && !filterDinos(DINOS, filter, state.favorites, l).length) clearFilter(); // never come back to an empty page
   const open = DINOS.filter(isOpen).length;
   const mine = DINOS.filter((d) => isOpen(d) && paintings.of(d.id).length);
-  const chip = (key: 'period' | 'diet' | 'group', value: string, label: string): string =>
-    `<button type="button" class="chip" data-f="${key}" data-v="${value}" aria-pressed="${filter[key] === value}">${label}</button>`;
+  // A picture on every choice: a child who cannot read filters too.
+  const pick = (key: 'period' | 'diet' | 'group', value: string, label: string, picture: string): string =>
+    `<button type="button" class="pick" data-f="${key}" data-v="${value}" aria-pressed="${filter[key] === value}"><span class="pick-pic" data-pic="${key}">${picture}</span>${label.replace(/(\S)(saurier|saurs|ödlor|reptiler)/, '$1&shy;$2')}</button>`;
+  const shape: Record<Group, string> = { dinosaur: 'triceratops', pterosaur: 'pteranodon', marine: 'plesiosaurus' };
+  const food: Record<Diet, Parameters<typeof drawMeal>[0]['pics']> = { carnivore: ['meat'], herbivore: ['plants'], piscivore: ['fish'], omnivore: ['plants', 'lizard'] };
   view.innerHTML = `
     <section class="collection">
       <p class="win-count wide" aria-label="${t(l, 'collected')}: ${open} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * open) / DINOS.length)}%"></i></span>${open} / ${DINOS.length}</p>
       ${mine.length ? `<section class="mine-row"><h2>${t(l, 'myPainted')}</h2><p>${t(l, 'myPaintedHow')}</p><ul>${mine.map((d) => `<li><a class="tile" href="#/mala/${d.id}">${artHtml(d)}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul></section>` : ''}
-      <details class="find"${filter.q || filter.fav || filter.period || filter.diet || filter.group ? ' open' : ''}>
+      ${nestHtml()}
+      <details class="find"${filtering() ? ' open' : ''}>
       <summary class="chip">${icon('search')} ${t(l, 'find')}</summary>
       <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'searchLabel')}" autocomplete="off" enterkeyhint="search">
       <div class="filters">
-        <div><button type="button" class="chip" data-f="fav" aria-pressed="${filter.fav}">${icon('heart')} ${t(l, 'favorites')}</button>${GROUPS.map((g) => chip('group', g, groupName(l, g))).join('')}</div>
-        <div>${PERIODS.map((p) => chip('period', p, periodName(l, p))).join('')}</div>
-        <div>${DIETS.map((d) => chip('diet', d, dietName(l, d))).join('')}</div>
+        <div><button type="button" class="pick" data-f="fav" aria-pressed="${filter.fav}"><span class="pick-pic" data-pic="fav">${icon('heart')}</span>${t(l, 'favorites')}</button>${GROUPS.map((g) => pick('group', g, groupName(l, g), `<img src="${sideSrc(shape[g])}" alt="">`)).join('')}</div>
+        <div>${PERIODS.map((p) => pick('period', p, periodName(l, p), `<img src="img/bg-${p}-thumb.webp" alt="">`)).join('')}</div>
+        <div>${DIETS.map((d) => pick('diet', d, dietName(l, d), drawMeal({ pics: food[d] }))).join('')}</div>
       </div>
-      <p class="hint" role="status"></p>
       </details>
+      <div class="found-top"><p class="hint" role="status"></p><button type="button" class="chip show-all">${icon('close')} ${t(l, 'showAll')}</button></div>
       <div id="found"></div>
     </section>`;
-  view.querySelectorAll<HTMLImageElement>('.mine-row img').forEach((img, i) => showPainted(img, mine[i]!.id, paintings.of(mine[i]!.id), artSrc(mine[i]!.id, state.cute)));
+  view.querySelectorAll<HTMLImageElement>('.mine-row:not(.nest) img').forEach((img, i) => showPainted(img, mine[i]!.id, paintings.of(mine[i]!.id), artSrc(mine[i]!.id, state.cute)));
   const q = view.querySelector<HTMLInputElement>('#q')!;
   q.value = filter.q;
   const found = view.querySelector<HTMLElement>('#found')!;
@@ -644,6 +664,7 @@ function renderFavorites(): void {
     armed = 0;
     const shown = filterDinos(DINOS, filter, state.favorites, l);
     view.querySelector('.collection .hint')!.textContent = `${shown.length} ${t(l, 'animals')}`;
+    view.querySelector<HTMLElement>('.found-top')!.hidden = !filtering();
     found.innerHTML = shown.length
       ? `<ul class="grid">${shown.map((d) => `<li>${tileHtml(d)}</li>`).join('')}</ul>
         ${filter.fav ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
@@ -662,6 +683,23 @@ function renderFavorites(): void {
     else (filter[key] as string) = filter[key] === btn.dataset.v ? '' : btn.dataset.v!;
     view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
     draw();
+  });
+  view.querySelector('.show-all')!.addEventListener('click', () => {
+    clearFilter();
+    q.value = '';
+    for (const b of view.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', 'false');
+    draw();
+    view.querySelector<HTMLElement>('.find summary')!.focus({ preventScroll: true }); // the button itself is gone now
+  });
+  view.querySelector('.nest')?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('button');
+    if (!b) return;
+    const img = b.querySelector('img')!;
+    if (b.dataset.baby) { hop(b.dataset.baby, img); return; }
+    if (eggToday()) { hatch(); return; }
+    if (!state.muted) chime('crack');
+    view.querySelector('.nest p')!.textContent = t(l, 'eggTomorrow');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) img.animate([{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '10deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], 450);
   });
   found.addEventListener('click', (e) => {
     const tile = (e.target as Element).closest<HTMLAnchorElement>('.tile');

@@ -66,4 +66,4 @@ const PLAIN: Record<Dino['diet'], Meal> = {
 };
 
 export const mealOf = (d: Pick<Dino, 'id' | 'diet'>): Meal => SAID[d.id] ?? PLAIN[d.diet];
-export const drawMeal = ({ pics }: Meal): string => pics.map((p) => (p in DRAWN ? DRAWN[p as keyof typeof DRAWN] : `<img src="img/food/${p}.webp" alt="">`)).join('');
+export const drawMeal = ({ pics }: Pick<Meal, 'pics'>): string => pics.map((p) => (p in DRAWN ? DRAWN[p as keyof typeof DRAWN] : `<img src="img/food/${p}.webp" alt="">`)).join('');
