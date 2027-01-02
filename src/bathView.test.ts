@@ -3,6 +3,7 @@ import { mock, test, type TestContext } from 'node:test';
 
 import { bathFrame, renderBath } from './bathView.ts';
 import { DINOS } from './catalog.ts';
+import { NO_GAMES } from './state.ts';
 
 /** Just enough of a page for the bath. `paper`: what a canvas draws with, null in a browser without one. */
 function page(ctx: TestContext, paper: (canvas: object) => unknown) {
@@ -26,7 +27,7 @@ function page(ctx: TestContext, paper: (canvas: object) => unknown) {
   set('ResizeObserver', class { constructor(f: () => void) { at.resized = f; } observe() {} disconnect() { at.watching = false; } });
   set('requestAnimationFrame', () => { throw new Error('no loop here'); });
 
-  renderBath({ innerHTML: '', querySelector: part } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, roar() { at.roars++; }, chime() {}, hush() { at.hushed++; }, say() {}, read: (text) => text });
+  renderBath({ innerHTML: '', querySelector: part } as unknown as HTMLElement, { lang: 'sv', dino: DINOS[0]!, back: '#/', scene: '#/scen', showArt() {}, aloud() {}, quiet() {}, past: () => NO_GAMES, keep() {}, roar() { at.roars++; }, chime() {}, hush() { at.hushed++; }, say() {}, read: (text) => text });
   const load = async (): Promise<void> => { part('.bath .art img').dispatchEvent(new Event('load')); await new Promise((r) => setImmediate(r)); };
   return { at, part, load };
 }

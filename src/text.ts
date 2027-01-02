@@ -107,6 +107,8 @@ export const UI = {
   tapToFlap: { sv: 'Tryck för att flaxa!', en: 'Tap to flap!' },
   flapTwice: { sv: 'Flaxa en gång till i luften!', en: 'Flap once more in the air!' },
   tapTwice: { sv: 'Hoppa en gång till i luften!', en: 'Jump once more in the air!' },
+  flowerStays: { sv: 'Blomman följer med till scenen!', en: 'The flower joins the scene!' },
+  leafStays: { sv: 'Bladet följer med till scenen!', en: 'The leaf joins the scene!' },
   isFull: { sv: 'är mätt!', en: 'is full!' },
   bath: { sv: 'Bada', en: 'Bath' },
   rub: { sv: 'Gnugga', en: 'Rub' },

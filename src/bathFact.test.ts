@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CLEAN, MOVES, factOf, nextFact } from './bathFact.ts';
+import { CLEAN, MOVES, factOf, gameFact } from './bathFact.ts';
 import { DINOS } from './catalog.ts';
 import { canRun } from './run.ts';
 
@@ -27,9 +27,9 @@ test('facts: every animal has them, short, word for word from its own card in bo
   }
 });
 
-test('nextFact: never the same one twice in a row in the bath', () => {
+test('gameFact: never the same one twice in a row in the bath', () => {
   for (const d of DINOS) for (let i = 0, last = ''; i < 7; i++) {
-    const fact = nextFact('clean', d, 'sv');
+    const fact = gameFact('clean', d, 'sv', i);
     assert.notEqual(fact, last, d.id);
     last = fact;
   }

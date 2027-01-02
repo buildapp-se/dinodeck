@@ -63,6 +63,16 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
 export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched', string[]> & { wonOn: Record<string, string> };
 const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], wonOn: {} });
 
+/** How far an animal has come in the games: runs and baths finished, each new one has something new in it, and the flowers it keeps. */
+export interface Games { runs: number; baths: number; charms: number }
+export const NO_GAMES: Games = { runs: 0, baths: 0, charms: 0 };
+function parseGames(raw: unknown): Record<string, Games> {
+  const count = (v: unknown): number => (Number.isInteger(v) ? clamp(v, 0, 999, 0) : 0);
+  const all = typeof raw === 'object' && raw !== null ? Object.entries(raw) : [];
+  // Also for an animal only a newer version knows: nothing here lists them.
+  return Object.fromEntries(all.filter(([id, g]) => isId(id) && typeof g === 'object' && g !== null).slice(0, MAX_LATER).map(([id, g]) => [id, { runs: count(g.runs), baths: count(g.baths), charms: count(g.charms) }]));
+}
+
 /** A challenge begun but not won: picking the same age for the same card goes on from its stars. */
 export interface Round { id: string; level: Level; right: number }
 
@@ -119,6 +129,7 @@ export interface State {
   /** How hard the rounds for 8 to 10 are now. */
   rung: Rung;
   practice: Practice;
+  games: Record<string, Games>;
   later: Later;
 }
 
@@ -172,7 +183,7 @@ export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, later: noLater() };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, games: {}, later: noLater() };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -213,6 +224,7 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     round: parseRound(d.round, knownIds),
     rung: d.rung === 1 || d.rung === 2 ? d.rung : 0,
     practice: parsePractice(d.practice),
+    games: parseGames(d.games),
     later,
   };
 }
@@ -229,7 +241,7 @@ export function isBackup(raw: string): boolean {
 
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, later: noLater() };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, games: {}, later: noLater() };
 }
 
 /** Cards won in the seven days up to and including `today` (YYYY-MM-DD), newest first. */

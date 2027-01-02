@@ -1,3 +1,5 @@
+import type { Dino } from './dinos.ts';
+
 /**
  * Where the mouth and the eye are in each animal's picture, read by eye: food goes into the mouth and the eye squints in the
  * bath. In % of the picture (facing left): mouth x, y, eye x, y in the painting, then the same four in the cute picture.
@@ -75,3 +77,9 @@ export const FACES: Record<string, readonly [number, number, number, number, num
   velociraptor: [0.8, 20, 12, 12.3, 2.8, 29.5, 23.7, 19.6],
   'yi-qi': [1.7, 30, 11, 23.5, 10.7, 43, 25.5, 31.7],
 };
+
+/** Flying reptiles drawn on all fours, in the painting and in the cute style alike. The other four are drawn in flight. Seen by eye (2027-01-02): a new picture is looked at too. */
+const STANDS: ReadonlySet<string> = new Set(['quetzalcoatlus', 'pterodaustro']);
+export type Home = 'ground' | 'air' | 'water';
+/** Where the animal belongs in a landscape, the way it is drawn. */
+export const homeOf = (d: Pick<Dino, 'id' | 'group'>): Home => (d.group === 'marine' ? 'water' : d.group === 'pterosaur' && !STANDS.has(d.id) ? 'air' : 'ground');

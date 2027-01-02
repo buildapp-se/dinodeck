@@ -41,12 +41,8 @@ export function factOf(from: Facts, d: Dino, l: Lang, turn: number): string {
   return sentence === undefined ? text : sentences(text)[sentence] ?? text;
 }
 
-const turns = new Map<string, number>();
-/** The next one for this animal since the app was opened. Most cards say one thing about how it moved: after that come those about its body. */
-export function nextFact(kind: 'clean' | 'moves', d: Dino, l: Lang): string {
-  const key = `${kind} ${d.id}`;
-  const turn = turns.get(key) ?? 0;
-  turns.set(key, turn + 1);
+/** Number `turn` of what the end of a game says, over and over. Most cards say one thing about how it moved: after that come those about its body. */
+export function gameFact(kind: 'clean' | 'moves', d: Dino, l: Lang, turn: number): string {
   const all = new Set([...(kind === 'moves' ? (MOVES[d.id] ?? '0').split(' ') : []), ...(CLEAN[d.id] ?? '0').split(' ')]);
   return factOf({ [d.id]: [...all].join(' ') }, d, l, turn);
 }

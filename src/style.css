@@ -588,9 +588,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .wish img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .eat-note { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 2; width: max-content; max-width: calc(100% - 24px); padding: 5px 16px; border-radius: var(--r-pill); background: var(--card); color: var(--ink); box-shadow: var(--shadow-btn); font-weight: 700; text-align: center; pointer-events: none; }
 .eat-note:empty { visibility: hidden; }
-/* Who just left, and the way back: one tap. Below the red cross, or a double tap on that would take it back at once. */
-.undo-note { position: absolute; left: 50%; top: 76px; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 20px 4px 12px; border: 0; border-radius: var(--r-pill); background: var(--forest); color: var(--card); box-shadow: var(--shadow-btn); font: inherit; font-size: 1.15rem; font-weight: 700; white-space: nowrap; cursor: pointer; animation: star-in 300ms var(--ease-out); }
-.undo-note.low { top: 112px; }
+.eat-note:not(.up):has(~ .undo-note:not([hidden])) { left: 8px; translate: none; max-width: calc(100% - 200px); }
+/* Who just left, and the way back: one tap. In the corner: no animal hides behind it, and it is far from the red cross, or a double tap on that would take it back at once. */
+.undo-note { position: absolute; right: 8px; bottom: 8px; z-index: 3; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 20px 4px 12px; border: 0; border-radius: var(--r-pill); background: var(--forest); color: var(--card); box-shadow: var(--shadow-btn); font: inherit; font-size: 1.15rem; font-weight: 700; white-space: nowrap; cursor: pointer; animation: star-in 300ms var(--ease-out); }
 .undo-note[hidden] { display: none; }
 .undo-note img { width: 56px; height: 44px; object-fit: contain; }
 .undo-note svg { width: 28px; height: 28px; }
@@ -599,7 +599,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .item.afloat { --dip: 72%; -webkit-mask: linear-gradient(#000 calc(var(--dip) - 5%), transparent var(--dip)); mask: linear-gradient(#000 calc(var(--dip) - 5%), transparent var(--dip)); } /* 1 - UNDER in torch.ts */
 .item:focus-visible { outline: 4px solid var(--forest); outline-offset: 4px; border-radius: var(--r-s); }
 .item.selected { outline: 3px dashed var(--paper); outline-offset: 4px; border-radius: var(--r-s); }
-.tools { position: absolute; left: 50%; top: 64px; /* top of the stage: new animals land in its lower part */ translate: -50% 0; z-index: 3; display: flex; gap: 10px; justify-content: center; padding: 6px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); visibility: hidden; }
+.tools { position: absolute; left: 50%; top: 64px; /* top of the stage: new animals land in its lower part. clearTools in sceneView.ts moves it */ touch-action: none; translate: -50% 0; z-index: 3; display: flex; gap: 10px; justify-content: center; padding: 6px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); visibility: hidden; }
 .tools.on { visibility: visible; }
 @media (max-width: 380px) { .tools { left: calc(50% + 30px); } } /* clear of the food */
 @media (orientation: portrait) and (max-height: 620px) { .foods { gap: 4px; } .foods button { width: 48px; height: 48px; } .eat-note { left: calc(50% + 30px); max-width: calc(100% - 72px); } }
@@ -719,6 +719,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .land { position: absolute; top: 0; bottom: 0; left: 0; display: flex; will-change: transform; }
 /* Each picture lies over the one before, cut along its trees and stones (tools/make-seams.py). */
 .land { --over: .3; }
+/* Every second one is the next stretch of the landscape. */
+.land img:nth-child(even) { --seam: var(--seam-2); }
 .land img { flex: none; width: var(--tile); height: 100%; margin-left: calc(var(--tile) * var(--over) * -1); -webkit-mask: var(--seam) left / 30% 100% no-repeat, linear-gradient(#000, #000) right / 70.1% 100% no-repeat; mask: var(--seam) left / 30% 100% no-repeat, linear-gradient(#000, #000) right / 70.1% 100% no-repeat; }
 .runner { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); will-change: transform; }
 .runner .rock { width: 100%; height: 100%; transform-origin: 50% 100%; }
@@ -765,9 +767,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes tap-ring { 0%, 42% { transform: scale(.3); opacity: 0; } 50% { transform: scale(.7); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
 .spark { position: absolute; aspect-ratio: 1; background: #ffd23f; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: drop 700ms both; }
 /* Each landscape has its own mud. */
-.run-stage[data-bg='triassic'] { --mud: #93401f; --mud-2: #b45a32; --seam: url(/img/seam-triassic.webp); --pool: url(/img/puddle-triassic.webp); }
-.run-stage[data-bg='jurassic'] { --seam: url(/img/seam-jurassic.webp); --pool: url(/img/puddle-jurassic.webp); }
-.run-stage[data-bg='cretaceous'] { --mud: #5c4a36; --mud-2: #8a7355; --seam: url(/img/seam-cretaceous.webp); --pool: url(/img/puddle-cretaceous.webp); }
+.run-stage[data-bg='triassic'] { --mud: #93401f; --mud-2: #b45a32; --seam: url(/img/seam-triassic.webp); --seam-2: url(/img/seam-triassic-2.webp); --pool: url(/img/puddle-triassic.webp); }
+.run-stage[data-bg='jurassic'] { --seam: url(/img/seam-jurassic.webp); --seam-2: url(/img/seam-jurassic-2.webp); --pool: url(/img/puddle-jurassic.webp); }
+.run-stage[data-bg='cretaceous'] { --mud: #5c4a36; --mud-2: #8a7355; --seam: url(/img/seam-cretaceous.webp); --seam-2: url(/img/seam-cretaceous-2.webp); --pool: url(/img/puddle-cretaceous.webp); }
 .run-shadow { position: absolute; left: 0; top: 0; width: calc(var(--w) * .8); height: calc(var(--w) * .09); border-radius: 50%; background: radial-gradient(closest-side, rgb(46 26 12 / .5), transparent); }
 .mud-on { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @supports not ((mask-image: none) or (-webkit-mask-image: none)) { .mud-on { display: none; } }
@@ -782,6 +784,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .charm.eaten { scale: 1.7; opacity: 0; }
 .charm svg, .worn svg { display: block; width: 100%; height: 100%; }
 .worn { position: absolute; inset: 0; pointer-events: none; }
+.worn i:not(:last-child) { animation: none !important; }
 .worn i { position: absolute; width: max(22px, 16%); aspect-ratio: 1; translate: -50% -78%; animation: star-in 400ms var(--ease-out); }
 /* The golden piece, and the animal that got it. */
 .gold { background: radial-gradient(circle at 35% 30%, #fff8d2, #ffd23f 55%, #e39b12); box-shadow: 0 0 0 3px #fff8d2, 0 0 calc(var(--food) * .35) calc(var(--food) * .12) rgb(255 214 74 / .85); }
@@ -809,6 +812,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end .clean-fact { margin-top: 4px; font-size: 1.05rem; font-weight: 500; line-height: 1.3; }
 /* A long sentence on a small phone. */
 @media (max-width: 380px), (max-height: 700px) { .run-end:has(.clean-fact) { padding: 8px 10px; } .run-end:has(.clean-fact) p:first-child { font-size: 1.1rem; } .run-end .clean-fact { margin-top: 2px; font-size: .95rem; line-height: 1.25; } .run-end:has(.clean-fact) div { margin-top: 9px; } .run-end:has(.clean-fact) .big { min-height: 52px; font-size: 1.15rem; } }
+.run-end .kept { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font-size: 1.05rem; }
+.run-end .kept[hidden] { display: none; }
+.run-end .kept svg { flex: none; width: 34px; height: 34px; }
+/* A low stage: it steps forward, so that the panel never covers the flower it just got. */
+.runner, .run-shadow { transition: translate 320ms var(--ease-out); }
+@media (max-height: 700px) and (orientation: portrait) { .run-stage:has(.run-end.on .kept:not([hidden])) :is(.runner, .run-shadow) { translate: 0 36px; } .run-end .kept svg { width: 26px; height: 26px; } .run-end .kept { margin-top: 0; } }
 .run-end .name { display: inline-block; max-width: 100%; }
 .run-end div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .run-end div[hidden] { display: none; }
@@ -862,11 +871,15 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @media (max-width: 400px) { .scene .seg button[data-bg] img { display: none; } .scene .seg button[data-bg] { padding: 6px 10px; } .scene .seg .night-btn { flex: none; } }
 .night-btn svg { width: 24px; height: 24px; fill: currentColor; }
 
-/* Bath: a tiled washing place with a shallow pool. The size of the animal (.washed) and of the sponge (--r) come from bathView.ts. */
+/* Bath: a warm spring, painted like the landscapes. The size of the animal (.washed) and of the sponge (--r) come from bathView.ts. */
 .bath { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; width: min(100% - 24px, 1200px); margin: 0 auto; padding: 4px 0 10px; user-select: none; -webkit-user-select: none; }
-.bath .bath-stage { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; cursor: grab; -webkit-touch-callout: none; background: linear-gradient(transparent calc(78% - var(--lift, 0px)), #a9cfdc calc(78% - var(--lift, 0px))), linear-gradient(90deg, rgb(255 255 255 / .55) 3px, transparent 3px) 0 0 / 72px 72px, linear-gradient(rgb(255 255 255 / .55) 3px, transparent 3px) 0 0 / 72px 72px, #cfe6ee; }
-.pool { position: absolute; left: 3%; right: 3%; bottom: calc(3% + var(--lift, 0px)); height: 17%; border-radius: 50%; background: radial-gradient(closest-side, #8cc6dc 60%, #6fb2cc 92%, #e9f5f9 93%); }
-.pool.near { height: 9%; border-radius: 0 0 50% 50% / 0 0 100% 100%; left: 8%; right: 8%; background: linear-gradient(rgb(140 198 220 / .25), rgb(111 178 204 / .8)); }
+.bath .bath-stage { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; cursor: grab; -webkit-touch-callout: none; background: linear-gradient(#4f8f86 0 42%, #4fc0bd 42% 88%, #e0ac6a 88%); }
+/* The same painting once more in front of the legs: they stand in the water, and show through it. */
+/* One that swims lies in the water to its middle, and the water over it is clearer: there is mud to find down there. */
+.bath .swims { --deep: .4; --murk: .5; }
+.stage .bg.shallow { --feet: calc(92% - var(--lift, 0px)); opacity: var(--murk, .72); -webkit-mask: linear-gradient(transparent calc(var(--feet) - var(--high, 0px) * (var(--deep, .09) + .04)), #000 calc(var(--feet) - var(--high, 0px) * var(--deep, .09))); mask: linear-gradient(transparent calc(var(--feet) - var(--high, 0px) * (var(--deep, .09) + .04)), #000 calc(var(--feet) - var(--high, 0px) * var(--deep, .09))); }
+.rings { position: absolute; left: 0; right: var(--side, 0px); bottom: calc(8% + var(--lift, 0px) + var(--high, 0px) * (var(--deep, .09) - .11)); width: calc(var(--wide, 50%) * .96); height: calc(var(--high, 20%) * .2); margin: 0 auto; border-radius: 50%; background: radial-gradient(closest-side, transparent 62%, rgb(255 255 255 / .5) 66%, transparent 72%, transparent 88%, rgb(255 255 255 / .35) 93%, transparent 99%); pointer-events: none; animation: rings 3.2s ease-in-out infinite; }
+@keyframes rings { 50% { transform: scale(1.05, 1.12); opacity: .65; } }
 .washed { position: absolute; left: 0; right: var(--side, 0px); bottom: calc(8% + var(--lift, 0px)); margin: 0 auto; transform-origin: 50% 100%; }
 .washed .art { height: 100%; pointer-events: none; }
 .washed canvas { width: 100%; height: 100%; }
@@ -917,10 +930,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* The finger does the work. This is for a keyboard or a screen reader, and shows when it has the focus. */
 /* The clean animal is never covered: it moves up, and the panel comes under it (bathFrame). */
 .bath .run-end { top: auto; bottom: 12px; }
-.bath-stage.done :is(.washed, .pool, .pal) { transition: bottom 450ms var(--ease-out), width 450ms var(--ease-out), height 450ms var(--ease-out), right 450ms var(--ease-out); }
-/* On the bare wall over the animal. */
-.shelf { display: none; position: absolute; left: 50%; top: max(66px, 9%); width: min(38%, 300px); translate: -50% 0; }
-.tall .shelf { display: block; }
+.bath-stage.done :is(.washed, .rings, .pal) { transition: bottom 450ms var(--ease-out), width 450ms var(--ease-out), height 450ms var(--ease-out), right 450ms var(--ease-out); }
 .bath .low .run-end { left: auto; right: 12px; bottom: 50%; translate: 0 50%; width: min(45%, 288px); }
 .bath .low .run-end div { grid-template-columns: 1fr; }
 .bath .low .run-end .big { min-height: 48px; }
@@ -930,7 +940,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end .say-btn { width: 44px; height: 44px; margin: -3px 0 -3px 2px; border: 4px solid transparent; background-clip: padding-box; vertical-align: middle; }
 .bath.failed .bath-tool, .bath.failed .bath-do, .bath.failed canvas { display: none; }
 .bath.failed .run-hint { font-size: 1.1rem; border-radius: var(--r-l); }
-@media (prefers-reduced-motion: reduce) { .bath-tool.idle, .bath-tool .water, .lump, .pal { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .bath-tool.idle, .bath-tool .water, .lump, .pal, .rings { animation: none !important; } }
 
 /* The facts as pictures. */
 .pics { display: grid; grid-template-columns: minmax(0, 1fr); }

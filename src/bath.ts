@@ -17,8 +17,8 @@ export const COLS = 14;
 export const ENOUGH = 0.75;
 /** So long without a new clean spot, and what is left sparkles. */
 export const STUCK_MS = 3500;
-/** How much has to be done after `ms` of one phase, counted from the first stroke. After four seconds it gets less and less: one who rubs only the middle, or has had enough, is soon helped on. */
-export const enough = (ms: number): number => Math.max(0.12, ENOUGH - 0.13 * Math.max(0, ms / 1000 - 4));
+/** How much has to be done after `ms` of one phase, counted from the first stroke. After four seconds it gets less and less: one who rubs only the middle, or has had enough, is soon helped on, even one who taps a single spot. */
+export const enough = (ms: number): number => Math.max(0.03, ENOUGH - 0.13 * Math.max(0, ms / 1000 - 4));
 /** A cell with less than this much mud in it is not worth looking for. */
 const SOME = 0.2;
 /** Strokes straight over a cell before it is done. */
