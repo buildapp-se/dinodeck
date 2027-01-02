@@ -99,6 +99,39 @@ test('a child who only hammers is helped: no run takes much longer than a good o
   }
 });
 
+test('the golden piece: one in every run, for the jump that is at its top just there, and never for hammering', () => {
+  const tries = (flies: boolean, off: number): boolean => {
+    const run = Object.assign(newRun(flies, seeded(1)), { now: 5000, items: [{ kind: 'mud', at: 7000 }, { kind: 'gold', at: 7000 }, { kind: 'low', at: 20_000 }] }) as Run;
+    const top = flies ? 0.7 * JUMP_MS : JUMP_MS / 2;
+    while (run.now < 7000 - top + off) step(run, 16);
+    jump(run);
+    let got = false;
+    while (run.now < 9000) got = step(run, 16).some((i) => i.kind === 'gold') || got;
+    assert.equal(run.eaten + run.missed, 0, 'it is not counted, caught or not');
+    return got;
+  };
+  for (const flies of [false, true]) assert.deepEqual([-400, -130, 0, 130, 400].map((off) => tries(flies, off)), [false, true, true, true, false], String(flies));
+
+  for (let seed = 0; seed < 300; seed++) for (const flies of [false, true]) {
+    const has = EXTRAS[seed % EXTRAS.length]!;
+    const top = (flies ? 0.7 : 0.5) * JUMP_MS;
+    const good = newRun(flies, seeded(seed), has);
+    let gold = 0;
+    while (good.eaten < GOAL) {
+      if (good.items.some((i) => !i.done && !['low', 'mud', 'log', 'river'].includes(i.kind) && i.at > good.now && i.at - good.now < top && i.at - good.now >= top - 16)) jump(good);
+      gold += step(good, 16).filter((i) => i.kind === 'gold').length;
+    }
+    assert.ok(gold > 0, `seed ${seed} ${flies}: a child with good timing gets one`);
+    for (const beat of [192, 400, 608]) {
+      const run = newRun(flies, seeded(seed), has);
+      for (let ms = 0; run.eaten < GOAL; ms += 16) {
+        if (ms % beat === 0) jump(run);
+        assert.ok(!step(run, 16).some((i) => i.kind === 'gold') || run.clock < 1000, `seed ${seed}: every ${beat} ms`);
+      }
+    }
+  }
+});
+
 test('planRun: one new thing in each of the first runs, and it comes right after the first jump', () => {
   assert.deepEqual(EXTRAS[0], {});
   for (let n = 1; n < 5; n++) {
@@ -137,7 +170,7 @@ test('the course: time to land and jump again between any two, food in every thr
   for (let seed = 0; seed < 200; seed++) {
     const run = newRun(false, seeded(seed));
     const all = new Map<number, string>();
-    for (let i = 0; i < 4000; i++) { for (const x of run.items) all.set(x.at, x.kind); step(run, 16); }
+    for (let i = 0; i < 4000; i++) { for (const x of run.items) if (x.kind !== 'gold') all.set(x.at, x.kind); step(run, 16); }
     const [ats, kinds] = [[...all.keys()], [...all.values()]];
     ats.slice(1).forEach((at, i) => assert.ok(at - ats[i]! > 2 * JUMP_MS));
     kinds.slice(2).forEach((_, i) => assert.ok(kinds.slice(i, i + 3).some((k) => k !== 'mud')));

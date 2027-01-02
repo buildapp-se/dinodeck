@@ -5,7 +5,7 @@ import { DINOS } from './catalog.ts';
 import { GOAL } from './run.ts';
 import { renderRun } from './runView.ts';
 
-test('a press held down counts once, and a child who hammers on does not press the end screen away', (ctx) => {
+test('a press held down counts once, and a child who hammers on does not press the end screen away unseen', (ctx) => {
   const g = globalThis as unknown as Record<string, unknown>;
   const names = ['document', 'matchMedia', 'ResizeObserver', 'requestAnimationFrame', 'HTMLImageElement'];
   const before = names.map((n) => Object.getOwnPropertyDescriptor(g, n));
@@ -18,7 +18,7 @@ test('a press held down counts once, and a child who hammers on does not press t
   const parts = new Map<string, ReturnType<typeof element>>();
   const part = (s: string) => parts.get(s) ?? parts.set(s, element()).get(s)!;
   const element = () => Object.assign(new EventTarget(), {
-    style: { setProperty() {} }, classList: { add() {}, toggle() {} }, children: [], insertAdjacentHTML() {}, lastElementChild: { style: {} }, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: '',
+    style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} }, children: [], insertAdjacentHTML() {}, lastElementChild: { style: {} }, isConnected: true, hidden: false, clientWidth: 369, clientHeight: 600, src: '',
     querySelector: part, querySelectorAll: () => [], append() {}, remove() {}, focus() {},
   });
   const page = Object.assign(new EventTarget(), { createElement: element });
@@ -49,9 +49,6 @@ test('a press held down counts once, and a child who hammers on does not press t
   const stopped = (): boolean => { const e = new Event('click', { cancelable: true }); part('.run-end').dispatchEvent(e); return e.defaultPrevented; };
   clock += 300;
   assert.equal(stopped(), true, 'still hammering');
-  clock += 1000;
-  assert.equal(stopped(), true, 'still too soon');
-  for (let i = 0; i < 5; i++) { clock += 400; assert.equal(stopped(), true, 'never stopped hammering'); }
-  clock += 700;
-  assert.equal(stopped(), false, 'a tap of its own');
+  clock += 500;
+  assert.equal(stopped(), false, 'the panel has been seen');
 });
