@@ -395,6 +395,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       if (!fresh || !goal) return;
       fresh.style.opacity = '0';
       goal.classList.add('gone');
+      runner.style.zIndex = '1'; // in front of the insects
       send(goal, fresh, petalOf(charms), () => {
         fresh.style.opacity = '';
         fresh.classList.add('fresh');
