@@ -137,7 +137,7 @@ const ROWS: Record<string, string> = {
   baryonyx: 'nhm:baryonyx=facts,size,food barker=sound wiki:Baryonyx=size',
   styracosaurus: 'nhm:styracosaurus=facts,size mallon=food vinther=colour tada=sound wiki:Styracosaurus=facts',
   edmontosaurus: 'nhm:edmontosaurus=facts,food wiki:Edmontosaurus=facts,size,sound',
-  quetzalcoatlus: 'andres=facts witton=food cincotta=colour wikikin:White_stork=sound wiki:Quetzalcoatlus=facts,size',
+  quetzalcoatlus: 'andres=facts witton=size,food cincotta=colour wikikin:White_stork=sound wiki:Quetzalcoatlus=facts,size',
   shonisaurus: 'kelley=facts,food lindgrenFlipper=sound lindgrenStenopterygius=colour wiki:Shonisaurus=facts,size',
   cryolophosaurus: 'nhm:cryolophosaurus=facts,size,food riede=sound wiki:Cryolophosaurus=facts',
   anurognathus: 'clark=facts bestwick=food cincotta=colour gleich=sound wiki:Anurognathus=facts,size',
