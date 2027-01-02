@@ -9,6 +9,12 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-02: utmaningen, varv 2 (session, gren `claude/utmaning2-2027-01-02`, klart)
+
+- reviewedAt 2027-01-02. Betyg före varvet: 8,6 (3 till 5), 8,5 (6 till 7), 8,7 (8 till 10). Större svarsbilder, barnets egna djur att räkna, ledtrådar att resonera från (`src/clues.ts`), förklaring av flygödla och havsreptil.
+- Ledtrådar och förklaringar sägs när 42 repliker per språk är inlästa, lista i `%TEMP%/aifabriken-lanes/dinodeck-nio/voice-quiz.md`. En mening där någon replik saknas är tyst.
+- **Verifierat i Chromium:** `npm test` 197/197, alla nivåer spelade till vinst efter sammanslagningen. **Ej provat:** riktig telefon, Safari, hur namn och fortsättning låter ihop.
+
 ## 2027-01-02: Bada, Spring och Scen, varv 2 (session, gren `claude/spel2-2027-01-02`, klart)
 
 - reviewedAt 2027-01-02. Ny lera och nytt fynd per bad, något nytt per löptur, munringen följer nosen (`src/faces.ts`), ätaren fram i scenen, fel mat nobbas, namn sägs. Natten och Måla hade redan 9,1 och 9,0. Repliker som saknas: `jump`, `twice`, `rub`, `rinse`, `dry`, `found-all`.
