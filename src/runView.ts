@@ -226,7 +226,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     const n = worn.get(d.id) ?? 0;
     if (!n || !img.naturalWidth) return;
     wornOn.innerHTML = PETALS.slice(0, n).map((petal, i) => {
-      const x = Math.min(0.9, look.eye.x + 0.05 + 0.085 * i);
+      const x = Math.min(0.9, look.eye.x + 0.1 + 0.12 * i);
       return `<i style="left:${100 * x}%;top:${100 * topOf(img, x)}%;--petal:${petal}">${charm}</i>`;
     }).join('');
   };

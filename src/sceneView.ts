@@ -266,6 +266,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     clearTimeout(undoTimer);
     undo = back;
     undoNote.hidden = !item;
+    undoNote.classList.toggle('low', !!selected); // under the tools and the line that says who left
     if (!item) return;
     undoNote.innerHTML = `<img src="${ctx.art(item.id)}" alt="">${icon('undo')}<span>${t(l, 'undo')}<span class="visually-hidden"> ${dinoOf(item).name}</span></span>`;
     undoTimer = setTimeout(offer, UNDO_MS);
@@ -429,7 +430,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     if (left) {
       const { item, at, by } = left;
       left = undefined;
-      note(`${dinoOf(item).name} ${t(l, 'wentOff')}`);
+      note(`${dinoOf(item).name} ${t(l, 'wentOff')}`, true);
       offer(item, () => {
         const i = scene.items.indexOf(by);
         if (i >= 0) scene.items.splice(i, 1);
