@@ -290,6 +290,14 @@ function showFace(card: HTMLElement, back: boolean): void {
 /** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
 const say = (key: string): void => { if (!state.muted && __PROMPTS__.includes(`${key}-${lang()}`)) play(`audio/prompt-${key}-${lang()}.mp3`); };
 
+/** A sentence in two clips: the animal's name and then the rest. Never half of it. */
+const tell = (id: string, key: string): boolean => {
+  if (!__PROMPTS__.includes(`${key}-${lang()}`)) return false;
+  const here = location.hash;
+  if (!state.muted) playLines([[`audio/${id}-say-${lang()}.mp3`, `audio/prompt-${key}-${lang()}.mp3`]], () => location.hash === here);
+  return true;
+};
+
 const NAME_MS = 1500;
 const sayName = (id: string): void => { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); };
 /** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. `named`: then its name, soon enough to be heard before the next find. */
@@ -867,7 +875,7 @@ function render(visit = true): void {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
     const [, , selectId, mine] = hash.split('/');
     const open = DINOS.filter(isOpen);
-    renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, sayName, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
+    renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, sayName, tell, say, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
   } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();

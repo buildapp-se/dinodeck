@@ -122,6 +122,7 @@ export const UI = {
   givePlants: { sv: 'Ge växter', en: 'Give plants' },
   giveFish: { sv: 'Ge fisk', en: 'Give fish' },
   eats: { sv: 'äter', en: 'eats' },
+  isFrom: { sv: 'är från', en: 'is from the' },
   eatsNot: { sv: 'äter inte', en: 'does not eat' },
   meat: { sv: 'kött', en: 'meat' },
   plants: { sv: 'växter', en: 'plants' },

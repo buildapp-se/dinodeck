@@ -2,9 +2,10 @@ import type { Dino, Lang, Period } from './dinos.ts';
 import { dragScroll } from './dragScroll.ts';
 import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, enter, type Scene, type SceneItem } from './state.ts';
 import { FACES } from './faces.ts';
-import { FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, type Food, type Look } from './feed.ts';
+import { menu, FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, type Food, type Look } from './feed.ts';
 import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
+import { onAnimal } from './picture.ts';
 import { LANDS, spotAt, type Spot } from './landscape.ts';
 import { berth, clearest, crowded, frameOf, type Area } from './spots.ts';
 import { landscape } from './landscapeView.ts';
@@ -34,6 +35,9 @@ export interface SceneContext {
   roar(id: string, el: HTMLElement, named?: boolean): void;
   /** Says what a new animal is called. */
   sayName(id: string): void;
+  /** Says a sentence that begins with the animal's name. False, and silent, until its end is recorded. */
+  tell(id: string, key: string): boolean;
+  say(key: string): void;
   /** A bite of food, or the landscape answering a tap. */
   chime(kind: 'munch' | 'splash' | 'rumble' | 'rain'): void;
   /** Stops the rumble and the rain: the child has left. */
@@ -275,6 +279,13 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     return { left: at.x - item.size / 2, top: at.y - height / 2, width: item.size, height };
   };
 
+  /** The animal under a finger: by what is seen of it, the one in front first, and only then by what is near. */
+  const under = (x: number, y: number): SceneItem | undefined => {
+    const front = [...els].filter(([, el]) => el.isConnected && el.naturalWidth).reverse().sort(([, a], [, b]) => Number(b.style.zIndex) - Number(a.style.zIndex));
+    for (const slack of [1, undefined]) for (const [i, el] of front) if (onAnimal(el, x, y, { flip: poses.get(i)?.flip ?? i.flip, slack })) return i;
+    return undefined;
+  };
+
   const add = (item: SceneItem): void => {
     const el = document.createElement('img');
     el.className = 'item';
@@ -300,6 +311,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       } else {
         Object.assign(item, fitAcross(f, item));
         Object.assign(item, fitNew(f, item, ratio));
+        const walk = strolls.get(item);
+        if (walk?.to !== undefined) walk.to = item.x; // it was on its way to where it stood before it was fitted in
       }
       place(el, item);
       ctx.save();
@@ -318,8 +331,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     els.get(before)!.before(els.get(item)!);
   };
 
-  const note = (text: string): void => {
+  /** `up`: in the sky, when it is about an animal that just landed at the front. */
+  const note = (text: string, up = false): void => {
     eatNote.textContent = text;
+    eatNote.classList.toggle('up', up);
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => { eatNote.textContent = ''; }, 2500);
   };
@@ -438,6 +453,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     m.ahead = Math.abs(to.x - p.x) > item.size / 2 ? to.x > p.x : to.flip;
     const far = Math.hypot(to.x - p.x, to.y - p.y);
     m.speed = calm() ? 1e9 : far / clamp(far / 0.0003, 600, 2200);
+    if (menu(dinoOf(item)).words !== 'insects') ctx.tell(item.id, `eats-${m.food}`);
     p.flip = m.ahead;
     poses.set(item, p);
   };
@@ -448,6 +464,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     m.sniffed = SNIFF_MS;
     const [d, el] = [dinoOf(item), els.get(item)!];
     note(`${d.name} ${t(l, 'eatsNot')} ${t(l, WORD[m.food])}`);
+    ctx.tell(d.id, `eats-not-${m.food}`);
     if (!calm()) {
       const p = poseOf(item);
       Object.assign(p, { flip: m.x > p.x, tilt: 0, lift: 0 });
@@ -475,7 +492,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const seat = (m: Meal, f: StageFrame, now: number): void => {
     const here = shownItems(scene.items, ctx.open).filter((i) => els.get(i)?.isConnected);
     const busy = new Set([...meals.map((x) => x.eater), ...held].filter((i) => i !== undefined));
-    const wanted = m.wanted && here.includes(m.wanted) && !busy.has(m.wanted) ? m.wanted : undefined;
+    const wanted = m.wanted && here.includes(m.wanted) ? m.wanted : undefined;
+    if (wanted && busy.has(wanted)) return; // given to that one: nobody else takes it meanwhile
     const chosen = wanted ?? (selected && here.includes(selected) && !busy.has(selected) && eats(dinoOf(selected), m.food) ? selected : undefined);
     const eater = chosen ?? pickEater(here, busy, m.food, m, ctx.open, (i) => poses.get(i) ?? i);
     if (eater) return send(m, eater, f);
@@ -646,15 +664,16 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
 
   let given = 0;
   /** Food falls to clear ground near the front, where nobody hides it. Dropped on an animal it is for that one, and lands by its feet, under its mouth. */
-  const give = (food: Food, at?: { x: number; y: number }): void => {
+  const give = (food: Food, at?: { x: number; y: number }, finger?: { clientX: number; clientY: number }): void => {
     if (meals.length >= MAX_FOOD) return;
     wakeSound();
     const f = frame();
     const shown = shownWidth(f);
     const low = floor(f) - 56 / f.worldHeight; // over the line that says who eats
     const here = scene.items.filter((i) => els.get(i)?.isConnected);
-    const inside = (i: SceneItem): boolean => { const b = boxOf(f, i); return !!at && at.x > b.left && at.x < b.left + b.width && at.y > b.top && at.y < b.top + b.height; };
-    const to = here.filter(inside).at(-1); // the one in front
+    // Beside them all but in somebody's box: the one whose middle is nearest.
+    const off = (i: SceneItem): number => { const b = boxOf(f, i); return at ? Math.max(Math.abs(at.x - b.left - b.width / 2) / b.width, Math.abs(at.y - b.top - b.height / 2) / b.height) : 1; };
+    const to = (finger && under(finger.clientX, finger.clientY)) ?? here.filter((i) => off(i) < 0.5).sort((a, b) => off(a) - off(b))[0];
     const likes = to && eats(dinoOf(to), food);
     const pose = to && (poses.get(to) ?? to);
     const steps = [...[-0.08, 0.12, -0.2, 0.26, 0.02].map((_, i, all) => all[(i + given) % 5]!), -0.3, 0.34];
@@ -739,7 +758,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     wake(true);
     if (spot === 'ground') return;
     ctx.chime(spot === 'peak' ? 'rumble' : spot === 'sky' ? 'rain' : 'splash');
-    note(t(l, spot === 'sky' ? 'raining' : spot === 'water' ? 'splash' : lava ? 'erupts' : 'rocksFall'));
+    const told = spot === 'sky' ? 'raining' : spot === 'water' ? 'splash' : lava ? 'erupts' : 'rocksFall';
+    note(t(l, told));
     // The mesa shakes. A little bigger while it does, so that no edge shows.
     if (spot === 'peak' && !lava && !calm()) {
       const jolts = [0, 1, -0.9, 0.7, -0.6, 0.4, -0.2, 0];
@@ -748,9 +768,11 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const now = performance.now();
     if (now - stirred < STIR_MS) return;
     stirred = now;
+    ctx.say(told === 'rocksFall' ? 'rocks-fall' : told);
     stir(spot === 'peak' ? top : at, spot !== 'sky');
   };
 
+  const grabs = new WeakMap<SceneItem, (e: PointerEvent) => void>();
   const drag = (el: HTMLElement, item: SceneItem): void => {
     let offX = 0;
     let offY = 0;
@@ -770,9 +792,13 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       draw();
       hail(item);
     });
+    // The press may land in the empty part of this picture, on an animal behind it.
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      grabs.get(under(e.clientX, e.clientY) ?? item)?.(e);
+    });
+    grabs.set(item, (e) => {
       down = true;
       stop(item);
       place(el, item);
@@ -836,6 +862,17 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }),
   );
 
+  /** From another time than the landscape: the button of its own time calls once, and the line says it. */
+  const belongs = (d: Dino): boolean => {
+    if (d.period === scene.bg) return false;
+    const b = view.querySelector<HTMLElement>(`button[data-bg="${d.period}"]`);
+    b?.classList.add('belongs');
+    setTimeout(() => b?.classList.remove('belongs'), 2400);
+    const period = periodName(l, d.period);
+    if (!eatNote.textContent) note(`${d.name} ${t(l, 'isFrom')} ${l === 'sv' ? period.toLowerCase() : period}`, d.group === 'dinosaur');
+    return true;
+  };
+
   // A tap puts the animal on a free place. One dragged out of the tray stands where the finger lets go.
   view.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((b) => {
     const d = ctx.open.find((x) => x.id === b.dataset.add);
@@ -849,7 +886,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       ctx.save();
       draw();
       if (!at) dropIn(selected);
-      ctx.sayName(d.id);
+      if (!belongs(d) || !ctx.tell(d.id, `from-${d.period}`)) ctx.sayName(d.id);
     };
     let from: PointerEvent | undefined;
     let ghost: HTMLElement | undefined;
@@ -928,7 +965,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       dragged = ghost !== undefined && !inside(home); // a shaky tap ends where it began
       const f = frame();
       const low = (foodWidth(f) * 0.35) / f.worldHeight; // the finger holds its middle
-      if (dragged && inside(r)) give(food, { x: (e.clientX - r.left - f.left) / f.worldWidth, y: (e.clientY - r.top - f.top) / f.worldHeight + low });
+      if (dragged && inside(r)) give(food, { x: (e.clientX - r.left - f.left) / f.worldWidth, y: (e.clientY - r.top - f.top) / f.worldHeight + low }, e);
       end();
     });
     b.addEventListener('pointercancel', end);
@@ -1008,7 +1045,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   }
   draw();
   wake();
-  if (fresh) arrive(fresh);
+  if (fresh) { arrive(fresh); belongs(dinoOf(fresh)); }
   // Redraw rather than re-place by index: a picture that failed to load is removed, which would shift the indexes.
   // The first notification only repeats the size draw() already drew with, and would replace a dropping animal mid-bounce.
   let size = stage.getBoundingClientRect();

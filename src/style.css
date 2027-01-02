@@ -461,6 +461,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scene .seg button { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 6px 8px 6px 6px; background: var(--page-2); color: var(--ink); font-size: .8125rem; }
 /* On a narrow phone the thumbnail gives way, not the name ("Cretaceous" was cut at 375 px). */
 .scene .seg button img { width: 36px; flex-shrink: 1; min-width: 0; }
+/* An animal from this time stands in another: the button says so once. */
+.scene .seg button.belongs { box-shadow: inset 0 0 0 4px var(--forest); animation: belongs 1.1s ease-in-out 300ms; }
+@keyframes belongs { 35% { scale: 1.1; } }
+@media (prefers-reduced-motion: reduce) { .scene .seg button.belongs { animation: none; } }
 .seg button[aria-pressed='true'] { background: var(--ochre); color: var(--ink); }
 .seg button img { width: 44px; height: 32px; border-radius: var(--r-pill); object-fit: cover; }
 .stage {
@@ -507,6 +511,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .wish img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .eat-note { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 2; width: max-content; max-width: calc(100% - 24px); padding: 5px 16px; border-radius: var(--r-pill); background: var(--card); color: var(--ink); box-shadow: var(--shadow-btn); font-weight: 700; text-align: center; pointer-events: none; }
 .eat-note:empty { visibility: hidden; }
+.eat-note.up { left: calc(50% + 32px); bottom: auto; top: 68px; max-width: calc(100% - 84px); }
 .item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; -webkit-user-drag: none; }
 .item:focus-visible { outline: 4px solid var(--forest); outline-offset: 4px; border-radius: var(--r-s); }
 .item.selected { outline: 3px dashed var(--paper); outline-offset: 4px; border-radius: var(--r-s); }
@@ -711,6 +716,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end { position: absolute; left: 50%; top: 12px; translate: -50% 0; width: min(100% - 24px, 460px); padding: 12px; border-radius: var(--r-l); text-align: center; pointer-events: none; }
 .run-end.on { background: var(--card); box-shadow: var(--shadow-card); pointer-events: auto; animation: star-in 320ms var(--ease-out); }
 .run-end p { font-size: 1.35rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.run-end .clean-fact { margin-top: 4px; font-size: 1.05rem; font-weight: 500; line-height: 1.3; }
 .run-end .name { display: inline-block; max-width: 100%; }
 .run-end div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .run-end div[hidden] { display: none; }
