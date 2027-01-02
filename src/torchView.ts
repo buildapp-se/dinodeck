@@ -1,8 +1,7 @@
 import type { Dino, Lang, Period } from './dinos.ts';
-import { PERIODS } from './collection.ts';
 import { icon } from './icons.ts';
 import { t } from './text.ts';
-import { DWELL_MS, UNDER, cast, hide, lit } from './torch.ts';
+import { DWELL_MS, UNDER, cast, hide, lit, nightIn } from './torch.ts';
 
 export interface TorchContext {
   lang: Lang;
@@ -33,8 +32,8 @@ let nights = 0;
 export function renderTorch(view: HTMLElement, ctx: TorchContext): void {
   const { lang: l } = ctx;
   const night = nights;
-  const bg = PERIODS[(PERIODS.indexOf(ctx.bg) + night) % PERIODS.length]!;
-  let hidden = cast(night, ctx.open, ctx.babies, Math.random);
+  const bg = nightIn(night, ctx.open, ctx.bg);
+  let hidden = cast(night, ctx.open, ctx.babies, Math.random, bg);
   view.innerHTML = `
     <section class="run torch">
       <h2 class="visually-hidden">${t(l, 'torch')}</h2>

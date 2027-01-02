@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Period } from './dinos.ts';
 import { LANDS } from './landscape.ts';
-import { berth, crowded, frameOf, overlap, type Area } from './spots.ts';
+import { berth, clearest, crowded, frameOf, overlap, type Area } from './spots.ts';
 import { MIN_SIZE } from './state.ts';
 
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -36,4 +36,21 @@ test('berth: twelve animals one after another stand apart, whole on the screen a
     }
   }
   assert.ok(crowded(1) === 1 && crowded(11) < 0.6 && crowded(11) >= 0.45);
+});
+
+test('berth: the first animals stand in front, beside each other, and clearest finds the open ground', () => {
+  for (const [w, h, strip] of [[377, 560, 66], [960, 640, 92]] as const) for (let seed = 0; seed < 20; seed++) {
+    const f = frameOf(w, h);
+    const rnd = seeded(seed);
+    const all: { x: number; y: number; size: number; ratio: number }[] = [];
+    const feet = (o: (typeof all)[number]): number => f.top + o.y * f.worldHeight + (o.size * f.worldWidth * o.ratio) / 2;
+    const ground = f.top + LANDS.cretaceous.water[3] * f.worldHeight;
+    all.push({ ...berth(f, 'cretaceous', { group: 'dinosaur', size: 0.3, ratio: 0.6 }, all, strip, rnd), ratio: 0.6 });
+    all.push({ ...berth(f, 'cretaceous', { group: 'dinosaur', size: 0.2, ratio: 0.6 }, all, strip, rnd), ratio: 0.6 });
+    assert.ok(feet(all[0]!) > (ground + h) / 2, `${w} ${seed}: in the near half, ${feet(all[0]!)}`);
+    assert.ok(overlap(...(all.map((o) => ({ left: o.x - o.size / 2, top: (o.y * f.worldHeight) / f.worldWidth - (o.size * o.ratio) / 2, width: o.size, height: o.size * o.ratio })) as [Area, Area])) < 0.1, `${w} ${seed}`);
+  }
+  const box = (x: number): Area => ({ left: x, top: 0, width: 10, height: 10 });
+  assert.equal(clearest([0, 5, 30], box, [box(0)]), 30);
+  assert.equal(clearest([0, 5], box, [box(0)]), 5, 'the least covered');
 });

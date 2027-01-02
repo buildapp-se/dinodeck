@@ -484,7 +484,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scene .stage.empty-stage::after { content: '↑'; position: absolute; left: 50%; bottom: 12px; color: var(--card); font-size: 40px; text-shadow: 0 2px 4px var(--ink); pointer-events: none; }
 .scene:has(.empty-stage) .tray button:first-child { animation: invite-tray 1.2s ease-in-out 3; }
 @keyframes invite-tray { 50% { scale: 1.06; } }
-.animals { position: absolute; inset: 0; }
+.animals { position: absolute; inset: 0; isolation: isolate; }
 /* The landscape's own life (src/landscapeView.ts): .weather lies between the painting and the animals, .weather.near before them. */
 .weather { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .weather.near { z-index: 1; }
@@ -498,8 +498,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .foods button[aria-disabled='true'] img { opacity: .4; }
 .foods img { width: 100%; height: 100%; min-height: 0; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 .scene .empty-stage .foods button { animation: invite-tray 1.2s ease-in-out 3; }
-.food { position: absolute; left: 0; top: 0; z-index: 1; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 400ms; }
+.food { position: absolute; left: 0; top: 0; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 400ms; }
 .food.going { opacity: 0; }
+/* What it would rather have, in a thought bubble over its head. */
+.wish { position: absolute; left: 0; top: 0; z-index: 2; width: 64px; height: 64px; margin: -32px; padding: 13px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow-btn); pointer-events: none; animation: star-in 300ms var(--ease-out) 500ms both; }
+.wish::after { content: ''; position: absolute; left: 2px; bottom: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--card); box-shadow: -8px 11px 0 -3px var(--card); }
+.wish.right::after { left: auto; right: 2px; box-shadow: 8px 11px 0 -3px var(--card); }
+.wish img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .eat-note { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 2; width: max-content; max-width: calc(100% - 24px); padding: 5px 16px; border-radius: var(--r-pill); background: var(--card); color: var(--ink); box-shadow: var(--shadow-btn); font-weight: 700; text-align: center; pointer-events: none; }
 .eat-note:empty { visibility: hidden; }
 .item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; -webkit-user-drag: none; }
@@ -631,6 +636,24 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .runner .art { height: 100%; scale: -1 1; }
 .walker { position: absolute; max-width: none; }
 .runner .art-missing { max-width: 100%; max-height: 100%; }
+/* A friend runs along, a little further off. */
+.mate { width: min(calc(var(--w) * .54), calc(25cqh / var(--ratio, .6))); height: auto; aspect-ratio: 1 / var(--ratio, .6); transform-origin: 50% 100%; }
+.run .run-stage { container-type: size; }
+.log { position: absolute; left: 0; top: 0; width: calc(var(--food) * 1.75); transform: translate(-50%, -72%); }
+.log svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 4px 2px rgb(46 26 12 / .35)); }
+.log.bumped svg { animation: bumped 600ms ease-out; transform-origin: 50% 100%; }
+@keyframes bumped { 20% { transform: translateX(5%) rotate(7deg); } 50% { transform: translateX(2%) rotate(-5deg); } 75% { transform: rotate(2deg); } }
+/* The river: the far half behind the animal, the near half over its feet. */
+.river { position: absolute; left: 0; top: 0; width: calc(var(--river) * 1.3); height: 48cqh; transform: translate(-50%, -73%); }
+.river svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.river .bank { fill: rgb(84 52 28 / .5); }
+.river .ripple { fill: none; stroke: rgb(236 250 255 / .6); stroke-width: 2.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: ripple 900ms ease-in-out infinite alternate; }
+@keyframes ripple { to { transform: translateX(4%); } }
+[data-sky='evening'] .river { filter: sepia(.35) hue-rotate(-25deg) brightness(.9); }
+.brook, .shallows { position: absolute; inset: 0; pointer-events: none; }
+.shallows .river { clip-path: inset(65% -10% 0); opacity: .7; }
+.shallows .bank { fill: none; }
+.wet { position: absolute; aspect-ratio: 1; border-radius: 50%; margin-top: -4px; background: #cdeefa; box-shadow: inset 0 0 0 1.5px #69b3d2; animation: drop 620ms both; }
 /* The time of day: each run has its own light. */
 .sky { position: absolute; inset: 0; }
 [data-sky='evening'] .sky { background: linear-gradient(rgb(226 84 60 / .42), rgb(255 168 76 / .3) 45%, rgb(120 46 70 / .26)); }
@@ -668,7 +691,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .bait { position: absolute; left: 0; top: 0; width: var(--food); height: var(--food); padding: calc(var(--food) * .13); object-fit: contain; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 3px var(--ochre), 0 4px 10px rgb(46 42 32 / .3); transform: translate(-50%, -50%); transition: scale 160ms ease-in, opacity 160ms; }
 .bait.eaten { scale: .25; opacity: 0; transition: scale 180ms ease-in, opacity 60ms 130ms; }
 /* Shows where the food goes in, until the second bite. */
-.run-mouth { position: absolute; left: 0; top: 0; width: calc(var(--food) * 1.15); height: calc(var(--food) * 1.15); border-radius: 50%; border: 4px dashed var(--card); filter: drop-shadow(0 1px 2px rgb(46 26 12 / .8)); transform: translate(-50%, -50%); animation: mouth 1s ease-in-out infinite; }
+.run-mouth { position: absolute; left: 0; top: 0; width: max(30px, calc(var(--food) * .52)); aspect-ratio: 1; border-radius: 50%; border: 3px dashed var(--card); filter: drop-shadow(0 1px 2px rgb(46 26 12 / .8)); transform: translate(-60%, -50%); animation: mouth 1s ease-in-out infinite; }
 .run-mouth.gone { animation: none; }
 @keyframes mouth { 50% { scale: .82; } }
 @media (prefers-reduced-motion: reduce) { .run-mouth { animation: none; } }
@@ -760,9 +783,30 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 /* The tool is where the finger is. The shower hangs over it, and its water falls past it. */
 .bath-tool { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2.6); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1.3); pointer-events: none; }
 .bath-tool svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgb(46 42 32 / .35)); }
-.bath-tool .head, .bath-tool .water, .bath-tool.shower .sponge { display: none; }
+.bath-tool svg:not(.point *), .bath-tool .water { display: none; }
+.bath-tool.sponge .sponge, .bath-tool.brush .scrub, .bath-tool.towel .cloth { display: block; }
 .bath-tool.shower .head { display: block; translate: 0 -95%; }
-.bath-tool.shower.pour .water { display: block; position: absolute; left: 12%; right: 12%; top: -8%; height: 150%; background: repeating-linear-gradient(90deg, #4d9cc0 0 2px, #e9f7fd 2px 5px, transparent 5px 11px); -webkit-mask: repeating-linear-gradient(#000 0 14px, transparent 14px 22px) 0 0 / 100% 22px; mask: repeating-linear-gradient(#000 0 14px, transparent 14px 22px) 0 0 / 100% 22px; opacity: .85; animation: pour 160ms linear infinite; }
+.bath-tool.bucket .pail { display: block; translate: 0 -95%; scale: 1.25; }
+.bath-tool.bucket .water { --fall: #bfe8f7; }
+.bath-tool.pour:is(.shower, .bucket) .water { display: block; position: absolute; left: 12%; right: 12%; top: -8%; height: 150%; background: repeating-linear-gradient(90deg, #4d9cc0 0 2px, #e9f7fd 2px 5px, transparent 5px 11px); -webkit-mask: repeating-linear-gradient(#000 0 14px, transparent 14px 22px) 0 0 / 100% 22px; mask: repeating-linear-gradient(#000 0 14px, transparent 14px 22px) 0 0 / 100% 22px; opacity: .85; animation: pour 160ms linear infinite; }
+.bath-tool.bucket.pour .water { left: 2%; right: 2%; background: linear-gradient(90deg, #5fb4d6, #c9eefb 30%, #7cc8e4 55%, #e9f9ff 75%, #5fb4d6) !important; border-radius: 30% 30% 46% 46%; -webkit-mask: none !important; mask: none !important; animation: none !important; }
+.drip.run { animation: run-off 600ms ease-in both; }
+/* The body that moves (gait.ts) is drawn over the still picture. */
+.washed .live > :not(.walker) { opacity: 0; }
+.stuck { position: absolute; inset: 0; pointer-events: none; }
+.stuck span { position: absolute; width: 13%; translate: -50% -50%; }
+.stuck svg, .pal svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 2px 2px rgb(46 26 12 / .4)); }
+.leaf.off { animation: leaf-off 900ms ease-in both; }
+@keyframes leaf-off { 30% { transform: translate(-30%, -60%) rotate(40deg); } to { transform: translate(-120%, 420%) rotate(300deg); opacity: 0; } }
+/* Somebody hides under the mud: a lump that stirs now and then. */
+.lump { animation: stir 2.6s ease-in-out infinite; }
+.lump svg { filter: brightness(.42) sepia(.6) drop-shadow(0 2px 1px rgb(30 16 8 / .6)); }
+@keyframes stir { 0%, 62%, 100% { transform: none; } 70%, 86% { transform: translateY(-9%) rotate(-7deg) scale(1.07); } 78%, 94% { transform: translateY(-5%) rotate(7deg) scale(1.07); } }
+.pals { position: absolute; inset: 0; pointer-events: none; }
+.pal { position: absolute; width: clamp(44px, 13%, 76px); left: 5%; bottom: calc(5% + var(--lift, 0px)); animation: bob 2.4s ease-in-out infinite; }
+.pal-1 { left: auto; right: 5%; animation-delay: -1s; }
+.pal-1 svg { scale: -1 1; }
+@keyframes bob { 50% { translate: 0 -5px; rotate: 3deg; } }
 .bath-tool.idle { animation: scrub 1.1s ease-in-out infinite; }
 @keyframes scrub { 0%, 100% { transform: translateX(-55%) rotate(-8deg); } 50% { transform: translateX(55%) rotate(8deg); } }
 @keyframes pour { to { -webkit-mask-position: 0 22px; mask-position: 0 22px; } }
@@ -772,7 +816,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .bath-do:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .bath.failed .bath-tool, .bath.failed .bath-do, .bath.failed canvas { display: none; }
 .bath.failed .run-hint { font-size: 1.1rem; border-radius: var(--r-l); }
-@media (prefers-reduced-motion: reduce) { .bath-tool.idle, .bath-tool .water { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .bath-tool.idle, .bath-tool .water, .lump, .pal { animation: none !important; } }
 
 /* The facts as pictures. */
 .pics { display: grid; }

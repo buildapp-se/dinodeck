@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ENOUGH, enough, finishCells, newBath, nextPhase, rub, shareDone } from './bath.ts';
+import { ENOUGH, enough, finishCells, newBath, nextPhase, planBath, rub, shareDone } from './bath.ts';
 
 const full = () => newBath(Array<number>(14 * 8).fill(1), 14);
 const row = (b: ReturnType<typeof full>, y: number) => b.left.slice(y * 14, y * 14 + 14);
@@ -30,9 +30,9 @@ test('rubbing beside the animal changes nothing', () => {
   assert.deepEqual(b, before);
 });
 
-test('mud, foam, clean, in that order, and each cell is done once per phase', () => {
-  const b = full();
-  for (const phase of ['mud', 'foam'] as const) {
+test('mud, foam, drops for the towel, clean, in that order, and each cell is done once per phase', () => {
+  const b = { ...full(), towel: true };
+  for (const phase of ['mud', 'foam', 'wet'] as const) {
     assert.equal(b.phase, phase);
     assert.equal(shareDone(b), 0);
     const done: number[] = [];
@@ -57,8 +57,19 @@ test('the button alone finishes a phase, a quarter at a time', () => {
   assert.equal(shareDone(b), 1);
 });
 
-test('a child who is stuck needs less and less, but never nothing at all', () => {
-  const steps = [0, 1, 2, 3, 4, 20].map(enough);
-  assert.equal(steps[0], ENOUGH);
-  steps.slice(1).forEach((s, i) => assert.ok(s <= steps[i]! && s > 0.1));
+test('one who rubs only the middle is helped on within ten seconds, never at once', () => {
+  assert.equal(enough(0), ENOUGH);
+  assert.equal(enough(4000), ENOUGH);
+  assert.ok(enough(8000) < 0.3 && enough(10_000) < 0.15 && enough(99_000) > 0.1);
+});
+
+test('planBath: each of the first baths has something new, no two in a row look the same, and something always hides in the mud', () => {
+  const rnd = (() => { let seed = 7; return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; })();
+  const all = Array.from({ length: 40 }, (_, n) => planBath(n, rnd));
+  all.forEach((p, n) => {
+    assert.ok(p.friends.length >= 1 && new Set(p.friends).size === p.friends.length, `${n}`);
+    if (n) assert.notEqual(p.coat, all[n - 1]!.coat, `${n}`);
+  });
+  assert.deepEqual([all[0]!.towel, all[0]!.leaves], [false, 0], 'the first one is only sponge and shower');
+  assert.ok(all[1]!.leaves && all[1]!.towel && all[2]!.rinse === 'bucket' && all[3]!.friends.length === 2);
 });

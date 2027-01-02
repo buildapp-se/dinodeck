@@ -1,4 +1,5 @@
 import { shuffle } from './challenge.ts';
+import { PERIODS } from './collection.ts';
 import type { Dino, Period } from './dinos.ts';
 import { LANDS } from './landscape.ts';
 import { frameOf, freest, type Area } from './spots.ts';
@@ -17,19 +18,30 @@ export const NIGHTS = [
 export type Does = 'stand' | 'walk' | 'peep' | 'fly' | 'swim' | 'egg';
 export interface Hider { id: string; does: Does }
 
-/** Who hides tonight. At most two in the air and two in the water, where there is the least room, and one of each when the child has one. */
-export function cast(night: number, open: readonly Pick<Dino, 'id' | 'group'>[], babies: readonly string[], rnd: () => number): Hider[] {
+/** Which landscape tonight: a new one each night, `start` first, among the times the child has at least three animals from. Without any such, the one with the most. */
+export function nightIn(night: number, open: readonly Pick<Dino, 'period'>[], start: Period): Period {
+  const count = (p: Period): number => open.filter((d) => d.period === p).length;
+  const from = PERIODS.indexOf(start);
+  const turns = [...PERIODS.slice(from), ...PERIODS.slice(0, from)];
+  const enough = turns.filter((p) => count(p) >= 3);
+  return enough.length ? enough[night % enough.length]! : turns.sort((a, b) => count(b) - count(a))[0]!;
+}
+
+/** Who hides tonight, those from the landscape's own time (`bg`) first. At most two in the air and two in the water, where there is the least room, and one of each when the child has one. */
+export function cast(night: number, open: readonly (Pick<Dino, 'id' | 'group'> & { period?: Period })[], babies: readonly string[], rnd: () => number, bg?: Period): Hider[] {
   const plan = NIGHTS[Math.min(night, NIGHTS.length - 1)]!;
-  const all = shuffle(rnd, open);
+  const home = new Set(open.filter((d) => d.period === bg).map((d) => d.id));
+  const byHome = (a: string, b: string): number => Number(home.has(b)) - Number(home.has(a));
+  const all = shuffle(rnd, open).sort((a, b) => byHome(a.id, b.id));
   const [flyers, swimmers, walkers] = (['pterosaur', 'marine', 'dinosaur'] as const).map((g) => all.filter((d) => d.group === g)) as [typeof all, typeof all, typeof all];
   const first = [...flyers.slice(0, 1), ...swimmers.slice(0, 1)];
-  const rest = shuffle(rnd, [...walkers, ...flyers.slice(1, 2), ...swimmers.slice(1, 2)]);
+  const rest = shuffle(rnd, [...walkers, ...flyers.slice(1, 2), ...swimmers.slice(1, 2)]).sort((a, b) => byHome(a.id, b.id));
   let [walk, peep] = [plan.walk, plan.peep] as [number, number];
   const animals = [...first, ...rest].slice(0, plan.animals).map(({ id, group }): Hider => ({
     id,
     does: group === 'pterosaur' ? 'fly' : group === 'marine' ? 'swim' : peep-- > 0 ? 'peep' : walk-- > 0 ? 'walk' : 'stand',
   }));
-  return [...animals, ...shuffle(rnd, babies).slice(0, plan.eggs).map((id): Hider => ({ id, does: 'egg' }))];
+  return [...animals, ...shuffle(rnd, babies).sort(byHome).slice(0, plan.eggs).map((id): Hider => ({ id, does: 'egg' }))];
 }
 
 /** Where an animal hides, in pixels of the stage: the middle of its picture. */

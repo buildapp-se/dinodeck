@@ -32,11 +32,17 @@ export function freest<T>(place: () => T, area: (spot: T) => Area, taken: readon
   return best!;
 }
 
+/** The first of these places that nobody covers, or the one that is covered the least. */
+export function clearest<T>(places: readonly T[], area: (place: T) => Area, taken: readonly Area[]): T {
+  const covers = places.map((p) => taken.reduce((sum, other) => sum + overlap(area(p), other), 0));
+  return places[covers.indexOf(Math.min(...covers))]!;
+}
+
 /** How big a new animal comes in, as a share of its own size, when `here` animals stand in the scene already. */
 export const crowded = (here: number): number => Math.max(0.5, 1 - 0.08 * Math.max(0, here - 1));
 
 /**
- * A free place in the scene for a new animal: on the ground nearer or further off (and smaller there), in the air or on
+ * A free place in the scene for a new animal: on the ground in front, further off (and smaller there) when it is full, in the air or on
  * the water, where it hides the others the least. `x`, `y` are its middle and `size` its width, as fractions of the scene.
  * `strip`: how many pixels the food buttons take on the left.
  */
@@ -54,7 +60,8 @@ export function berth(f: StageFrame, bg: Period, who: { group: Dino['group']; si
   const far = Math.min(py(land.water[3] + 0.06), near - 0.25 * h);
   const sky = h > 320 ? 70 : 8; // under the tools of the chosen animal
 
-  const place = (less: number): { x: number; y: number; width: number } => {
+  /** `back`: 0 is the front of the ground, 2 the far end of it. */
+  const place = (less: number, back: number): { x: number; y: number; width: number } => {
     let width = Math.max(least, own * less);
     let [left, right] = [strip, w - 6];
     const fits = (high: number): void => { width = Math.max(Math.min(least, high / who.ratio), Math.min(width, high / who.ratio, right - left)); };
@@ -71,15 +78,19 @@ export function berth(f: StageFrame, bg: Period, who: { group: Dino['group']; si
       fits(0.4 * h);
       return { x: x(), y: py(land.swim[1]) - 0.2 * width * who.ratio, width };
     }
-    const feet = between(far, near);
+    const band = (near - far) / 3;
+    const feet = between(near - (back + 1) * band, near - back * band);
     width *= 0.62 + (0.38 * (feet - far)) / (near - far);
     fits(feet - 6);
     return { x: x(), y: feet - (width * who.ratio) / 2, width };
   };
   const area = (o: { x: number; y: number; width: number; ratio: number }): Area => ({ left: o.x - o.width / 2, top: o.y - (o.width * o.ratio) / 2, width: o.width, height: o.width * o.ratio });
   const taken = others.map((o) => area({ x: px(o.x), y: py(o.y), width: o.size * f.worldWidth, ratio: o.ratio }));
-  // Rather a little smaller than in front of somebody.
-  const tries = [1, 0.85, 0.7].map((less) => freest(() => place(less), (s) => area({ ...s, ratio: who.ratio }), taken, 150));
-  const { spot } = tries.find((t) => t.covers < 0.08) ?? tries.sort((a, b) => a.covers - b.covers)[0]!;
+  // Rather a little smaller in front than far away, and far away rather than in front of somebody.
+  const tries = (who.group === 'dinosaur' ? [0, 1, 2] : [0]).flatMap((back) => [1, 0.85, 0.7].map((less) => {
+    const { spot, covers } = freest(() => place(less, back), (s) => area({ ...s, ratio: who.ratio }), taken, 120);
+    return { spot, covers: covers + 0.04 * back, clear: covers < (back || others.length < 2 ? 0.08 : 0.16) };
+  }));
+  const { spot } = tries.find((t) => t.clear) ?? tries.sort((a, b) => a.covers - b.covers)[0]!;
   return { x: (spot.x - f.left) / f.worldWidth, y: (spot.y - f.top) / f.worldHeight, size: Math.max(MIN_SIZE, spot.width / f.worldWidth) };
 }
