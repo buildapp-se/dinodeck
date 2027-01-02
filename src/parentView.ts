@@ -15,6 +15,8 @@ export interface ParentContext {
   toggleMute(): void;
   toggleCute(): void;
   toggleLang(): void;
+  /** Minutes of play left today. */
+  left: number;
   setTimer(minutes: Timer): void;
   /** The whole saved state as text, for the save file. */
   backup(): string;
@@ -92,24 +94,41 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
   const l = state.lang;
   view.innerHTML = `
     <section class="challenge parent">
-      <h2>${t(l, 'parent')}</h2>
-      ${summaryHtml(ctx)}
-      <button type="button" class="row" data-act="unlock" role="switch" aria-checked="${state.unlockAll}">${t(l, 'unlockAll')} <span class="switch" aria-hidden="true"></span></button>
-      <button type="button" class="row" data-act="mute" role="switch" aria-checked="${!state.muted}">${t(l, 'soundOn')} <span class="switch" aria-hidden="true"></span></button>
-      <button type="button" class="row" data-act="cute" role="switch" aria-checked="${state.cute}">${t(l, 'cute')} <span class="switch" aria-hidden="true"></span></button>
-      <button type="button" class="row" data-act="lang">${t(l, 'language')} <b>${t(l, 'thisLang')}</b></button>
-      <div class="row timer" role="group" aria-label="${t(l, 'playTime')}">${t(l, 'playTime')}
-        <span class="seg">${TIMERS.map((m) => `<button type="button" data-timer="${m}" aria-pressed="${state.timer === m}">${m ? `${m} min` : t(l, 'timerOff')}</button>`).join('')}</span>
-      </div>
-      <p class="source">${t(l, 'playTimeHint')}</p>
-      ${printPickHtml(ctx)}
-      <button type="button" class="row" data-act="save">${t(l, 'saveFile')}</button>
-      <button type="button" class="row" data-act="load">${t(l, 'loadFile')}</button>
-      <input type="file" accept="application/json,.json" hidden>
-      ${matchMedia('(display-mode: standalone)').matches ? '' : `<p class="source">${t(l, 'homeScreen')}</p>`}
-      <a class="big" href="#/">${t(l, 'done')}</a>
-      <button type="button" class="row danger" data-act="reset">${t(l, 'reset')}</button>
+      <header class="parent-top"><h2>${t(l, 'parent')}</h2><a class="big" href="#/">${t(l, 'done')}</a></header>
       <p class="hint" role="status">${note}</p>
+      <div class="groups">
+      <section><h3>${t(l, 'soFar')}</h3>
+        ${summaryHtml(ctx)}
+      </section>
+      <section><h3>${t(l, 'playTime')}</h3>
+        <div class="row timer" role="group" aria-label="${t(l, 'playTime')}">
+          <span class="seg">${TIMERS.map((m) => `<button type="button" data-timer="${m}" aria-pressed="${state.timer === m}">${m ? `${m} min` : t(l, 'timerOff')}</button>`).join('')}</span>
+          ${state.timer ? `<p>${t(l, 'leftToday')}: ${ctx.left} ${t(l, 'ofMinutes')} ${state.timer} min</p>` : ''}
+        </div>
+        <p class="source">${t(l, 'playTimeHint')}</p>
+      </section>
+      <section><h3>${t(l, 'settings')}</h3>
+        <button type="button" class="row" data-act="unlock" role="switch" aria-checked="${state.unlockAll}">${t(l, 'unlockAll')} <span class="switch" aria-hidden="true"></span></button>
+        <button type="button" class="row" data-act="mute" role="switch" aria-checked="${!state.muted}">${t(l, 'soundOn')} <span class="switch" aria-hidden="true"></span></button>
+        <button type="button" class="row" data-act="cute" role="switch" aria-checked="${state.cute}">${t(l, 'cute')} <span class="switch" aria-hidden="true"></span></button>
+        <button type="button" class="row" data-act="lang">${t(l, 'language')} <b>${t(l, 'thisLang')}</b></button>
+      </section>
+      <section class="adults"><h3>${t(l, 'forAdults')}</h3>
+        <p>${t(l, 'noCatch')}</p>
+        <dl>${([['3', '5', 'trainSmall'], ['6', '7', 'trainMid'], ['8', '10', 'trainBig']] as const).map(([from, to, key]) => `<dt>${from} ${t(l, 'to')} ${to} ${t(l, 'years')}</dt><dd>${t(l, key)}</dd>`).join('')}</dl>
+      </section>
+      <section><h3>${t(l, 'onPaper')}</h3>
+        <p class="source">${t(l, 'forPreschool')}</p>
+        ${printPickHtml(ctx)}
+      </section>
+      <section><h3>${t(l, 'collection')}</h3>
+        <button type="button" class="row" data-act="save">${t(l, 'saveFile')}</button>
+        <button type="button" class="row" data-act="load">${t(l, 'loadFile')}</button>
+        <input type="file" accept="application/json,.json" hidden>
+        ${matchMedia('(display-mode: standalone)').matches ? '' : `<p class="source">${t(l, 'homeScreen')}</p>`}
+        <button type="button" class="row danger" data-act="reset">${t(l, 'reset')}</button>
+      </section>
+      </div>
       <p class="source">${t(l, 'roarCredit')}</p>
       <p class="source"><a href="integritet.html">${t(l, 'privacy')}</a> · <a href="licenser.txt">${t(l, 'licences')}</a> · ${t(l, 'version')} ${buildTime(l, ctx.build)}</p>
     </section>`;

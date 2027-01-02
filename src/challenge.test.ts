@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, anyQuestion, digAt, dugOut, freshQuestion, makeQuestion, questionKey, shuffle, type Option, type Question, type Rand } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, shuffle, type Kind, type Level, type Option, type Question, type Rand } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 
@@ -17,163 +17,213 @@ function seeded(seed: number): Rand {
 }
 
 const key = (o: Option): string => ('dino' in o ? o.dino : o.text.sv);
-const withImage = DINOS.slice(0, 6).map((d) => d.id);
+const byId = new Map(DINOS.map((d) => [d.id, d]));
+const get = (id: string): Dino => byId.get(id)!;
+const ids = (dinos: readonly Dino[]): string[] => dinos.map((d) => d.id);
+/** The child's collections: the cards open from the start, a good many won, every card. */
+const COLLECTIONS = [8, 30, 70].map((n) => DINOS.slice(0, n));
 
-test('every question has three distinct options and a correct answer', () => {
-  const kinds = new Set<string>();
-  for (const level of LEVELS) {
-    for (let seed = 1; seed <= 400; seed++) {
-      const rand = seeded(seed);
-      const target = DINOS[seed % DINOS.length]!;
-      const q = makeQuestion(level, rand, target, DINOS, withImage);
-      const where = `${level} seed ${seed} ${q.kind}`;
-      kinds.add(`${level}:${q.kind}`);
+/** Every question of many rounds, as the game draws them: step by step, never the same kind twice in a row, none of the last ten again. */
+function play(level: Level, open: readonly Dino[], rounds: number, later = true, withImage = ids(open)): { q: Question; step: number; where: string }[] {
+  const out: { q: Question; step: number; where: string }[] = [];
+  const asked: string[] = [];
+  let last: Kind | undefined;
+  for (let seed = 1; seed <= rounds; seed++) for (let step = 0; step < WINS_NEEDED; step++) {
+    const rand = seeded(seed * 10 + step);
+    const q = freshQuestion(asked, () => drawQuestion(level, rand, open, withImage, step, later, last));
+    last = q.kind;
+    out.push({ q, step, where: `${level}, ${open.length} cards, seed ${seed}, step ${step}, ${q.kind}: ${q.prompt.sv}` });
+  }
+  return out;
+}
+
+/** Which options are true answers, worked out from the catalogue and the words on the screen, not from `answer`. */
+function trueOptions(q: Question): number[] {
+  const named = DINOS.filter((d) => q.prompt.sv.includes(d.name)).sort((a, b) => q.prompt.sv.indexOf(a.name) - q.prompt.sv.indexOf(b.name));
+  const [a, b] = named as [Dino, Dino];
+  const show = q.show ?? { sum: '' };
+  const pick = (is: (o: Option) => boolean): number[] => q.options.flatMap((o, i) => (is(o) ? [i] : []));
+  const number = (n: number): number[] => pick((o) => 'text' in o && Number(o.text.sv.replace('\u00a0m', '')) === n);
+  const animal = (is: (d: Dino) => boolean): number[] => pick((o) => 'dino' in o && is(get(o.dino)));
+  const most = (of: (d: Dino) => number): number[] => { const top = Math.max(...q.options.map((o) => of(get(key(o))))); return animal((d) => of(d) === top); };
+  switch (q.kind) {
+    case 'count': return number('n' in show ? show.n : NaN);
+    case 'add': return number('add' in show ? show.add[0] + show.add[1] : NaN);
+    case 'math': case 'times': {
+      const [, x, op, y] = /^(\d+) ([+−×]) (\d+) = \?$/.exec(q.prompt.sv)!;
+      return number(op === '+' ? Number(x) + Number(y) : op === '−' ? Number(x) - Number(y) : Number(x) * Number(y));
+    }
+    case 'silhouette': return animal((d) => 'silhouette' in show && show.silhouette === d.id);
+    case 'dig': return animal((d) => 'dig' in show && show.dig === d.id);
+    case 'baby': return animal((d) => 'baby' in show && show.baby === d.id);
+    case 'eats': return animal((d) => 'food' in show && (show.food === 'meat' ? d.diet !== 'herbivore' : d.diet === 'herbivore' || d.diet === 'omnivore'));
+    case 'size': return most((d) => d.lengthM);
+    case 'first': return most((d) => d.fromMya);
+    case 'odd': return animal((d) => d.group !== 'dinosaur');
+    case 'diet': return pick((o) => key(o) === dietName('sv', a.diet) || (a.diet === 'piscivore' && key(o) === dietName('sv', 'carnivore')));
+    case 'period': return pick((o) => key(o) === periodName('sv', a.period));
+    case 'meaning': return pick((o) => key(o) === a.meaning.sv);
+    case 'meet': {
+      const together = Math.min(a.fromMya, b.fromMya) > Math.max(a.toMya, b.toMya);
+      const older = a.fromMya > b.fromMya ? a : b;
+      return pick((o) => key(o) === (together ? 'Ja, de levde samtidigt' : `Nej, ${older.name} levde tidigare`));
+    }
+    case 'measure': {
+      const row = /rad med (\d+)\?$/.exec(q.prompt.sv);
+      return number(row ? Number(row[1]) * a.lengthM : q.prompt.sv.includes('Hur mycket längre') ? a.lengthM - b.lengthM : a.lengthM / b.lengthM);
+    }
+    case 'know': {
+      if (q.key.startsWith('trace')) return animal((d) => d.colour === 'known');
+      const known = ['Var den har hittats', 'Ungefär när den levde', ...(a.colour === 'known' ? ['Vilken färg den hade'] : [])];
+      return pick((o) => known.includes(key(o)) === q.prompt.sv.includes('En sak vet forskare'));
+    }
+  }
+}
+
+test('every question, on every level and with every size of collection, has exactly one right answer and is about the child\'s own cards', () => {
+  for (const level of LEVELS) for (const open of COLLECTIONS) for (const later of [false, true]) {
+    const mine = new Set(ids(open));
+    for (const { q, where } of play(level, open, 400, later)) {
       assert.equal(q.options.length, 3, where);
-      assert.equal(new Set(q.options.map(key)).size, 3, `${where}: duplicate option`);
-      const right = q.options[q.answer];
-      assert.ok(right, where);
-
-      if (q.kind === 'count' && q.show && 'n' in q.show) assert.equal(key(right), String(q.show.n), where);
-      if (q.kind === 'add' && q.show && 'add' in q.show) {
-        const [a, b] = q.show.add;
-        assert.equal(level, 'small', where);
-        assert.ok(a >= 1 && b >= 1 && a + b <= 5, where);
-        assert.equal(key(right), String(a + b), where);
-      }
-      if (q.kind === 'silhouette' && q.show && 'silhouette' in q.show) {
-        assert.equal(key(right), q.show.silhouette, where);
-        assert.equal(q.prompt.sv, 'Vilken dinosaurie är det?', where);
-        assert.equal(q.prompt.en, 'Who is it?', where);
-        assert.equal(q.say, 'who', where);
-      }
-      if (q.kind === 'math') {
-        const m = /^(\d+) ([+−×]) (\d+)/.exec(q.prompt.sv);
-        assert.ok(m, where);
-        const [a, op, b] = [Number(m[1]), m[2], Number(m[3])];
-        const value = op === '+' ? a + b : op === '−' ? a - b : a * b;
-        assert.equal(key(right), String(value), where);
-        assert.ok(value >= 0, where);
-      }
-      if (q.kind === 'fact' && q.prompt.sv.startsWith('Vad åt')) {
-        assert.ok('text' in right, where);
-        assert.equal(right.text.sv, dietName('sv', target.diet), where);
-        assert.equal(right.text.en, dietName('en', target.diet), where);
-        for (const o of q.options) {
-          assert.ok('text' in o, where);
-          assert.ok(o.text.sv && o.text.sv.length > 0, where);
-          assert.ok(o.text.en && o.text.en.length > 0, where);
-        }
-      }
-      if (q.kind === 'fact' && q.prompt.sv.startsWith('När levde')) {
-        assert.ok('text' in right, where);
-        assert.equal(right.text.sv, periodName('sv', target.period), where);
-        assert.equal(right.text.en, periodName('en', target.period), where);
-        for (const o of q.options) {
-          assert.ok('text' in o, where);
-          assert.ok(o.text.sv && o.text.sv.length > 0, where);
-          assert.ok(o.text.en && o.text.en.length > 0, where);
-        }
-      }
-      if (q.kind === 'fact' && q.prompt.sv === 'Vilken var längst?') {
-        assert.equal(q.prompt.en, 'Which one was longest?', where);
-        assert.equal(q.say, 'longest', where);
-        const len = (o: Option) => DINOS.find((d) => d.name === key(o))!.lengthM;
-        for (const o of q.options) {
-          assert.ok('text' in o, where);
-          const d = DINOS.find((d) => d.name === o.text.sv);
-          assert.ok(d && !d.wingspan, `${where}: wingspan animal in longest options`);
-          if (o !== right) assert.ok(len(right) > len(o), where);
-        }
+      assert.equal(new Set(q.options.map(key)).size, 3, `${where}: the same answer twice`);
+      assert.equal(new Set(q.options.map((o) => ('dino' in o ? o.dino : o.text.en))).size, 3, `${where}: the same answer twice in English`);
+      assert.deepEqual(trueOptions(q), [q.answer], `${where} ${q.options.map(key).join(' | ')}`);
+      // No locked animal anywhere: not asked about, not shown, not named in a clue or an explanation.
+      const said = JSON.stringify(q);
+      for (const d of DINOS) if (!mine.has(d.id)) assert.ok(!said.includes(`"${d.id}"`) && !said.includes(d.name), `${where}: ${d.name} is locked`);
+      q.options.forEach((o, i) => assert.ok(o.clue || i === q.answer, `${where}: no clue for a wrong answer`));
+      for (const s of [q.prompt, q.why, ...q.options.flatMap((o) => [o.clue ?? q.why, o.badge ?? q.why])]) for (const lang of ['sv', 'en'] as const) {
+        assert.ok(s[lang].trim() && !/[—–]|undefined|NaN|null/.test(s[lang]), `${where}: "${s[lang]}"`);
+        if (lang === 'sv') assert.ok(!/\d\.\d/.test(s.sv), `${where}: decimal point in "${s.sv}"`);
       }
     }
   }
-  assert.deepEqual([...kinds].sort(), ['big:fact', 'big:math', 'big:silhouette', 'mid:math', 'mid:silhouette', 'small:add', 'small:count', 'small:dig', 'small:silhouette']);
 });
 
-test('no silhouette questions until three pictures exist', () => {
-  for (let seed = 1; seed <= 200; seed++) {
-    assert.notEqual(makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, ['a', 'b']).kind, 'silhouette');
+test('never the same kind twice in a row, and no question again within the last ten', () => {
+  for (const level of LEVELS) for (const open of COLLECTIONS) {
+    const all = play(level, open, 60);
+    all.forEach(({ q, where }, i) => {
+      if (i) assert.notEqual(q.kind, all[i - 1]!.q.kind, where);
+      // Three numbers up to three are soon used up: then the oldest comes back.
+      if (q.kind !== 'count' && q.kind !== 'add') assert.ok(!all.slice(Math.max(0, i - 10), i).some((x) => x.q.key === q.key), `${where}: again`);
+    });
   }
 });
 
-for (const alike of LOOKALIKES) test(`look-alikes are never options to each other while others are open: ${alike.join(', ')}`, () => {
-  for (const id of alike) assert.ok(DINOS.some((d) => d.id === id), `no such animal: ${id}`);
+test('the share of each kind: 8 to 10 is about knowing and reasoning, half of the multiplication is about animals, dark shapes are few', () => {
+  for (const open of COLLECTIONS) for (const level of LEVELS) {
+    const all = play(level, open, 1500);
+    const share = (...kinds: Kind[]): number => all.filter(({ q }) => kinds.includes(q.kind)).length / all.length;
+    if (process.env.SHARES) console.log(level, open.length, [...new Set(PLAN[level].flat())].map((k) => [k, share(k)] as const).sort((a, b) => b[1] - a[1]).map(([k, s]) => `${k} ${Math.round(100 * s)}`).join(', '));
+    for (const kind of new Set(PLAN[level].flat())) assert.ok(share(kind) > 0.02, `${level} ${open.length}: ${kind} is almost never asked`);
+    if (level !== 'big') continue;
+    assert.ok(share('silhouette') < 0.1, `dark shapes ${share('silhouette')}`);
+    assert.ok(share('measure') >= share('times'), `measures ${share('measure')}, bare ${share('times')}`);
+    assert.ok(share('know', 'first', 'meet') > 0.3, `reasoning ${share('know', 'first', 'meet')}`);
+  }
+});
+
+test('a round goes from easy to hard: numbers start small, and larger ones wait until a few cards are won', () => {
+  const total = (q: Question): number => Number(key(q.options[q.answer]!));
+  for (const { q, step, where } of play('small', COLLECTIONS[1]!, 800, false)) if (q.kind === 'count' || q.kind === 'add') {
+    assert.ok(total(q) >= 1 && total(q) <= 3, `${where}: ${step}`);
+  }
+  const counted = new Set<number>();
+  for (const { q, step, where } of play('small', COLLECTIONS[1]!, 800, true)) if (q.kind === 'count' || q.kind === 'add') {
+    if (step < 2) assert.ok(total(q) <= 3, where);
+    assert.ok(total(q) <= 5, where);
+    assert.ok(q.options.every((o) => Number(key(o)) > 0), `${where}: 0 as an answer`);
+    counted.add(total(q));
+  }
+  assert.deepEqual([...counted].sort(), [1, 2, 3, 4, 5]);
+  for (const later of [false, true]) {
+    let high = 0;
+    for (const { q, step, where } of play('mid', COLLECTIONS[1]!, 800, later)) if (q.kind === 'math') {
+      const [a, b] = q.prompt.sv.match(/\d+/g)!.map(Number) as [number, number];
+      const top = Math.max(a, b, total(q));
+      if (top > 10) high++;
+      assert.ok(top <= (later && step > 2 ? 20 : 10), `${where}: ${top}`);
+      assert.ok(total(q) > 0 && q.options.every((o) => Number(key(o)) > 0), `${where}: nothing left`);
+    }
+    assert.equal(high > 0, later);
+  }
+  for (const { q, step, where } of play('big', COLLECTIONS[1]!, 800)) if (q.kind === 'times') {
+    const [a, b] = q.prompt.sv.match(/\d+/g)!.map(Number) as [number, number];
+    assert.ok(a * b >= 12 && a < 10 && b < 10 && (step > 1 || a <= 5), where);
+  }
+});
+
+test('time and size questions keep a clear margin, and "they may have met" needs the same country', () => {
+  let met = 0;
+  for (const level of ['mid', 'big'] as const) for (const open of COLLECTIONS) for (const { q, where } of play(level, open, 600)) {
+    const right = q.options[q.answer]!;
+    const others = q.options.filter((o) => o !== right);
+    if (q.kind === 'size') for (const o of others) {
+      assert.ok(get(key(right)).lengthM >= (level === 'big' ? 1.25 : 1.5) * get(key(o)).lengthM, where);
+      assert.ok(!get(key(o)).wingspan && !get(key(right)).wingspan, `${where}: a wingspan is no length`);
+    }
+    if (q.kind === 'first') for (const o of others) assert.ok(get(key(right)).toMya - get(key(o)).fromMya >= 5, where);
+    if (q.kind === 'meet' && q.show && 'pair' in q.show) {
+      const [a, b] = q.show.pair.map(get) as [Dino, Dino];
+      if (q.answer === q.options.findIndex((o) => key(o).startsWith('Ja'))) {
+        met++;
+        for (const lang of ['sv', 'en'] as const) {
+          const place = q.why[lang].match(/(?:hittats i|found in) (?:the )?(.+)\.$/)![1]!;
+          assert.ok(a.found[lang].includes(place) && b.found[lang].includes(place), `${where}: ${place}`);
+        }
+        const at = Number(q.why.en.match(/lived ([\d.]+)/)![1]);
+        for (const d of [a, b]) assert.ok(at <= d.fromMya && at >= d.toMya, `${where}: ${at}`);
+      } else assert.ok(Math.max(a.toMya - b.fromMya, b.toMya - a.fromMya) >= 5, where);
+    }
+    if (q.kind === 'odd') assert.ok(others.every((o) => !['spinosaurus', 'yi-qi', 'microraptor'].includes(key(o))), `${where}: a dinosaur that swam or flew is a trick`);
+  }
+  assert.ok(met > 50);
+});
+
+test('before the pictures have loaded there is still a question for every step, and none that needs them', () => {
+  for (const level of LEVELS) for (const { q, where } of play(level, COLLECTIONS[0]!, 100, false, ['triceratops', 'stegosaurus'])) {
+    assert.ok(q.options.every((o) => 'text' in o), where);
+    assert.deepEqual(trueOptions(q), [q.answer], where);
+  }
+});
+
+for (const alike of LOOKALIKES) test(`look-alikes are not mixed for the young, and are for 8 to 10: ${alike.join(', ')}`, () => {
+  for (const id of alike) assert.ok(byId.has(id), `no such animal: ${id}`);
   // The group plus just enough others to fill two wrong options.
-  const ids = [...alike, 'stegosaurus', 'triceratops'];
-  let asked = 0;
-  for (let seed = 1; seed <= 600; seed++) {
-    const q = makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, ids);
-    if (q.kind !== 'silhouette' || !q.show || !('silhouette' in q.show) || !alike.includes(q.show.silhouette)) continue;
-    asked++;
-    const shown = q.options.flatMap((o) => ('dino' in o ? [o.dino] : []));
-    assert.equal(shown.filter((id) => alike.includes(id)).length, 1, `seed ${seed}: ${shown.join(', ')}`);
-  }
-  assert.ok(asked > 0, 'a look-alike must sometimes be the answer');
-});
-
-test('the first draw decides the kind: half dark shapes at 6 to 7, a third each of shapes, digging and numbers at 3 to 5', () => {
-  const kind = (level: 'small' | 'mid', first: number): string => {
-    const rest = seeded(1);
-    let n = 0;
-    return makeQuestion(level, () => (n++ ? rest() : first), DINOS[0]!, DINOS, withImage).kind;
+  const open = DINOS.filter((d) => alike.includes(d.id) || ['stegosaurus', 'triceratops'].includes(d.id));
+  const shown = (level: Level, step: number): number[] => {
+    const out: number[] = [];
+    for (let seed = 1; seed <= 600; seed++) {
+      const q = drawQuestion(level, seeded(seed), open, ids(open), step, false);
+      if (q.kind === 'silhouette' && alike.includes(key(q.options[q.answer]!))) out.push(q.options.filter((o) => alike.includes(key(o))).length);
+    }
+    return out;
   };
-  assert.deepEqual([kind('mid', 0.49), kind('mid', 0.5)], ['silhouette', 'math']);
-  assert.deepEqual([kind('small', 0.33), kind('small', 0.34), kind('small', 0.66)], ['silhouette', 'dig', 'dig']);
-  assert.ok(['count', 'add'].includes(kind('small', 0.67)));
+  const young = shown('small', 0);
+  assert.ok(young.length > 0 && young.every((n) => n === 1), String(new Set(young)));
+  assert.ok(shown('big', 3).every((n) => n === Math.min(3, alike.length)));
 });
 
-test('silhouette questions also on level 8 to 10', () => {
-  let silhouettes = 0;
-  let rest = 0;
-  for (let seed = 1; seed <= 400; seed++) {
-    const q = makeQuestion('big', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, withImage);
-    if (q.kind !== 'silhouette') {
-      rest++;
-      continue;
-    }
-    silhouettes++;
-    assert.ok(q.show && 'silhouette' in q.show, `big seed ${seed}`);
-    const right = q.options[q.answer];
-    assert.ok(right && 'dino' in right, `big seed ${seed}`);
-    assert.equal(right.dino, q.show.silhouette, `big seed ${seed}`);
+test('a question that comes back is the same one with the right answer still right, in every order', () => {
+  const q = drawQuestion('small', seeded(4), COLLECTIONS[0]!, ids(COLLECTIONS[0]!), 0, false);
+  const places = new Set<number>();
+  for (let seed = 1; seed <= 40; seed++) {
+    const back = again(seeded(seed), q);
+    assert.deepEqual(back.options[back.answer], q.options[q.answer]);
+    assert.deepEqual(back.options.map(key).sort(), q.options.map(key).sort());
+    assert.equal(back.key, q.key);
+    places.add(back.answer);
   }
-  assert.ok(silhouettes > 0, 'big level must sometimes ask silhouette questions');
-  assert.ok(rest > 0, 'big level must still ask math and fact questions');
+  assert.deepEqual([...places].sort(), [0, 1, 2]);
 });
 
-test('silhouette questions: wrong options have another body shape than the one shown', () => {
-  const dinoA: Dino = { ...DINOS[0]!, id: 'dino-a', group: 'dinosaur' };
-  const dinoB: Dino = { ...DINOS[0]!, id: 'dino-b', group: 'dinosaur' };
-  const ptero: Dino = { ...DINOS[0]!, id: 'ptero', group: 'pterosaur', wingspan: true };
-  const marine: Dino = { ...DINOS[0]!, id: 'marine', group: 'marine' };
-  const pool = [dinoA, dinoB, ptero, marine];
-  const ids = pool.map((d) => d.id);
-  const byId = new Map(pool.map((d) => [d.id, d]));
-
-  for (let seed = 1; seed <= 200; seed++) {
-    const prng = seeded(seed);
-    let first = true;
-    const rand: Rand = () => {
-      if (first) {
-        first = false;
-        return 0.1; // < 0.5 triggers silhouette
-      }
-      return prng();
-    };
-    const q = makeQuestion('small', rand, DINOS[0]!, pool, ids);
-    assert.equal(q.kind, 'silhouette', `seed ${seed}`);
-    assert.ok(q.show && 'silhouette' in q.show, `seed ${seed}`);
-    const shown = byId.get(q.show.silhouette)!;
-    const right = q.options[q.answer];
-    assert.ok(right && 'dino' in right, `seed ${seed}`);
-    assert.equal(right.dino, shown.id, `seed ${seed}`);
-    for (const o of q.options) {
-      if (o === right) continue;
-      assert.ok('dino' in o, `seed ${seed}`);
-      const d = byId.get(o.dino)!;
-      assert.notEqual(d.group, shown.group, `seed ${seed}: option ${d.id} has the same body shape as the shown ${shown.id}`);
-    }
-  }
+test('the same animal dug out and as a shape, and a sum either way round, count as the same question', () => {
+  const all = play('small', COLLECTIONS[0]!, 400).map((x) => x.q);
+  const id = key(all.find((q) => q.kind === 'dig')!.options[all.find((q) => q.kind === 'dig')!.answer]!);
+  assert.deepEqual([...new Set(all.filter((q) => (q.kind === 'dig' || q.kind === 'silhouette') && key(q.options[q.answer]!) === id).map((q) => q.key))], [`who ${id}`]);
+  const sums = new Set(all.flatMap((q) => (q.show && 'add' in q.show && Math.max(...q.show.add) === 2 && Math.min(...q.show.add) === 1 ? [q.key] : [])));
+  assert.equal(sums.size, 1);
 });
 
 test('shuffle produces all permutations and does not mutate input', () => {
@@ -189,330 +239,12 @@ test('shuffle produces all permutations and does not mutate input', () => {
   assert.equal(perms.size, 6, 'all 6 permutations of 3 elements must be possible');
 });
 
-test('options are shuffled so the answer is not always at the same index', () => {
-  const answers = new Set<number>();
-  for (let seed = 1; seed <= 50; seed++) {
-    const q = makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, withImage);
-    answers.add(q.answer);
-  }
-  assert.deepEqual([...answers].sort(), [0, 1, 2], 'answer must appear at all option indices');
-});
-
-test('count and add questions: prompt, range, audio, and non-negative options', () => {
-  const counts = new Set<number>();
-  const kinds = new Set<string>();
-  let hasZeroOption = false;
-
-  for (let seed = 1; seed <= 400; seed++) {
-    const q = makeQuestion('small', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, []);
-    kinds.add(q.kind);
-    assert.equal(q.prompt.sv, 'Hur många dinosaurier?');
-    assert.equal(q.prompt.en, 'How many dinosaurs?');
-    assert.equal(q.say, 'count');
-    assert.ok(q.show && ('n' in q.show || 'add' in q.show));
-    const n = 'n' in q.show ? q.show.n : q.show.add[0] + q.show.add[1];
-    assert.ok(n >= 1 && n <= 5, `total for small must be between 1 and 5, got ${n}`);
-    if (q.kind === 'count') counts.add(n);
-
-    for (const opt of q.options) {
-      assert.ok('text' in opt);
-      const val = Number(opt.text.sv);
-      assert.ok(!isNaN(val) && val >= 0, `option must be non-negative, got ${opt.text.sv}`);
-      if (val === 0) hasZeroOption = true;
-    }
-  }
-
-  assert.deepEqual([...counts].sort((a, b) => a - b), [1, 2, 3, 4, 5], 'count must cover 1 to 5');
-  assert.deepEqual([...kinds].sort(), ['add', 'count']);
-  assert.ok(hasZeroOption, '0 should be possible as a distractor option');
-});
-
-test('math questions: big uses multiplication, mid uses addition and subtraction', () => {
-  const bigOps = new Set<string>();
-  const midOps = new Set<string>();
-  const bigOperands = new Set<number>();
-
-  for (let seed = 1; seed <= 400; seed++) {
-    const qBig = makeQuestion('big', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, []);
-    if (qBig.kind === 'math') {
-      const match = /^(\d+) ([+−×]) (\d+) = \?$/.exec(qBig.prompt.sv);
-      assert.ok(match, `invalid math prompt: ${qBig.prompt.sv}`);
-      assert.equal(qBig.prompt.en, qBig.prompt.sv);
-      const a = Number(match[1]);
-      const op = match[2]!;
-      const b = Number(match[3]);
-      bigOps.add(op);
-      bigOperands.add(a);
-      bigOperands.add(b);
-    }
-
-    const qMid = makeQuestion('mid', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, []);
-    if (qMid.kind === 'math') {
-      const match = /^(\d+) ([+−×]) (\d+) = \?$/.exec(qMid.prompt.sv);
-      assert.ok(match, `invalid math prompt: ${qMid.prompt.sv}`);
-      assert.equal(qMid.prompt.en, qMid.prompt.sv);
-      const op = match[2]!;
-      midOps.add(op);
-    }
-  }
-
-  assert.deepEqual([...bigOps], ['×'], 'big math must only use multiplication');
-  assert.ok(bigOperands.has(10), 'multiplication operands should reach 10');
-  assert.deepEqual([...midOps].sort(), ['+', '−'], 'mid math must use both addition and subtraction');
-});
-
-test('fact questions: generate diet, period, and longest questions', () => {
-  const types = new Set<string>();
-
-  for (let seed = 1; seed <= 400; seed++) {
-    const q = makeQuestion('big', seeded(seed), DINOS[seed % DINOS.length]!, DINOS, []);
-    if (q.kind === 'fact') {
-      if (q.prompt.sv.startsWith('Vad åt')) {
-        types.add('diet');
-        assert.ok(q.prompt.en.startsWith('What did'));
-      } else if (q.prompt.sv.startsWith('När levde')) {
-        types.add('period');
-        assert.ok(q.prompt.en.startsWith('When did'));
-      } else if (q.prompt.sv === 'Vilken var längst?') {
-        types.add('longest');
-        assert.equal(q.prompt.en, 'Which one was longest?');
-        assert.equal(q.say, 'longest');
-      }
-    }
-  }
-
-  assert.deepEqual([...types].sort(), ['diet', 'longest', 'period'], 'all three fact types must appear');
-});
-
-test('silhouette questions: prompt, audio, show, and 3-image threshold', () => {
-  const threeImages = ['triceratops', 'stegosaurus', 'tyrannosaurus-rex'];
-  const rand = () => 0.1; // < 0.5 triggers silhouette in small/mid
-  const q = makeQuestion('small', rand, DINOS[0]!, DINOS, threeImages);
-  assert.equal(q.kind, 'silhouette');
-  assert.equal(q.prompt.sv, 'Vilken dinosaurie är det?');
-  assert.equal(q.prompt.en, 'Who is it?');
-  assert.equal(q.say, 'who');
-  assert.ok(q.show && 'silhouette' in q.show);
-  assert.ok(threeImages.includes(q.show.silhouette));
-  assert.equal(q.options.length, 3);
-  const right = q.options[q.answer];
-  assert.ok(right && 'dino' in right);
-  assert.equal(right.dino, q.show.silhouette);
-});
-
-test('branching probabilities: big math vs fact, and mid add vs sub', () => {
-  const withFirst = (firstVal: number, seed = 42) => {
-    const prng = seeded(seed);
-    let first = true;
-    return () => {
-      if (first) {
-        first = false;
-        return firstVal;
-      }
-      return prng();
-    };
-  };
-
-  // big level: rand() < 0.5 -> math; rand() >= 0.5 -> fact
-  const qBigMath = makeQuestion('big', withFirst(0.2), DINOS[0]!, DINOS, []);
-  assert.equal(qBigMath.kind, 'math', 'rand < 0.5 must choose math for big');
-
-  const qBigFact = makeQuestion('big', withFirst(0.5), DINOS[0]!, DINOS, []);
-  assert.equal(qBigFact.kind, 'fact', 'rand >= 0.5 (boundary 0.5) must choose fact for big');
-
-  // mid level math: rand() < 0.5 -> addition; rand() >= 0.5 -> subtraction
-  const qMidAdd = makeQuestion('mid', withFirst(0.2), DINOS[0]!, DINOS, []);
-  assert.equal(qMidAdd.kind, 'math');
-  assert.ok(qMidAdd.prompt.sv.includes(' + '), 'rand < 0.5 must choose addition');
-
-  const qMidSub = makeQuestion('mid', withFirst(0.5), DINOS[0]!, DINOS, []);
-  assert.equal(qMidSub.kind, 'math');
-  assert.ok(qMidSub.prompt.sv.includes(' − '), 'rand >= 0.5 (boundary 0.5) must choose subtraction');
-});
-
-test('diet fact questions: right answer, translations, and carnivore/piscivore mutual exclusion', () => {
-  const carnivore = DINOS.find((d) => d.diet === 'carnivore')!;
-  const piscivore = DINOS.find((d) => d.diet === 'piscivore')!;
-
-  for (let s = 1; s <= 50; s++) {
-    const prng = seeded(s);
-    let call = 0;
-    const rand = () => {
-      call++;
-      if (call === 1) return 0.8; // big -> fact
-      if (call === 2) return 0.1; // fact -> type 0 (diet)
-      return prng();
-    };
-
-    // Carnivore question
-    const qCarn = makeQuestion('big', rand, carnivore, DINOS, []);
-    assert.equal(qCarn.kind, 'fact');
-    assert.equal(qCarn.prompt.sv, `Vad åt ${carnivore.name}?`);
-    assert.equal(qCarn.prompt.en, `What did ${carnivore.name} eat?`);
-
-    const rightCarn = qCarn.options[qCarn.answer];
-    assert.ok(rightCarn && 'text' in rightCarn);
-    assert.equal(rightCarn.text.sv, dietName('sv', 'carnivore'));
-    assert.equal(rightCarn.text.en, dietName('en', 'carnivore'));
-
-    // Options must have both sv and en, and must never include piscivore (fish)
-    for (const opt of qCarn.options) {
-      assert.ok('text' in opt);
-      assert.ok(opt.text.sv && opt.text.sv.length > 0);
-      assert.ok(opt.text.en && opt.text.en.length > 0);
-      assert.notEqual(opt.text.sv, dietName('sv', 'piscivore'), 'carnivore question must exclude piscivore');
-      assert.notEqual(opt.text.en, dietName('en', 'piscivore'));
-    }
-  }
-
-  for (let s = 1; s <= 50; s++) {
-    const prng = seeded(s);
-    let call = 0;
-    const rand = () => {
-      call++;
-      if (call === 1) return 0.8; // big -> fact
-      if (call === 2) return 0.1; // fact -> type 0 (diet)
-      return prng();
-    };
-
-    // Piscivore question
-    const qPisc = makeQuestion('big', rand, piscivore, DINOS, []);
-    const rightPisc = qPisc.options[qPisc.answer];
-    assert.ok(rightPisc && 'text' in rightPisc);
-    assert.equal(rightPisc.text.sv, dietName('sv', 'piscivore'));
-    assert.equal(rightPisc.text.en, dietName('en', 'piscivore'));
-
-    // Options must never include carnivore (meat)
-    for (const opt of qPisc.options) {
-      assert.ok('text' in opt);
-      assert.notEqual(opt.text.sv, dietName('sv', 'carnivore'), 'piscivore question must exclude carnivore');
-      assert.notEqual(opt.text.en, dietName('en', 'carnivore'));
-    }
-  }
-});
-
-test('period fact questions: type selection, right answer, and translations', () => {
-  const target = DINOS[0]!;
-  let call = 0;
-  const rand = () => {
-    call++;
-    if (call === 1) return 0.8; // big -> fact
-    if (call === 2) return 0.4; // int(rand, 0, 2) with 0.4 -> type 1 (period)
-    return 0.1;
-  };
-
-  const q = makeQuestion('big', rand, target, DINOS, []);
-  assert.equal(q.kind, 'fact');
-  assert.equal(q.prompt.sv, `När levde ${target.name}?`);
-  assert.equal(q.prompt.en, `When did ${target.name} live?`);
-
-  const right = q.options[q.answer];
-  assert.ok(right && 'text' in right);
-  assert.equal(right.text.sv, periodName('sv', target.period));
-  assert.equal(right.text.en, periodName('en', target.period));
-
-  for (const opt of q.options) {
-    assert.ok('text' in opt);
-    assert.ok(opt.text.sv && opt.text.sv.length > 0);
-    assert.ok(opt.text.en && opt.text.en.length > 0);
-  }
-});
-
-test('longest fact questions: type selection, wingspan exclusion, and exact 10% gap', () => {
-  // Fact type 2 must select longest question
-  let call = 0;
-  const rand = () => {
-    call++;
-    if (call === 1) return 0.8; // big -> fact
-    if (call === 2) return 0.8; // int(rand, 0, 2) with 0.8 -> type 2 (longest)
-    return 0.1;
-  };
-  const qType2 = makeQuestion('big', rand, DINOS[0]!, DINOS, []);
-  assert.equal(qType2.kind, 'fact');
-  assert.equal(qType2.prompt.sv, 'Vilken var längst?');
-
-  // Wingspan exclusion: animals with wingspan must be excluded from pool
-  const dWing: Dino = { ...DINOS[0]!, name: 'PterosaurWings', lengthM: 20, wingspan: true };
-  const d1: Dino = { ...DINOS[0]!, name: 'Dino15', lengthM: 15, wingspan: undefined };
-  const d2: Dino = { ...DINOS[0]!, name: 'Dino10', lengthM: 10, wingspan: undefined };
-  const d3: Dino = { ...DINOS[0]!, name: 'Dino5', lengthM: 5, wingspan: undefined };
-  const testDinos = [dWing, d1, d2, d3];
-
-  let callWing = 0;
-  const randWing = () => {
-    callWing++;
-    if (callWing === 1) return 0.8; // big -> fact
-    if (callWing === 2) return 0.8; // fact -> longest
-    return 0.1;
-  };
-  const qWing = makeQuestion('big', randWing, d1, testDinos, []);
-  assert.equal(qWing.kind, 'fact');
-  assert.equal(qWing.prompt.sv, 'Vilken var längst?');
-  const optionNames = qWing.options.map((o) => ('text' in o ? o.text.sv : o.dino));
-  assert.ok(!optionNames.includes('PterosaurWings'), 'animals with wingspan must be excluded from longest questions');
-  const rightWing = qWing.options[qWing.answer];
-  assert.ok(rightWing && 'text' in rightWing);
-  assert.equal(rightWing.text.sv, 'Dino15');
-
-  // Exact 10% gap (three[0].lengthM === three[1].lengthM * 1.1) must be accepted (< 1.1 vs <= 1.1)
-  const dExact11: Dino = { ...DINOS[0]!, name: 'Dino11', lengthM: 11, wingspan: undefined };
-  const dExact10: Dino = { ...DINOS[0]!, name: 'Dino10', lengthM: 10, wingspan: undefined };
-  const dExact5: Dino = { ...DINOS[0]!, name: 'Dino5', lengthM: 5, wingspan: undefined };
-  let callGap = 0;
-  const randGap = () => {
-    callGap++;
-    if (callGap === 1) return 0.8;
-    if (callGap === 2) return 0.8;
-    return 0.1;
-  };
-  const qGap = makeQuestion('big', randGap, dExact11, [dExact11, dExact10, dExact5], []);
-  assert.equal(qGap.kind, 'fact');
-  assert.equal(qGap.prompt.sv, 'Vilken var längst?');
-  const rightGap = qGap.options[qGap.answer];
-  assert.ok(rightGap && 'text' in rightGap);
-  assert.equal(rightGap.text.sv, 'Dino11');
-});
-
-test('longest fact questions: 20 failed attempts give up and reroll type', () => {
-  const d1: Dino = { ...DINOS[0]!, name: 'D1', lengthM: 10, wingspan: undefined };
-  const d2: Dino = { ...DINOS[0]!, name: 'D2', lengthM: 10, wingspan: undefined };
-  const d3: Dino = { ...DINOS[0]!, name: 'D3', lengthM: 10, wingspan: undefined };
-  const d4: Dino = { ...DINOS[0]!, name: 'D4', lengthM: 20, wingspan: undefined };
-  const testDinos = [d1, d2, d3, d4];
-
-  let call = 0;
-  const rand = () => {
-    call++;
-    if (call === 1) return 0.8; // big -> fact
-    if (call === 2) return 0.8; // fact -> type 2 (longest)
-    if (call <= 62) return 0.8; // 20 tries of 3 calls: j = i keeps [d1, d2, d3, d4] (lengths 10, 10, 10 -> miss)
-    if (call === 63) return 0.1; // in real code (< 20): reroll fact type 0 (diet)! In mutant (<= 20 or tries--): try 20 swaps d4 into slice(0,3) (hit)!
-    return 0.8;
-  };
-
-  const q = makeQuestion('big', rand, d1, testDinos, []);
-  // Real code gives up after 20 attempts and rerolls to diet question.
-  // Mutant <= 20 or tries-- allows a 21st attempt which succeeds and returns 'longest'.
-  assert.equal(q.kind, 'fact');
-  assert.equal(q.prompt.sv, 'Vad åt D1?');
-});
-
-test('dig questions: only for the youngest, a third of theirs, the hidden animal is the right answer among open cards', () => {
-  let digs = 0;
-  for (let seed = 1; seed <= 600; seed++) {
-    for (const level of LEVELS) {
-      const q = makeQuestion(level, seeded(seed), DINOS[0]!, DINOS, withImage);
-      if (q.kind !== 'dig') continue;
-      assert.equal(level, 'small', `seed ${seed}`);
-      digs++;
-      assert.ok(q.show && 'dig' in q.show && key(q.options[q.answer]!) === q.show.dig, `seed ${seed}`);
-      assert.ok(q.options.every((o) => withImage.includes(key(o))), `seed ${seed}: a locked animal shown`);
-      assert.equal(q.say, 'who');
-    }
-  }
-  assert.ok(digs > 150 && digs < 250, String(digs));
-  // Without three pictures there is nothing to choose between: no dig.
-  for (let seed = 1; seed <= 100; seed++) assert.notEqual(makeQuestion('small', seeded(seed), DINOS[0]!, DINOS, withImage.slice(0, 2)).kind, 'dig');
+test('when every question has been asked, the oldest comes back, never the one just answered', () => {
+  const asked: string[] = [];
+  const rand = seeded(3);
+  const qs = [1, 2, 3].map((n) => ({ kind: 'count' as const, key: `count ${n}`, prompt: { sv: '', en: '' }, show: { n }, options: [], answer: 0, why: { sv: '', en: '' }, proof: { counted: [n] } }));
+  const keys = Array.from({ length: 30 }, () => freshQuestion(asked, () => qs[Math.floor(rand() * 3)]!).key);
+  keys.forEach((k, i) => i && assert.notEqual(k, keys[i - 1]));
 });
 
 test('digging: one touch is not enough, a touch outside does nothing, scraping most of the stone digs the animal out', () => {
@@ -531,51 +263,4 @@ test('digging: one touch is not enough, a touch outside does nothing, scraping m
   assert.ok(dugOut(cleared));
   assert.ok(cleared.size >= 0.6 * DIG_COLS * DIG_ROWS && sizes.at(-2)! < 0.6 * DIG_COLS * DIG_ROWS);
   assert.ok([...cleared].every((c) => Number.isInteger(c) && c >= 0 && c < DIG_COLS * DIG_ROWS));
-});
-
-test('no question comes back within the last ten, not in the next round either', () => {
-  const open = DINOS.filter((d) => d.starter).map((d) => d.id);
-  for (const level of LEVELS) for (let seed = 1; seed <= 40; seed++) {
-    const rand = seeded(seed);
-    const asked: string[] = [];
-    const keys = Array.from({ length: 30 }, () => questionKey(freshQuestion(asked, () => makeQuestion(level, rand, DINOS[20]!, DINOS, open))));
-    keys.forEach((k, i) => assert.ok(!keys.slice(Math.max(0, i - 10), i).includes(k), `${level} seed ${seed}: "${k}" again at ${i}`));
-  }
-});
-
-test('when every question has been asked, the oldest comes back, never the one just answered', () => {
-  const asked: string[] = [];
-  const rand = seeded(3);
-  const qs = [1, 2, 3].map((n) => ({ kind: 'count' as const, prompt: { sv: '', en: '' }, show: { n }, options: [], answer: 0 }));
-  const keys = Array.from({ length: 30 }, () => questionKey(freshQuestion(asked, () => qs[Math.floor(rand() * 3)]!)));
-  keys.forEach((k, i) => i && assert.notEqual(k, keys[i - 1]));
-});
-
-test('the same animal dug out and as a shape, and a sum either way round, count as the same question', () => {
-  const q = (show: NonNullable<Question['show']>): Question => ({ kind: 'count', prompt: { sv: '', en: '' }, show, options: [], answer: 0 });
-  assert.equal(questionKey(q({ dig: 'a' })), questionKey(q({ silhouette: 'a' })));
-  assert.equal(questionKey(q({ add: [1, 3] })), questionKey(q({ add: [3, 1] })));
-  assert.notEqual(questionKey(q({ n: 2 })), questionKey(q({ n: 3 })));
-});
-
-test('anyQuestion: every level asks about the animals in several ways, each with one right answer', () => {
-  const byId = new Map(DINOS.map((d) => [d.id, d]));
-  const pool = DINOS.filter((d) => d.starter).map((d) => d.id);
-  const kinds = new Set<string>();
-  for (const level of LEVELS) for (let seed = 1; seed <= 600; seed++) {
-    const target = DINOS[seed % DINOS.length]!;
-    const q = anyQuestion(level, seeded(seed), target, DINOS, pool);
-    kinds.add(`${level}:${q.kind}`);
-    const ids = q.options.map(key);
-    assert.equal(new Set(ids).size, 3, `${level} ${seed} ${q.kind}`);
-    const right = ids[q.answer]!;
-    if (q.kind === 'eats' && q.show && 'food' in q.show) {
-      const want = q.show.food === 'meat' ? 'carnivore' : 'herbivore';
-      assert.deepEqual(ids.filter((id) => byId.get(id)!.diet === want), [right]);
-    }
-    if (q.kind === 'baby' && q.show && 'baby' in q.show) assert.equal(right, q.show.baby);
-    if (q.kind === 'size') for (const id of ids) if (id !== right) assert.ok(byId.get(right)!.lengthM >= 1.5 * byId.get(id)!.lengthM);
-    if (q.prompt.sv.startsWith('Vad betyder')) assert.equal(right, target.meaning.sv);
-  }
-  for (const k of ['small:baby', 'small:eats', 'small:dig', 'small:count', 'mid:size', 'mid:baby', 'mid:math', 'big:size', 'big:silhouette', 'big:fact', 'big:math']) assert.ok(kinds.has(k), k);
 });

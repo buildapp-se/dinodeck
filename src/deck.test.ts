@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attachDrag } from './deck.ts';
+import { attachDrag, keyMove } from './deck.ts';
 
 // Just enough of a browser for the swipe code: an element that takes events, and a window to fly out of.
 Object.assign(globalThis, { window: { innerWidth: 390 }, matchMedia: () => ({ matches: false }) });
@@ -12,6 +12,7 @@ function setup() {
     dataset: {} as Record<string, string>,
     offsetWidth: 300,
     inert: false,
+    classList: { toggle() {} },
     querySelector: () => null,
     closest: () => null,
     remove() {},
@@ -76,5 +77,9 @@ test('a key held down is one press, and a right click does nothing', () => {
   send('pointerup', { button: 2 });
   assert.deepEqual(seen, ['tap']);
   send('keydown', { key: 'ArrowRight', repeat: false });
-  assert.deepEqual(seen, ['tap', 'save']);
+  assert.deepEqual(seen, ['tap'], 'the arrows are answered in one place, main.ts');
+});
+
+test('the arrow keys do what the arrows on the screen do', () => {
+  assert.deepEqual(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a'].map(keyMove), ['prev', 'next', 'save', null, null]);
 });

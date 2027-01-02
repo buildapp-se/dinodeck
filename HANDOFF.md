@@ -9,6 +9,11 @@ reviewedAt: 2027-01-01
 
 # Handoff: Dinodeck
 
+## 2027-01-02: utmaningen ombyggd för varje ålder (session, gren `claude/nio-2027-01-01`, klart)
+
+- reviewedAt 2027-01-02. Frågor bara om barnets egna kort, från lätt till svår, förklaring med bild efter varje svar, missad fråga kommer tillbaka. Underlag: `docs/research/malgrupp-2027-01.md`. Regler i CONTEXT raden Utmaningar.
+- **Verifierat i Chromium:** testerna gröna, 36 000 simulerade frågor med exakt ett rätt svar, alla tre nivåerna spelade till vinst efter sammanslagningen. **Ej provat:** riktig telefon, Safari, barn. 42 röstrepliker saknas, så några frågor är tysta för 6 till 7 tills de är inlästa.
+
 ## 2027-01-02: spelen lyfta, varv 1 (session, gren `claude/spel-2027-01-02`, klart)
 
 - reviewedAt 2027-01-02. Natt, Spring, Bada, Scen och Måla byggda efter bedömarens fynd, se CONTEXT raderna. Röstrepliker som saknas: `found-all`, `jump`, `rub`, `rinse` (tysta tills filerna finns).

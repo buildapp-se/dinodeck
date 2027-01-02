@@ -1,5 +1,5 @@
 import './style.css';
-import { attachDrag, flyOff, type DragHandlers } from './deck.ts';
+import { attachDrag, flyOff, keyMove, type DragHandlers } from './deck.ts';
 import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
@@ -28,8 +28,8 @@ import { PAINT_KEY, paintStore } from './paint.ts';
 import { renderPaint, showPainted } from './paintView.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
-import type { Dino, Lang } from './dinos.ts';
-import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, timeUp, updateState, wonThisWeek, toggleFavorite, type Played } from './state.ts';
+import type { Diet, Dino, Group, Lang } from './dinos.ts';
+import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
 import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
@@ -252,7 +252,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
   card.inert = depth !== 0;
   card.setAttribute('aria-label', d.name);
   if (!isOpen(d)) {
-    // Locked: a dark shape and a way to win it. No back, so nothing to flip to.
+    // Locked: a dark shape and a way to win it. On the back a peek at its most special part, and the same way to win.
     card.classList.add('locked');
     card.innerHTML = `
       <div class="face front">
@@ -262,7 +262,14 @@ function buildCard(d: Dino, depth: number): HTMLElement {
           <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
         </div>
         <span class="cue cue-skip" aria-hidden="true">→</span>
+      </div>
+      <div class="face back hint-back">
+        <h3>${t(l, 'aHint')}</h3>
+        <div class="loupe" data-land="${d.group === 'marine' ? 'sea' : d.period}"><img src="img/close/${d.id}.webp" alt=""></div>
+        <p>${t(l, 'winToSee')}</p>
+        <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
       </div>`;
+    showFace(card, false);
     return card;
   }
   // A card just won carries a NY badge until it has been turned over once.
@@ -303,7 +310,8 @@ function showFace(card: HTMLElement, back: boolean): void {
 }
 
 /** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
-const say = (key: string): void => { if (!state.muted && __PROMPTS__.includes(`${key}-${lang()}`)) play(`audio/prompt-${key}-${lang()}.mp3`); };
+const say = (key: string): void => { if (!state.muted && hasLine(key)) play(`audio/prompt-${key}-${lang()}.mp3`); };
+const hasLine = (key: string): boolean => __PROMPTS__.includes(`${key}-${lang()}`);
 
 const NAME_MS = 1500;
 const sayName = (id: string): void => { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); };
@@ -329,10 +337,23 @@ function hop(id: string, baby: HTMLElement): void {
   ], 600);
 }
 
+/** A dark shape pressed: it shakes, and the star under it jumps. That is where it is won. */
+function wantMe(card: HTMLElement): void {
+  if (!state.muted) chime('right');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  card.querySelector('.front .art img')?.animate([{ transform: 'none' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'none' }], 450);
+  for (const win of card.querySelectorAll('.win')) win.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 800, delay: 250 });
+}
+
 const handlers: DragHandlers = {
   tap(at) {
     const card = topCard();
-    if (!card || card.classList.contains('locked')) return;
+    if (!card) return;
+    const shape = at?.target;
+    if (card.classList.contains('locked') && (wide.matches || (shape instanceof HTMLImageElement && shape.closest('.front .art') && onAnimal(shape, at!.x, at!.y)))) {
+      wantMe(card);
+      return;
+    }
     // A tap on the animal itself roars. Anywhere else on the card, the flip button or the keyboard turns it over.
     const img = at?.target;
     if (img instanceof HTMLImageElement && img.classList.contains('baby')) {
@@ -410,14 +431,16 @@ function fillDeck(): void {
   }
 }
 
-// The play timer (parent mode). ponytail: the count is kept in memory, so closing and opening the app starts it over; save it with the day if children learn that.
-let played: Played = { day: '', ms: 0 };
+// The play timer (parent mode). It counts only while it is on, the page is in sight and somebody has touched it lately.
 const TICK = 5000;
+let touchedAt = performance.now();
+for (const touch of ['pointerdown', 'pointermove', 'keydown', 'wheel']) document.addEventListener(touch, () => { touchedAt = performance.now(); }, { passive: true, capture: true });
 const asleep = (): boolean => state.timer > 0 && state.sleptOn === today();
 setInterval(() => {
-  if (document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
-  played = addPlay(played, today(), TICK);
-  if (!timeUp(played.ms, state.timer)) return;
+  if (!state.timer || document.visibilityState !== 'visible' || parentOpen || view.querySelector('.sleep')) return; // the sleep screen left on past midnight is not play
+  if (performance.now() - touchedAt > IDLE_MS) return;
+  update(() => { state.played = addPlay(state.played, today(), TICK); });
+  if (!timeUp(state.played.ms, state.timer)) return;
   update(() => { state.sleptOn = today(); });
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
   // Away from a challenge or a card: its pending redraws check the address and stop.
@@ -454,13 +477,25 @@ function renderDeck(): void {
     </div>`;
   fillDeck();
   if (!state.onboarded && !state.won.length && !state.hatched.length && !state.favorites.length && !document.querySelector('.pick-style')) pickStyle();
-  const fly = (dir: 1 | -1) => { const c = topCard(); if (c) flyOff(c, dir, handlers); };
+  const fly = (dir: 1 | -1) => { const c = topCard(); if (c) turn(c, dir); };
   view.querySelector('#skip')!.addEventListener('click', () => fly(-1));
   view.querySelector('#save')!.addEventListener('click', () => fly(1));
   view.querySelector('#flip')!.addEventListener('click', () => handlers.tap());
-  // A card that is swiped away goes last, so the one before is the last of the deck.
-  view.querySelector('#prev')!.addEventListener('click', () => { queue = [...queue.slice(-1), ...queue.slice(0, -1)]; fillDeck(); });
+  view.querySelector('#prev')!.addEventListener('click', previous);
   view.querySelector('#egg')?.addEventListener('click', hatch);
+}
+
+/** The heart and the arrow, as buttons and keys. A card still to win cannot be a favourite: the heart shows where to win it. */
+const turn = (card: HTMLElement, dir: 1 | -1): void => (dir > 0 && card.classList.contains('locked') ? wantMe(card) : flyOff(card, dir, handlers));
+
+/** A card that is swiped away goes last, so the one before is the last of the deck. It comes back in from the left. */
+function previous(): void {
+  queue = [...queue.slice(-1), ...queue.slice(0, -1)];
+  fillDeck();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const top = topCard();
+  top?.getAnimations().forEach((a) => a.cancel());
+  top?.animate([{ transform: 'translateX(-110%) rotate(-10deg)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
 }
 
 /** The very first thing: which dinosaurs, cute or real? Two pictures, so a child who cannot read can choose. */
@@ -469,10 +504,14 @@ function pickStyle(): void {
   const dialog = document.createElement('dialog');
   dialog.className = 'hatch pick-style';
   const choice = (cute: boolean): string => `<button type="button" data-cute="${cute}"><span class="art" data-land="cretaceous"><img src="${artSrc('tyrannosaurus-rex', cute)}" alt=""></span>${t(l, cute ? 'cuteOne' : 'realOne')}</button>`;
-  dialog.innerHTML = `<h2>${t(l, 'pickStyle')} <button type="button" class="say-btn" data-sound="prompt-style-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button></h2><div class="picks">${choice(true)}${choice(false)}</div><p>${t(l, 'styleLater')}</p>`;
+  dialog.innerHTML = `<h2>${t(l, 'pickStyle')} <button type="button" class="say-btn" data-sound="prompt-style-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button></h2><div class="picks">${choice(true)}${choice(false)}<span class="point" aria-hidden="true">${icon('hand')}</span></div><p>${t(l, 'styleLater')}</p>`;
   document.body.append(dialog);
+  let asked = false;
   dialog.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-cute]');
+    // The first touch beside the pictures is a touch too: now the question can be heard.
+    if (!b && !asked && !(e.target as Element).closest('.say-btn')) say('style');
+    asked = true;
     if (!b) return;
     update(() => { state.cute = b.dataset.cute === 'true'; });
     dialog.close();
@@ -513,7 +552,7 @@ function hatch(): void {
     </button>
     <div class="hatched" hidden>
       <h2>${t(l, 'babyOf')} <span lang="la">${d.name}</span>!</h2>
-      <p>${BABIES[id]![l]}</p>
+      <p>${readable(l, d, 'baby', BABIES[id]![l])}</p>
       ${state.won.length ? '' : `<a class="big first-win" href="#/utmaning">${icon('challenge')}${t(l, 'winFirst')}</a>`}
       <button type="button" class="big primary see">${icon('deck')}${t(l, 'seeCard')}</button>
     </div>`;
@@ -558,12 +597,13 @@ function hatch(): void {
   dialog.querySelector('.see')!.addEventListener('click', () => {
     queue = [id, ...queue.filter((x) => x !== id)]; // the card with its new baby on top
     dialog.close();
+    if (view.querySelector('.collection')) location.hash = '#/'; // hatched from the row of eggs
   });
   dialog.querySelector('.shut')!.addEventListener('click', () => dialog.close());
   // The dark around the egg closes it too, but not under a finger still tapping.
   dialog.addEventListener('pointerdown', (e) => { if (e.target === dialog && (e.clientX < dialog.offsetLeft || e.clientX > dialog.offsetLeft + dialog.offsetWidth || e.clientY < dialog.offsetTop || e.clientY > dialog.offsetTop + dialog.offsetHeight)) dialog.close(); });
   // Escape or "see the card": either way the deck is drawn again, without the egg once it is used.
-  dialog.addEventListener('close', () => { dialog.remove(); if (location.hash === '' || location.hash === '#/') render(); });
+  dialog.addEventListener('close', () => { dialog.remove(); if (location.hash === '' || location.hash === '#/' || location.hash === '#/favoriter') render(); });
   dialog.showModal();
 }
 
@@ -576,30 +616,49 @@ const filter: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
 // The card opened from the grid and how far down it was: 70 animals are a long way to scroll again.
 const leftAt = { id: '', top: 0 };
 
+const filtering = (): boolean => !!(filter.q || filter.fav || filter.period || filter.diet || filter.group);
+const clearFilter = (): void => void Object.assign(filter, { q: '', fav: false, period: '', diet: '', group: '' } satisfies Filter);
+
+/** The babies that have hatched, and an egg for each that has not. A baby hops and peeps, today's egg can be opened here too. */
+function nestHtml(): string {
+  const l = lang();
+  const left = Object.keys(BABIES).filter((id) => !state.hatched.includes(id)).length;
+  const waiting = eggToday();
+  const babies = [...state.hatched].reverse().map((id) => { const d = byId.get(id); return d ? `<li><button type="button" data-baby="${id}"><img src="${babySrc(id, state.cute)}" alt="" loading="lazy"><span lang="la">${softName(d.name)}</span></button></li>` : ''; });
+  const eggs = Array.from({ length: left }, (_, i) => `<li><button type="button"${waiting && !i ? ' class="ready"' : ''} aria-label="${t(l, waiting && !i ? 'eggToday' : 'anEgg')}"><img src="img/baby/egg.webp" alt="" loading="lazy"></button></li>`);
+  if (waiting) babies.unshift(eggs.shift()!); // the one to open comes first
+  return `<section class="mine-row nest"><h2>${t(l, 'babies')}</h2><p role="status">${state.hatched.length} / ${Object.keys(BABIES).length}</p><ul>${babies.join('')}${eggs.join('')}</ul></section>`;
+}
+
 /** The collection: every animal in a grid (locked ones as dark shapes that lead to their challenge), a search field and filters. */
 function renderFavorites(): void {
   const l = lang();
+  if (filtering() && !filterDinos(DINOS, filter, state.favorites, l).length) clearFilter(); // never come back to an empty page
   const open = DINOS.filter(isOpen).length;
   const mine = DINOS.filter((d) => isOpen(d) && paintings.of(d.id).length);
-  const chip = (key: 'period' | 'diet' | 'group', value: string, label: string): string =>
-    `<button type="button" class="chip" data-f="${key}" data-v="${value}" aria-pressed="${filter[key] === value}">${label}</button>`;
+  // A picture on every choice: a child who cannot read filters too.
+  const pick = (key: 'period' | 'diet' | 'group', value: string, label: string, picture: string): string =>
+    `<button type="button" class="pick" data-f="${key}" data-v="${value}" aria-pressed="${filter[key] === value}"><span class="pick-pic" data-pic="${key}">${picture}</span>${label.replace(/(\S)(saurier|saurs|ödlor|reptiler)/, '$1&shy;$2')}</button>`;
+  const shape: Record<Group, string> = { dinosaur: 'triceratops', pterosaur: 'pteranodon', marine: 'plesiosaurus' };
+  const food: Record<Diet, Parameters<typeof drawMeal>[0]['pics']> = { carnivore: ['meat'], herbivore: ['plants'], piscivore: ['fish'], omnivore: ['plants', 'lizard'] };
   view.innerHTML = `
     <section class="collection">
       <p class="win-count wide" aria-label="${t(l, 'collected')}: ${open} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="collect"><i style="width:${Math.round((100 * open) / DINOS.length)}%"></i></span>${open} / ${DINOS.length}</p>
       ${mine.length ? `<section class="mine-row"><h2>${t(l, 'myPainted')}</h2><p>${t(l, 'myPaintedHow')}</p><ul>${mine.map((d) => `<li><a class="tile" href="#/mala/${d.id}">${artHtml(d)}<span lang="la">${softName(d.name)}</span></a></li>`).join('')}</ul></section>` : ''}
-      <details class="find"${filter.q || filter.fav || filter.period || filter.diet || filter.group ? ' open' : ''}>
+      ${nestHtml()}
+      <details class="find"${filtering() ? ' open' : ''}>
       <summary class="chip">${icon('search')} ${t(l, 'find')}</summary>
       <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'searchLabel')}" autocomplete="off" enterkeyhint="search">
       <div class="filters">
-        <div><button type="button" class="chip" data-f="fav" aria-pressed="${filter.fav}">${icon('heart')} ${t(l, 'favorites')}</button>${GROUPS.map((g) => chip('group', g, groupName(l, g))).join('')}</div>
-        <div>${PERIODS.map((p) => chip('period', p, periodName(l, p))).join('')}</div>
-        <div>${DIETS.map((d) => chip('diet', d, dietName(l, d))).join('')}</div>
+        <div><button type="button" class="pick" data-f="fav" aria-pressed="${filter.fav}"><span class="pick-pic" data-pic="fav">${icon('heart')}</span>${t(l, 'favorites')}</button>${GROUPS.map((g) => pick('group', g, groupName(l, g), `<img src="${sideSrc(shape[g])}" alt="">`)).join('')}</div>
+        <div>${PERIODS.map((p) => pick('period', p, periodName(l, p), `<img src="img/bg-${p}-thumb.webp" alt="">`)).join('')}</div>
+        <div>${DIETS.map((d) => pick('diet', d, dietName(l, d), drawMeal({ pics: food[d] }))).join('')}</div>
       </div>
-      <p class="hint" role="status"></p>
       </details>
+      <div class="found-top"><p class="hint" role="status"></p><button type="button" class="chip show-all">${icon('close')} ${t(l, 'showAll')}</button></div>
       <div id="found"></div>
     </section>`;
-  view.querySelectorAll<HTMLImageElement>('.mine-row img').forEach((img, i) => showPainted(img, mine[i]!.id, paintings.of(mine[i]!.id), artSrc(mine[i]!.id, state.cute)));
+  view.querySelectorAll<HTMLImageElement>('.mine-row:not(.nest) img').forEach((img, i) => showPainted(img, mine[i]!.id, paintings.of(mine[i]!.id), artSrc(mine[i]!.id, state.cute)));
   const q = view.querySelector<HTMLInputElement>('#q')!;
   q.value = filter.q;
   const found = view.querySelector<HTMLElement>('#found')!;
@@ -610,6 +669,7 @@ function renderFavorites(): void {
     armed = 0;
     const shown = filterDinos(DINOS, filter, state.favorites, l);
     view.querySelector('.collection .hint')!.textContent = `${shown.length} ${t(l, 'animals')}`;
+    view.querySelector<HTMLElement>('.found-top')!.hidden = !filtering();
     found.innerHTML = shown.length
       ? `<ul class="grid">${shown.map((d) => `<li>${tileHtml(d)}</li>`).join('')}</ul>
         ${filter.fav ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
@@ -628,6 +688,23 @@ function renderFavorites(): void {
     else (filter[key] as string) = filter[key] === btn.dataset.v ? '' : btn.dataset.v!;
     view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
     draw();
+  });
+  view.querySelector('.show-all')!.addEventListener('click', () => {
+    clearFilter();
+    q.value = '';
+    for (const b of view.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', 'false');
+    draw();
+    view.querySelector<HTMLElement>('.find summary')!.focus({ preventScroll: true }); // the button itself is gone now
+  });
+  view.querySelector('.nest')?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('button');
+    if (!b) return;
+    const img = b.querySelector('img')!;
+    if (b.dataset.baby) { hop(b.dataset.baby, img); return; }
+    if (eggToday()) { hatch(); return; }
+    if (!state.muted) chime('crack');
+    view.querySelector('.nest p')!.textContent = t(l, 'eggTomorrow');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) img.animate([{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '10deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], 450);
   });
   found.addEventListener('click', (e) => {
     const tile = (e.target as Element).closest<HTMLAnchorElement>('.tile');
@@ -743,6 +820,8 @@ function renderChallenge(id: string, level?: Level): void {
     roar(d) { if (!state.muted) play(roarSrc(d.id, state.cute)); },
     chime(kind, step) { if (!state.muted) chime(kind, step); },
     say,
+    hasClip: hasLine,
+    sayName(id) { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); },
   });
 }
 
@@ -839,11 +918,13 @@ function render(visit = true): void {
       toggleMute() { const muted = !state.muted; saved(() => { state.muted = muted; }); },
       toggleCute() { const cute = !state.cute; saved(() => { state.cute = cute; }); },
       toggleLang() { const to = state.lang === 'sv' ? 'en' : 'sv'; saved(() => { state.lang = to; }); },
-      setTimer: (minutes) => saved(() => { state.timer = minutes; }),
+      get left() { return minutesLeft(state.played, today(), state.timer); },
+      // Choosing a time gives the whole of it, from now.
+      setTimer: (minutes) => saved(() => { state.timer = minutes; state.played = { day: '', ms: 0 }; }),
       reset: () => saved(() => { Object.assign(state, resetCollection(state)); paintings.reset(); }),
-      backup: () => JSON.stringify({ ...state, paint: paintings.file() }),
+      backup: () => JSON.stringify({ ...state, played: undefined, paint: paintings.file() }),
       wonIn: (raw) => parseState(raw, ids, state.lang).won.length,
-      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang)); paintings.restore(raw); }),
+      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played }); paintings.restore(raw); }),
     });
   } else if (dino && isOpen(dino)) {
     renderDetail(dino);
@@ -865,7 +946,7 @@ function render(visit = true): void {
     const [, , selectId, mine] = hash.split('/');
     const open = DINOS.filter(isOpen);
     renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
-  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute) });
+  } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute), say, hasLine, chime: (kind) => { if (!state.muted) chime(kind); }, peep: () => { if (!state.muted) peep('bird', 1); } });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
     if (backInGrid) {
@@ -883,9 +964,8 @@ attachHold(
   parentBtn,
   () => {
     parentOpen = true;
-    // The parent's long press also wakes the dinosaurs and starts the play time over.
-    played = { day: '', ms: 0 };
-    if (state.sleptOn) update(() => { state.sleptOn = ''; });
+    // The parent's long press also wakes the dinosaurs, with the whole play time again. A look in here while there is time left changes nothing.
+    if (state.sleptOn) update(() => { state.sleptOn = ''; state.played = { day: '', ms: 0 }; });
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';
   },
@@ -901,14 +981,23 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 // Enter held down clicks a button over and over: one press, one card, one switch, never past a "sure?". The scene's size buttons may repeat.
-// The arrows swipe the deck wherever the focus is. A card that has the focus itself answers in deck.ts.
+// The arrows turn the deck wherever the focus is, the card itself included.
 document.addEventListener('keydown', (e) => {
-  const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-  if (!dir || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element).classList.contains('card') || document.querySelector('dialog[open]')) return;
+  const move = keyMove(e.key);
+  if (!move || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element).closest('input') || document.querySelector('dialog[open]')) return;
   const card = view.querySelector('#deck') && topCard();
-  if (card) flyOff(card, dir, handlers);
+  if (card) {
+    if (move === 'save' && (e.target as Element).closest('.back')) return; // up scrolls the text that is being read
+    e.preventDefault();
+    if (move === 'prev') previous();
+    else turn(card, move === 'save' ? 1 : -1);
+  }
+  const dir = move === 'next' ? 1 : move === 'prev' ? -1 : 0;
+  if (!dir) return;
   // On an animal's page they turn to the next or the previous one.
   view.querySelector<HTMLAnchorElement>(`.step[rel="${dir > 0 ? 'next' : 'prev'}"]`)?.click();
+  // On the timeline they go along the strip.
+  view.querySelector('.strip')?.scrollBy({ left: dir * innerWidth * 0.6, behavior: 'smooth' });
 });
 document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && !(e.target as Element).closest('.tools')) e.preventDefault(); });
 
@@ -952,7 +1041,9 @@ for (const touch of ['pointerdown', 'keydown']) document.addEventListener(touch,
 window.addEventListener('storage', (e) => {
   if (e.key === PAINT_KEY && location.hash.startsWith('#/scen')) return render(false);
   if (e.key !== KEY) return;
+  const before = { ...state };
   Object.assign(state, loadState(ids, state.lang));
+  if (onlyPlayed(before, state)) return; // every five seconds from a tab with the play timer on
   applySettings();
   // A game in progress (or its win screen) is not drawn again: a favourite saved over there would throw away the child's stars. Nor a painting under the finger, nor an animal in the middle of a run or a bath.
   if (view.querySelector('.challenge, .paint, .run, .bath')) renderNav();

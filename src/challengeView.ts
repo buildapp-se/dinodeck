@@ -1,12 +1,13 @@
-import { DIG_COLS, DIG_ROWS, LEVELS, WINS_NEEDED, anyQuestion, digAt, dugOut, freshQuestion, type Level, type Option, type Question } from './challenge.ts';
-import type { Dino, Lang } from './dinos.ts';
-import { nameHtml, softName, t } from './text.ts';
+import { DIG_COLS, DIG_ROWS, LATER_AFTER, LEVELS, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, long, type Herd, type Level, type Option, type Proof, type Question, type Row } from './challenge.ts';
+import type { Dino, Lang, Period } from './dinos.ts';
+import { dietName, nameHtml, num, periodName, softName, t } from './text.ts';
+import { BOUNDS, START_MYA, midMya } from './timeline.ts';
 import { icon } from './icons.ts';
 
 export interface ChallengeContext {
   lang: Lang;
   dinos: readonly Dino[];
-  /** Animals that may appear in silhouette questions: open cards only, so locked ones stay a surprise. */
+  /** The open cards: every question is about these, so the child can know the answer, and locked ones stay a surprise. */
   matchPool: readonly Dino[];
   /** The card being played for. */
   target: Dino;
@@ -30,17 +31,22 @@ export interface ChallengeContext {
   chime(kind: 'right' | 'wrong' | 'win', step?: number): void;
   /** Reads a question aloud (public/audio/prompt-<key>-<lang>.mp3); quiet when sound is off. */
   say(key: string): void;
+  /** The line is recorded in the chosen language (see vite.config.ts). */
+  hasClip(key: string): boolean;
+  /** Says an animal's name; quiet when sound is off. */
+  sayName(id: string): void;
 }
 
 // The ids whose picture has loaded. Filled in the background: a game never waits for a slow picture (19 s on Slow 3G once),
 // a silhouette question is only asked about pictures that are here.
-const loaded = new Set<string>();
+// Each with its width divided by its height, for the pictures drawn to scale.
+const loaded = new Map<string, number>();
 
 function findImages(dinos: readonly Dino[]): void {
   for (const { id } of dinos) {
     if (loaded.has(id)) continue;
     const img = new Image();
-    img.onload = () => loaded.add(id);
+    img.onload = () => loaded.set(id, img.naturalWidth / img.naturalHeight || 1.5);
     img.src = `img/${id}.webp`;
   }
 }
@@ -49,7 +55,14 @@ const AGES: Record<Level, string[]> = { small: ['3', '4', '5'], mid: ['6', '7'],
 // Rows of five, as on a hand: a row that breaks wherever the button ends cannot be counted at a glance.
 const dots = (n: number): string => (n > 5 ? `${'●'.repeat(5)}<br>${'●'.repeat(Math.min(5, n - 5))}` : '●'.repeat(n));
 const sayBtn = (key: string, l: Lang): string => `<button type="button" class="say-btn" data-sound="prompt-${key}-${l}" aria-label="${t(l, 'listen')}">${icon('sound')}</button>`;
-const stars = (count: number, l: Lang): string => `<div class="progress" role="img" aria-label="${count} ${l === 'sv' ? 'av' : 'of'} ${WINS_NEEDED}">${Array.from({ length: WINS_NEEDED }, (_, i) => `<span class="${i < count ? 'on' : ''}">${icon('challenge')}</span>`).join('')}</div>`;
+/** `back`: stars of questions that come back later in the round, drawn as waiting. */
+const stars = (count: number, l: Lang, back = 0): string => `<div class="progress" role="img" aria-label="${count} ${l === 'sv' ? 'av' : 'of'} ${WINS_NEEDED}">${Array.from({ length: WINS_NEEDED }, (_, i) => `<span class="${i < count ? 'on' : i < count + back ? 'back' : ''}">${icon('challenge')}</span>`).join('')}</div>`;
+
+/** How many missed questions come back later in the round, as a new chance with the answers in another order. Guessing takes longer, nothing is ever lost.
+ *  The youngest get at most two, so their round stays short. A limit for all, so that every round ends. */
+const COMES_BACK: Record<Level, number> = { small: 2, mid: 5, big: 8 };
+/** How long the explanation stays before the next question comes by itself, in ms. From 8 years the child reads and goes on when ready. */
+const HOLD: Record<Level, number> = { small: 3400, mid: 5000, big: Infinity };
 
 // Short buzzes where the device has them (Android); iPhones ignore this.
 const buzz = (pattern: number | number[]): void => { try { navigator.vibrate?.(pattern); } catch { /* not allowed here */ } };
@@ -116,6 +129,35 @@ function stone(box: HTMLElement, btn: HTMLButtonElement, done: () => void): void
   });
 }
 
+/** Gives every row of animals its length on the screen: one scale for all of them, as large as the box allows. Single animals stand beside each other when that makes them larger. */
+function fitRows(view: HTMLElement): void {
+  const box = view.querySelector<HTMLElement>('.rows-fig');
+  if (!box) return;
+  const GAP = 8;
+  const rails = [...box.querySelectorAll<HTMLElement>('.rail')].map((el) => ({ el, len: Number(el.dataset.len), n: Number(el.dataset.n), aspect: Number(el.dataset.aspect), label: el.querySelector<HTMLElement>('p')! }));
+  const fit = (): void => {
+    const [w, h] = [box.clientWidth, box.clientHeight];
+    const under = rails.map((r) => r.el.offsetHeight - r.el.querySelector<HTMLElement>('.herd')!.offsetHeight);
+    const longest = Math.max(...rails.map((r) => r.len * r.n));
+    const stacked = Math.min(w / longest, (h - under.reduce((a, b) => a + b) - GAP * (rails.length - 1)) / rails.reduce((sum, r) => sum + r.len / r.aspect, 0));
+    let beside = 0;
+    if (rails.length > 1 && rails.every((r) => r.n === 1)) {
+      beside = (h - Math.max(...under)) / Math.max(...rails.map((r) => r.len / r.aspect));
+      const across = (): number => rails.reduce((sum, r) => sum + Math.max(beside * r.len, r.label.scrollWidth) + 3 * GAP, 0);
+      while (beside > stacked && across() > w) beside *= 0.97;
+    }
+    const u = Math.max(0, stacked, beside);
+    box.classList.toggle('beside', beside > stacked);
+    box.style.setProperty('--wide', `${u * longest}px`);
+    for (const { el, len, n, aspect } of rails) {
+      el.style.setProperty('--w', `${u * len * n}px`);
+      el.style.setProperty('--h', `${(u * len) / aspect}px`);
+    }
+  };
+  const watch = new ResizeObserver(() => (box.isConnected ? fit() : watch.disconnect()));
+  watch.observe(box);
+}
+
 /** 24 dots flying out from the centre: the win here and the hatched egg. */
 export const burstHtml = (): string => `<div class="burst" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => { const r = i % 2 ? 80 : 140; return `<span style="--dx:${Math.round(Math.cos(i * Math.PI / 12) * r)}px;--dy:${Math.round(Math.sin(i * Math.PI / 12) * r)}px"></span>`; }).join('')}</div>`;
 
@@ -130,12 +172,12 @@ export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): voi
   if (ctx.level) return play(view, ctx, ctx.level);
   const l = ctx.lang;
   view.innerHTML = `
-    <section class="challenge">
+    <section class="challenge quiz">
       <div class="prize${ctx.repeat ? '' : ' locked'}">${ctx.artHtml(ctx.target)}</div>
       <h2>${ctx.repeat ? t(l, 'allWon') : `${t(l, 'winThis')} ${nameHtml(ctx.target.name)}`}</h2>
       <p class="hint">${t(l, 'howOld')} ${sayBtn('how-old', l)}</p>
       <div class="levels">
-        ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}"><span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join(' ')}</span> <small>${t(l, 'years')}</small>${ctx.begun?.level === lv ? stars(ctx.begun.right, l) : ''}</button>`).join('')}
+        ${LEVELS.map((lv) => `<button type="button" class="big" data-level="${lv}">${lv === 'big' ? `<b class="title">${t(l, 'scientist')}</b>` : ''}<span class="ages">${AGES[lv].map((age) => `<span>${age}</span>`).join(' ')}</span> <small>${t(l, 'years')}</small>${ctx.begun?.level === lv ? stars(ctx.begun.right, l) : ''}</button>`).join('')}
       </div>
     </section>`;
   ctx.say('how-old');
@@ -155,51 +197,184 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
   const l = ctx.lang;
   let right = ctx.begun?.level === level ? ctx.begun.right : 0;
 
+  const nameOf = (id: string): string => byId.get(id)?.name ?? '';
+  // One pass over the text, so a name is wrapped once and moves to the next line in one piece with the mark after it.
+  const names = new RegExp(`(${ctx.matchPool.map((d) => d.name).join('|')})([?!.,:]?)`, 'g');
+  const withNames = (s: string): string => s.replace(names, (_, name: string, mark: string) => nameHtml(name, mark));
+
   const optionHtml = (o: Option, i: number): string => {
     if ('text' in o) return `<button type="button" class="big" data-i="${i}">${level === 'small' && /^\d+$/.test(o.text[l]) ? `<span class="answer-dots" aria-hidden="true">${dots(Number(o.text[l]))}</span>` : ''}${softName(o.text[l])}</button>`;
     const d = byId.get(o.dino);
-    return d ? `<button type="button" class="big pic" data-i="${i}" aria-label="${d.name}">${ctx.artHtml(d)}</button>` : '';
+    return d ? `<button type="button" class="big pic" data-i="${i}" aria-label="${d.name}">${ctx.artHtml(d)}${level === 'small' ? '' : `<span class="pic-name" lang="la">${softName(d.name)}</span>`}</button>` : '';
+  };
+  const pic = (id: string, cls = ''): string => `<img class="${cls}" src="${ctx.art(id)}" alt="">`;
+
+  /** The number a figure gets when it is counted, one after the other. */
+  const badge = (n: number, wait = 0): string => `<b style="--wait:${wait}">${n}</b>`;
+
+  /** Figures to count, in groups with a plus between, as large as the room allows (style.css); `numbered` puts 1, 2, 3 under them. */
+  const countHtml = (groups: readonly number[], numbered: boolean): string => {
+    const most = Math.max(...groups);
+    const up = most < 3 && groups.length === 1 ? 1 : Math.min(most, 2); // columns on an upright screen
+    const wide = groups.length === 1 ? most : Math.min(most, 2);
+    let nr = 0;
+    const figure = (): string => `<i style="--nr:${nr}">${pic('tyrannosaurus-rex')}${numbered ? badge(nr + 1, nr) : ''}</i>`;
+    const group = (n: number): string => `<span>${Array.from({ length: n }, () => { const html = figure(); nr++; return html; }).join('')}</span>`;
+    return `<div class="figures${numbered ? ' numbered' : ''}${groups[0] === 3 && groups.length === 1 ? ' three' : ''}" style="--groups:${groups.length};--up:${up};--up-rows:${groups.reduce((sum, n) => sum + Math.ceil(n / up), 0)};--wide:${wide};--wide-rows:${Math.ceil(most / wide)}">${groups.map(group).join('<b>+</b>')}</div>`;
   };
 
   const showHtml = (q: Question): string => {
-    if (!q.show) return '';
-    const dinos = (n: number): string => Array.from({ length: n }, () => `<img src="${ctx.art('tyrannosaurus-rex')}" alt="">`).join('');
-    if ('n' in q.show) return `<div class="count" aria-hidden="true">${dinos(q.show.n)}</div>`;
-    if ('add' in q.show) return `<div class="count add" aria-hidden="true"><span>${dinos(q.show.add[0])}</span><b>+</b><span>${dinos(q.show.add[1])}</span></div>`;
-    if ('dig' in q.show) return `<div class="shape dig"><img src="img/line/${q.show.dig}.webp" alt=""><canvas aria-hidden="true"></canvas><span class="point dig-hand" aria-hidden="true">${icon('hand')}</span></div>`;
-    if ('baby' in q.show) return `<div class="shape asked"><img src="${ctx.baby(q.show.baby)}" alt=""></div>`;
-    if ('food' in q.show) return `<div class="shape asked food-asked"><img src="img/food/${q.show.food}.webp" alt=""></div>`;
-    const d = byId.get(q.show.silhouette);
-    return d ? `<div class="shape locked">${ctx.artHtml(d)}</div>` : '';
+    const s = q.show;
+    if (!s) return '';
+    if ('n' in s) return `<div class="ask-show count" data-count aria-hidden="true">${countHtml([s.n], false)}</div>`;
+    if ('add' in s) return `<div class="ask-show count" data-count aria-hidden="true">${countHtml(s.add, false)}</div>`;
+    if ('dig' in s) return `<div class="ask-show shape dig"><img src="img/line/${s.dig}.webp" alt=""><canvas aria-hidden="true"></canvas><span class="point dig-hand" aria-hidden="true">${icon('hand')}</span></div>`;
+    if ('baby' in s) return `<div class="ask-show shape asked"><img src="${ctx.baby(s.baby)}" alt=""></div>`;
+    if ('food' in s) return `<div class="ask-show shape asked food-asked"><img src="img/food/${s.food}.webp" alt=""></div>`;
+    if ('sum' in s) return `<div class="ask-show sum" aria-hidden="true"><b>${s.sum}</b>${s.herd ? herdHtml(s.herd) : '<div class="sum-clue"></div>'}</div>`;
+    if ('animal' in s) return `<div class="ask-show shape asked">${pic(s.animal)}</div>`;
+    if ('pair' in s) return `<div class="ask-show shape asked pair">${s.pair.map((id) => `<figure>${pic(id)}<figcaption lang="la">${softName(nameOf(id))}</figcaption></figure>`).join('')}</div>`;
+    if ('rows' in s) return `<div class="ask-show">${rowsHtml(s.rows, false)}</div>`;
+    const d = byId.get(s.silhouette);
+    return d ? `<div class="ask-show shape locked">${ctx.artHtml(d)}</div>` : '';
   };
 
-  let lastKind: Question['kind'] | undefined;
+  /** Animals over a bar as long as they were, every row to the same scale (fitRows). The painting, never the toy figure: it shows the real shape. */
+  const rowsHtml = (rows: readonly Row[], answered: boolean): string => `<div class="rows-fig">${rows.map(({ id, n }) => {
+    const m = byId.get(id)!.lengthM;
+    const each = long(l, m);
+    return `<div class="rail" data-len="${m}" data-n="${n}" data-aspect="${loaded.get(id) ?? 1.5}"><div class="herd">${`<img src="img/${id}.webp" alt="">`.repeat(n)}</div><div class="bar">${`<i>${n > 1 && n < 6 ? `<b>${each}</b>` : ''}</i>`.repeat(n)}</div><p><span lang="la">${nameOf(id)}</span> <b>${n === 1 ? each : answered ? `${n} × ${each} = ${num(l, n * m)} m` : ''}</b></p></div>`;
+  }).join('')}</div>`;
+
+  /** A sum as animals: the second number is another animal, or the last ones turn round and walk off, leaving a faint trace. */
+  const herdHtml = ({ a, b, minus }: Herd): string => {
+    const all = minus ? a : a + b;
+    const up = all < 5 ? 2 : all < 7 ? 3 : all < 13 ? 4 : 5; // columns on an upright screen: as large as they can be and still fit
+    return `<div class="flock" data-count><div style="--up:${up};--up-rows:${Math.ceil(all / up)};--wide:${Math.min(10, all)};--wide-rows:${Math.ceil(all / 10)}">${Array.from({ length: all }, (_, i) => {
+      const gone = minus && i >= a - b;
+      const img = pic(!minus && i >= a ? 'triceratops' : 'tyrannosaurus-rex');
+      return gone ? `<i class="walked" style="--nr:${i - a + b}">${img}${img}</i>` : `<i>${img}</i>`;
+    }).join('')}</div></div>`;
+  };
+
+  /** Ten to a frame, as in the first school years: the second number in its own colour, or crossed out when it is taken away. */
+  const frameHtml = ({ a, b, minus }: { a: number; b: number; minus: boolean }): string => {
+    const all = minus ? a : a + b;
+    return `<div class="frames" aria-hidden="true">${Array.from({ length: Math.ceil(all / 10) }, (_, f) => `<div class="ten">${Array.from({ length: 10 }, (_, i) => {
+      const at = f * 10 + i;
+      return `<i class="${at >= all ? '' : minus ? (at >= a - b ? 'walked' : 'a') : at < a ? 'a' : 'b'}"></i>`;
+    }).join('')}</div>`).join('')}</div>`;
+  };
+
+  /** The animals over the three periods, each with a bar for the time it lived. Two that lived at the same time are drawn close up, or the overlap would be a dot. */
+  const timesHtml = (ids: readonly string[]): string => {
+    const shown = ids.map((id) => byId.get(id)!);
+    const [from, to] = [Math.max(...shown.map((d) => d.fromMya)), Math.min(...shown.map((d) => d.toMya))];
+    const [meetFrom, meetTo] = [Math.min(...shown.map((d) => d.fromMya)), Math.max(...shown.map((d) => d.toMya))];
+    const near = shown.length > 1 && meetFrom > meetTo;
+    const room = (from - to) * 0.3;
+    const [start, end] = near ? [from + room, to - room] : [START_MYA, 54]; // a strip after the asteroid, so the last animals do not stand on the edge
+    const pct = (mya: number): number => Math.min(100, Math.max(0, (100 * (start - mya)) / (start - end)));
+    const span = (d: Dino): string => near && d.fromMya !== d.toMya ? `${num(l, d.fromMya)} ${l === 'sv' ? 'till' : 'to'} ${num(l, d.toMya)}` : num(l, Math.round(midMya(d)));
+    return `<div class="times-fig">${(Object.keys(BOUNDS) as Period[]).filter((p) => BOUNDS[p][0] > end && BOUNDS[p][1] < start).map((p) => `<div class="era" data-bg="${p}" style="left:${pct(BOUNDS[p][0])}%;width:${pct(BOUNDS[p][1]) - pct(BOUNDS[p][0])}%"><b>${periodName(l, p)}</b></div>`).join('')}${near ? '' : `<div class="era after" style="left:${pct(BOUNDS.cretaceous[1])}%;right:0"><b aria-hidden="true">☄️</b></div>`}${near ? `<div class="together" style="left:${pct(meetFrom)}%;width:${pct(meetTo) - pct(meetFrom)}%"></div>` : ''}${shown.map((d) => {
+      const at = pct(midMya(d));
+      return `<div class="life${near ? ' mid' : at > 50 ? ' late' : ''}" style="--at:${at}%">${pic(d.id)}<i style="left:min(${pct(d.fromMya)}%, 100% - 12px);width:${pct(d.toMya) - pct(d.fromMya)}%"></i><p><span lang="la">${d.name}</span><br>${l === 'sv' ? 'för ' : ''}${span(d)} ${t(l, 'mya')}</p></div>`;
+    }).join('')}</div>`;
+  };
+
+  const knowHtml = (id: string): string => {
+    const known = byId.get(id)!.colour === 'known';
+    const list = (keys: ('knowWhere' | 'knowWhen' | 'knowColour' | 'knowSound')[]): string => `<ul>${keys.map((k) => `<li>${t(l, k)}</li>`).join('')}</ul>`;
+    return `<div class="know-fig"><div class="sure">${known ? pic(id) : `<img class="line" src="img/line/${id}.webp" alt="">`}<h3>${icon('check')}${t(l, 'weKnow')}</h3>${list(known ? ['knowWhere', 'knowWhen', 'knowColour'] : ['knowWhere', 'knowWhen'])}</div>
+      <div class="guess-side">${known ? `<span class="hear">${icon('sound')}</span>` : pic(id)}<h3><b aria-hidden="true">?</b>${t(l, 'weGuess')}</h3>${list(known ? ['knowSound'] : ['knowColour', 'knowSound'])}</div></div>`;
+  };
+
+  const proofHtml = (p: Proof, kind: Question['kind']): string => {
+    if ('counted' in p) return countHtml(p.counted, true);
+    if ('frame' in p) return frameHtml(p.frame);
+    if ('grid' in p) return `<div class="dot-grid" style="--cols:${p.grid[1]};--rows:${p.grid[0]}">${Array.from({ length: p.grid[0] * p.grid[1] }, (_, i) => `<i${i >= 5 * p.grid[1] ? ' class="b"' : ''}></i>`).join('')}</div>`;
+    if ('rows' in p) return rowsHtml(p.rows, true);
+    if ('times' in p) return timesHtml(p.times);
+    if ('know' in p) return knowHtml(p.know);
+    return `<div class="trio trio-${p.trio.length}">${p.trio.map(({ id, food, note, baby }) => {
+      const art = ctx.artHtml(byId.get(id)!);
+      const caption = note ? note[l] : food === 'omnivore' ? dietName(l, food) : '';
+      const foods = { carnivore: 'meat', herbivore: 'plants', piscivore: 'fish', omnivore: 'plants' } as const;
+      return `<figure class="prize${kind === 'silhouette' ? ' reveal' : ''}">${baby ? art.replace(/<\/div>$/, `<img class="baby" src="${ctx.baby(id)}" alt=""></div>`) : art}${food ? `<img class="ate" src="img/food/${foods[food]}.webp" alt="">` : ''}${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+    }).join('')}</div>`;
+  };
+
+  /** What the picked animal shows after a miss, without words: its own shape, drawing or baby, what it ate, or a short label. */
+  const pictureClue = (q: Question, o: Option, btn: HTMLElement): void => {
+    if (q.kind === 'times') view.querySelector('.sum-clue')!.innerHTML = proofHtml(q.proof, q.kind);
+    // The animals are counted for the child, one after the other.
+    view.querySelectorAll<HTMLElement>('[data-count] i:not(.walked)').forEach((fig, i) => {
+      fig.querySelector('b')?.remove();
+      fig.insertAdjacentHTML('beforeend', badge(i + 1, i));
+    });
+    if (!('dino' in o)) return;
+    if (q.kind === 'silhouette') btn.classList.add('as-shape');
+    if (q.kind === 'dig') btn.querySelector('img')!.src = `img/line/${o.dino}.webp`;
+    if (q.kind === 'baby') btn.insertAdjacentHTML('beforeend', `<img class="pic-clue" src="${ctx.baby(o.dino)}" alt="">`);
+    if (q.show && 'food' in q.show) btn.insertAdjacentHTML('beforeend', `<img class="pic-clue" src="img/food/${q.show.food === 'meat' ? 'plants' : 'meat'}.webp" alt="">`);
+    if (o.badge) btn.insertAdjacentHTML('beforeend', `<span class="pic-clue">${o.badge[l]}</span>`);
+  };
+
+  // Lines that carry the clue and the explanation without reading. Each is played once it is recorded.
+  const clueClip = (q: Question): string => {
+    if (q.show && 'food' in q.show) return `clue-${q.show.food}`;
+    return { count: 'clue-count', add: 'clue-count', math: q.say === 'left' ? 'clue-left' : 'clue-count', silhouette: 'clue-shape', dig: 'clue-shape', baby: 'clue-baby', size: 'clue-longest', odd: 'clue-odd' }[q.kind as string] ?? 'try-again';
+  };
+  const whyClip = (q: Question): string => {
+    if ('counted' in q.proof) return `count-${q.proof.counted.reduce((a, b) => a + b)}`;
+    if (q.show && 'food' in q.show) return `why-${q.show.food}`;
+    const picked = q.options[q.answer]!;
+    if (q.kind === 'odd' && 'dino' in picked) return byId.get(picked.dino)?.group === 'pterosaur' ? 'why-flying' : 'why-sea';
+    return `why-${q.kind}`;
+  };
+  const sayIf = (key: string, instead?: string): void => { if (ctx.hasClip(key)) ctx.say(key); else if (instead) ctx.say(instead); };
+
+  /** Questions answered only after a miss: they come back when the other stars are in. */
+  const waiting: Question[] = [];
+  let backs = 0;
+  let last: Question | undefined;
+  /** The stars, and the card being played for at the end of the row. */
+  const top = (): string => `<div class="quiz-top">${stars(right, l, waiting.length)}<span class="goal prize${ctx.repeat ? '' : ' locked'}" aria-hidden="true">${ctx.artHtml(ctx.target)}</span></div>`;
+
   const ask = (): void => {
     if (gone()) return;
-    const withImage = ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id));
-    // Not the same kind twice in a row; until the pictures have loaded there may be only one kind, hence the limit.
-    const q = freshQuestion(asked, () => {
-      let next = anyQuestion(level, Math.random, ctx.target, ctx.dinos, withImage);
-      for (let i = 0; i < 6 && next.kind === lastKind; i++) next = anyQuestion(level, Math.random, ctx.target, ctx.dinos, withImage);
-      return next;
-    });
-    lastKind = q.kind;
-    const name = ctx.target.name;
+    const step = right + waiting.length;
+    // Never the same kind twice in a row, so the question just asked does not come straight back either: a new one is asked in its place.
+    const returned = step >= WINS_NEEDED ? waiting.find((w) => w.kind !== last?.kind) : undefined;
+    const q = returned ? again(Math.random, returned) : freshQuestion(asked, () =>
+      drawQuestion(level, Math.random, ctx.matchPool, ctx.matchPool.map((d) => d.id).filter((id) => loaded.has(id)), Math.min(step, WINS_NEEDED - 1), ctx.wonCount >= LATER_AFTER, last?.kind));
+    const focus = last !== undefined;
+    last = q;
     let misses = 0;
+    const say = q.say && ctx.hasClip(q.say) ? q.say : undefined;
+    const words = q.options.some((o) => 'text' in o && !/^\d+(\sm)?$/.test(o.text[l]));
     view.innerHTML = `
-      <section class="challenge">
-        <p class="win-count" aria-label="${ctx.wonCount} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="collect"><i style="width:${Math.round((100 * ctx.wonCount) / toWin)}%"></i></span>${ctx.wonCount} / ${toWin}</p>
-        ${stars(right, l)}
+      <section class="challenge quiz" data-level="${level}" data-kind="${q.kind}">
+        ${top()}
         ${showHtml(q)}
-        <h2${level === 'small' ? ' class="visually-hidden"' : ''}>${q.prompt[l].replace(`${name}?`, nameHtml(name, '?')).replace(name + ' ', `${nameHtml(name)} `)}</h2>
-        <div class="ask">${q.say ? sayBtn(q.say, l) : ''}<p class="hint" id="msg" aria-live="polite">&nbsp;</p></div>
+        <h2 tabindex="-1"${level === 'small' || (q.show && 'sum' in q.show) ? ' class="visually-hidden"' : ''}>${withNames(q.prompt[l])}</h2>
+        <div class="ask">${say ? sayBtn(say, l) : ''}<p class="hint" id="msg" aria-live="polite">&nbsp;</p></div>
         <div class="answers">
-          <div class="options${q.kind === 'fact' ? ' words' : q.kind === 'size' ? ' rows' : ''}">${q.options.map(optionHtml).join('')}</div>
+          <div class="options${words ? ' words' : q.show ? '' : ' rows'}">${q.options.map(optionHtml).join('')}</div>
           ${q.kind === 'dig' ? `<button type="button" class="chip" data-dig>${t(l, 'dig')}</button>` : ''}
         </div>
       </section>`;
+    if (focus) view.querySelector<HTMLElement>('h2')!.focus({ preventScroll: true }); // the button that had it is gone
+    fitRows(view);
     // Read aloud for the two younger levels, a moment after the question appears.
-    const say = q.say;
+    let counted = 0;
+    view.querySelector('[data-count]')?.addEventListener('click', (e) => {
+      const fig = (e.target as Element).closest('i');
+      if (!fig || fig.classList.contains('walked') || fig.querySelector('b')) return;
+      fig.insertAdjacentHTML('beforeend', badge(++counted));
+      buzz(8);
+      sayIf(`number-${counted}`);
+    });
     const digBtn = view.querySelector<HTMLButtonElement>('[data-dig]');
     if (digBtn) {
       // The answers and the spoken question wait until the animal is dug out. Their place is kept, so nothing moves when they come.
@@ -215,32 +390,68 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         if (viaButton) options.querySelector<HTMLButtonElement>('[data-i]')?.focus();
         if (say && !gone()) ctx.say(say);
       });
-    } else if (say && level !== 'big') setTimeout(() => { if (!gone()) ctx.say(say); }, 300);
+    } else if (say && level !== 'big') setTimeout(() => { if (!gone() && last === q) ctx.say(say); }, 300);
     view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((btn) =>
       btn.addEventListener('click', () => {
+        const picked = q.options[Number(btn.dataset.i)]!;
         if (Number(btn.dataset.i) !== q.answer) {
           btn.disabled = true;
           btn.classList.add('wrong');
           buzz([10, 40, 10]);
           ctx.chime('wrong');
-          if (level !== 'big') ctx.say('try-again');
-          view.querySelector('#msg')!.textContent = t(l, 'tryAgain');
+          if (level !== 'big') sayIf(clueClip(q), 'try-again');
+          view.querySelector('#msg')!.innerHTML = withNames(picked.clue?.[l] ?? t(l, 'tryAgain'));
+          pictureClue(q, picked, btn);
           // After two misses only the right answer is left: let it pulse.
           if (++misses === 2) view.querySelector(`[data-i="${q.answer}"]`)?.classList.add('hint');
           return;
         }
-        right++;
-        // Saved at once, not after the pause: the child may leave, or close the app, before the win screen.
-        if (right >= WINS_NEEDED) ctx.onWin(ctx.target);
-        else ctx.onStar(level, right);
+        if (step >= WINS_NEEDED) waiting.splice(Math.max(0, waiting.indexOf(returned!)), 1);
+        const back = misses > 0 && backs < COMES_BACK[level];
+        if (back) {
+          backs++;
+          waiting.push(q);
+        } else {
+          right++;
+          // Saved at once, not after the explanation: the child may leave, or close the app, before the win screen.
+          if (right >= WINS_NEEDED) ctx.onWin(ctx.target);
+          else ctx.onStar(level, right);
+        }
         btn.classList.add('right');
         btn.insertAdjacentHTML('afterbegin', icon('check'));
         buzz(15);
-        ctx.chime('right', right - 1);
+        ctx.chime('right', Math.max(0, right - 1));
         view.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) => (b.disabled = true));
-        setTimeout(right >= WINS_NEEDED ? won : ask, 700);
+        if (level !== 'big' && 'dino' in picked) setTimeout(() => { if (!gone()) ctx.sayName(picked.dino); }, 350); // after the bell
+        setTimeout(() => explain(q, back), 700);
       }),
     );
+  };
+
+  /** The answer explained: a picture that shows it and a sentence, in the same card. */
+  const explain = (q: Question, back: boolean): void => {
+    if (gone()) return;
+    const hold = HOLD[level];
+    view.innerHTML = `
+      <section class="challenge quiz" data-level="${level}" data-kind="${q.kind}">
+        ${top()}
+        <div class="proof" aria-hidden="true">${proofHtml(q.proof, q.kind)}</div>
+        <p class="why" id="why"><span>${withNames(q.why[l])}</span>${back && level !== 'small' ? ` <small>${t(l, 'comesBack')}</small>` : ''}</p>
+        <button type="button" class="big go-on${hold < Infinity ? ' by-itself' : ''}" style="--hold:${hold}ms" aria-describedby="why">${t(l, 'goOn')}${icon('forward')}</button>
+      </section>`;
+    fitRows(view);
+    let done = false;
+    const next = (): void => {
+      if (done || gone()) return;
+      done = true;
+      if (right >= WINS_NEEDED) won();
+      else ask();
+    };
+    const go = view.querySelector<HTMLButtonElement>('.go-on')!;
+    go.addEventListener('click', next);
+    go.focus({ preventScroll: true });
+    if (level !== 'big') setTimeout(() => { if (!done && !gone()) sayIf(whyClip(q)); }, 'dino' in q.options[q.answer]! ? 900 : 0); // after the name
+    if (hold < Infinity) setTimeout(next, hold);
   };
 
   const won = (): void => {
@@ -249,10 +460,11 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     ctx.chime('win');
     setTimeout(() => { if (!gone()) { ctx.roar(ctx.target); buzz([30, 50, 60]); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600);
     view.innerHTML = `
-      <section class="challenge">
+      <section class="challenge quiz">
         ${stars(WINS_NEEDED, l)}
         <div class="prize reveal">${ctx.artHtml(ctx.target)}${burstHtml()}</div>
         <h2>${t(l, 'youWon')} ${nameHtml(ctx.target.name, '!')}</h2>
+        <p class="win-count" aria-label="${Math.min(toWin, ctx.wonCount + (ctx.repeat ? 0 : 1))} ${l === 'sv' ? 'av' : 'of'} ${toWin}"><span class="collect"><i style="width:${Math.round((100 * (ctx.wonCount + (ctx.repeat ? 0 : 1))) / toWin)}%"></i></span>${ctx.wonCount + (ctx.repeat ? 0 : 1)} / ${toWin}</p>
         <div class="levels win-actions" hidden>
           <a class="big primary" href="#/scen/${ctx.target.id}">${icon('scene')}${t(l, 'display')}</a>
           <button type="button" class="big again">${icon('challenge')}${t(l, 'oneMore')}</button>
