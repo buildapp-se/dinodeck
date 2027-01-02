@@ -3,11 +3,12 @@ import { attachDrag, flyOff, keyMove, type DragHandlers } from './deck.ts';
 import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
+import { FACT_PICS } from './factPics.ts';
 import { PERSON, drawRow, lengthRow } from './compare.ts';
 import { CLOSER } from './closer.ts';
 import { drawMeal, mealOf } from './meals.ts';
 import { SOUND_KIND, SOUND_PICS } from './soundPics.ts';
-import { sourcesOf, type Part } from './sources.ts';
+import { SIZE_NOTE, sourcesOf, type Part } from './sources.ts';
 import { SWATCHES } from './swatches.ts';
 import { sideOf, sideSrc } from './side.ts';
 import { PLACES, onMap } from './places.ts';
@@ -35,7 +36,7 @@ import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, roarSrc } from './cute.ts';
-import { colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
+import { capital, colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
 const ids = DINOS.map((d) => d.id);
@@ -188,7 +189,7 @@ const closerHtml = (d: Dino): string => `
   </section>`;
 const pin = (kind: 'home' | 'dig', lat: number, lon: number): string => {
   const { x, y } = onMap(lat, lon);
-  return `<i class="${kind}" style="left:${x}%;top:${y}%">${kind === 'home' ? '<svg viewBox="0 0 20 20"><path d="M10 1L1 9.5h2.500V19h13V9.5H19z"/></svg>' : ''}</i>`;
+  return `<i class="${kind}" style="left:${x}%;top:clamp(9px,${y}%,calc(100% - 9px))">${kind === 'home' ? '<svg viewBox="0 0 20 20"><path d="M10 1L1 9.5h2.500V19h13V9.5H19z"/></svg>' : ''}</i>`;
 };
 
 /** Card text a beginning reader can hear: each word in a span, lit up while the voice says it (tools/make-read-sv.py).
@@ -213,12 +214,15 @@ function readable(l: Lang, d: Dino, key: string, text: string): string {
   return `${words.slice(0, last)}<span class="last">${words.slice(last)}${readBtn(l, clipName(l, d, key))}</span>`;
 }
 
-/** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. */
+/** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. The first has a picture. */
 function didYouKnow(l: Lang, d: Dino): string {
   const facts = d.facts.map((f) => f[l]);
   const times = clipFor(l, d, 'facts', facts.join(' '));
   let at = 0;
-  const items = facts.map((f) => `<li>${times ? spans(clipName(l, d, 'facts'), f, times.slice(at, (at += f.split(' ').length))) : f}</li>`);
+  const items = facts.map((f, i) => {
+    const words = times ? spans(clipName(l, d, 'facts'), f, times.slice(at, (at += f.split(' ').length))) : f;
+    return i ? `<li>${words}</li>` : `<li class="beside"><span class="sound-pic" aria-hidden="true">${FACT_PICS[d.id]}</span><span>${words}</span></li>`;
+  });
   return `<h3>${t(l, 'didYouKnow')}${times ? readBtn(l, clipName(l, d, 'facts')) : ''}</h3><ul>${items.join('')}</ul>`;
 }
 
@@ -250,11 +254,10 @@ function soundHtml(d: Dino): string {
 }
 
 const SURE = { known: 'colourKnown', relatives: 'colourKin', guess: 'colourGuess' } as const;
-const PARTS: Record<Part, UiKey> = { facts: 'partFacts', food: 'partFood', sound: 'partSound', colour: 'partColour' };
+const PARTS: Record<Part, UiKey> = { facts: 'partFacts', food: 'partFood', sound: 'partSound', colour: 'partColour', size: 'partSize' };
 
 function readHtml(d: Dino): string {
   const l = lang();
-  const sources = sourcesOf(d.id);
   return `
     <section class="know">${didYouKnow(l, d)}</section>
     ${state.hatched.includes(d.id) && BABIES[d.id] ? `<section><h3>${t(l, 'theBaby')}</h3><p>${readable(l, d, 'baby', BABIES[d.id]![l])}</p></section>` : ''}
@@ -264,8 +267,21 @@ function readHtml(d: Dino): string {
       <p class="paints"><span aria-hidden="true">${SWATCHES[d.id]!.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b data-sure="${d.colour}">${t(l, SURE[d.colour])}</b></p>
       <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
     </section>
-    <details class="more"${roomy.matches ? ' open' : ''}><summary><h3>${t(l, 'more')}</h3></summary><p>${readable(l, d, 'long', d.long[l])}</p></details>
-    <details class="more source"><summary>${t(l, 'sources')} (${sources.length})</summary><ul>${sources.map((x) => `<li>${x.parts.map((p) => t(l, PARTS[p])).join(', ')}: <button type="button" class="link" data-gate="${x.url}">${x.label[l]}</button></li>`).join('')}</ul></details>`;
+`;
+}
+
+/** The long text, folded on a phone. */
+function longHtml(d: Dino): string {
+  const l = lang();
+  return `<details class="more"${roomy.matches ? ' open' : ''}><summary><h3>${t(l, 'more')}</h3></summary><p>${readable(l, d, 'long', d.long[l])}</p></details>`;
+}
+
+function sourcesHtml(d: Dino): string {
+  const l = lang();
+  const sources = sourcesOf(d.id);
+  const note = SIZE_NOTE[d.id];
+  const line = ({ parts, url, label }: (typeof sources)[number]): string => `<li>${capital(parts.map((p) => t(l, PARTS[p])).join(', '))}: <button type="button" class="link" data-gate="${url}">${label[l]}</button></li>`;
+  return `<details class="more source"><summary>${t(l, 'sources')} (${sources.length})</summary><ul>${sources.map(line).join('')}${note ? `<li>${note[l]}</li>` : ''}</ul></details>`;
 }
 
 function buildCard(d: Dino, depth: number): HTMLElement {
@@ -851,6 +867,8 @@ function renderDetail(d: Dino): void {
       </div>
       <div class="pics">${scaleHtml(d)}${picsHtml(d)}${closerHtml(d)}</div>
       <div class="detail-read">${readHtml(d)}</div>
+      <div class="detail-long">${longHtml(d)}</div>
+      <div class="detail-sources">${sourcesHtml(d)}</div>
       <div class="related">${row(t(l, seaOnly ? 'moreSea' : 'kin'), kin)}${row(t(l, 'sameTime'), sameTime)}</div>
       <div class="pager">${go('prev', before, 'prevAnimal')}${go('next', after, 'nextAnimal')}</div>
     </article>`;

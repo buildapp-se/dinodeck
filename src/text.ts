@@ -78,7 +78,8 @@ export const UI = {
   didYouKnow: { sv: 'Visste du?', en: 'Did you know?' },
   more: { sv: 'Mer att läsa', en: 'More to read' },
   sources: { sv: 'Källor', en: 'Sources' },
-  partFacts: { sv: 'Djuret', en: 'The animal' },
+  partFacts: { sv: 'djuret', en: 'the animal' },
+  partSize: { sv: 'storlek och vikt', en: 'size and weight' },
   partFood: { sv: 'maten', en: 'food' },
   partSound: { sv: 'lätet', en: 'sound' },
   partColour: { sv: 'färgen', en: 'colour' },
@@ -378,7 +379,7 @@ export const searchWords = (lang: Lang, d: Pick<Dino, 'group' | 'diet' | 'period
 /** How heavy it was, as a row of at most twelve. */
 export const heavyRow = (d: Pick<Dino, 'weightKg'>): Row => rowOf(HEAVY, saidKg(d.weightKg), 12);
 
-const capital = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
+export const capital = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
 
 /** The size in words. Height is only stated for animals that stand on the ground. */
 function sizeNote(l: Lang, d: Dino): string {
@@ -398,8 +399,8 @@ export function pageText(l: Lang, d: Dino, key: PageKey): string {
   switch (key) {
     case 'size': {
       const row = lengthRow(d.lengthM);
-      // What the text compares with length or weight, the pictures show more exactly.
-      const like = /läng|lång|bredare|tung|lätt/i.test(d.sizeLike.sv) ? '' : `${d.sizeLike[l]}. `;
+      // What the text compares with length or weight, the pictures show more exactly; a flyer is drawn with its wings out, not standing.
+      const like = d.wingspan || /läng|lång|bredare|tung|lätt/i.test(d.sizeLike.sv) ? '' : `${d.sizeLike[l]}. `;
       return `${like}${sizeNote(l, d)}, ${t(l, 'like')} ${rowName(l, row)}${row.count > 1 ? ` ${t(l, 'inRow')}` : ''}.`;
     }
     case 'time': return `${when(l, d)}.`;

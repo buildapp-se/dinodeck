@@ -78,6 +78,7 @@ test('search forgives a wrong, missing or extra letter in a name, the nearest na
 
 test('search knows everyday words and the words in the texts, and a name comes before a text', () => {
   const has = (q: string, want: string[], lang: Lang = 'sv'): void => want.forEach((id) => assert.ok(ids({ q }, [], lang).includes(id), `${q}: ${id}`));
+  has('fisk', ['mosasaurus', 'microraptor', 'deinocheirus', 'baryonyx']);
   has('långhals', ['diplodocus', 'brachiosaurus', 'argentinosaurus']);
   has('langhals', ['diplodocus']);
   has('horn', ['triceratops', 'carnotaurus', 'styracosaurus']);

@@ -23,7 +23,7 @@ export const WON: Dino[] = [
     },
     long: {
       sv: 'Spinosaurus är en av de längsta rovdinosaurier man känner till. Nosen var lång och smal som på en krokodil, med raka tänder som höll fast hala byten. Forskare är inte överens om hur mycket den simmade och hur mycket den vadade.',
-      en: 'Spinosaurus is one of the longest meat-eating dinosaurs known. Its snout was long and narrow like a crocodile\'s, with straight teeth that gripped slippery prey. Scientists do not agree on how much it swam and how much it waded.',
+      en: 'Spinosaurus is one of the longest meat-eating dinosaurs known. Its snout was long and narrow like a crocodile\'s, with straight teeth that gripped slippery prey. How much it swam and how much it waded is still being argued about.',
     },
     facts: [
       {
@@ -43,8 +43,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Ett så stort segel syntes långt. Kanske var det färgglatt för att visa upp sig, så det gula är en gissning. Den blågröna kroppen passar vid vatten.',
-      en: 'A sail this big could be seen from far away. Maybe it was colourful for showing off, so the yellow is a guess. The blue-green body suits the water.',
+      sv: 'Ett så stort segel syntes långt. Här är det gult, för kanske ville Spinosaurus bli sedd av andra. Den blågröna kroppen passar vid vatten.',
+      en: 'A sail this big could be seen from far away. Here it is yellow, for maybe Spinosaurus wanted to be seen by others. The blue-green body suits the water.',
     },
   },
   {
@@ -72,24 +72,24 @@ export const WON: Dino[] = [
     },
     facts: [
       {
-        sv: 'I ett enda stenbrott i Utah har man hittat ben från över 40 Allosaurus.',
-        en: 'Bones of more than 40 Allosaurus have been found in a single quarry in Utah.',
-      },
-      {
         sv: 'Ett berömt skelett kallas Big Al. Forskare har hittat 19 skador på det.',
         en: 'One famous skeleton is called Big Al. Scientists have found 19 injuries on it.',
+      },
+      {
+        sv: 'I ett enda stenbrott i Utah har man hittat ben från över 40 Allosaurus.',
+        en: 'Bones of more than 40 Allosaurus have been found in a single quarry in Utah.',
       },
       { sv: 'Den bet ganska svagt för sin storlek. I stället kunde den gapa ovanligt stort.', en: 'Its bite was quite weak for its size. Instead it could open its mouth unusually wide.' },
     ],
     sound: {
-      sv: 'Örat liknade en krokodils och var bäst på djupa ljud. Krokodiler mullrar, och kanske gjorde Allosaurus det också.',
-      en: 'Its ears were like a crocodile\'s and best at deep sounds. Crocodiles rumble, and maybe Allosaurus did too.',
+      sv: 'Örat liknade en krokodils och var bäst på djupa ljud. Kanske mullrade Allosaurus, som krokodiler gör.',
+      en: 'Its ears were like a crocodile\'s and best at deep sounds. Maybe Allosaurus rumbled, as crocodiles do.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Ränderna är en gissning. Hos en tiger gör ränder den svår att se, och det kan ha fungerat för Allosaurus också.',
-      en: 'The stripes are a guess. Stripes make a tiger hard to see, and that may have worked for Allosaurus too.',
+      sv: 'Ränder gör en tiger svår att se. Kanske hade Allosaurus också nytta av det när den smög.',
+      en: 'Stripes make a tiger hard to see. Maybe they helped Allosaurus too when it crept up on prey.',
     },
   },
   {
@@ -108,16 +108,16 @@ export const WON: Dino[] = [
     diet: 'carnivore',
     found: { sv: 'Argentina', en: 'Argentina' },
     short: {
-      sv: 'En av de största köttätarna någonsin. Den jagade i Sydamerika.',
-      en: 'One of the biggest meat-eaters ever. It hunted in South America.',
+      sv: 'En jättelik köttätare som jagade i Sydamerika.',
+      en: 'A gigantic meat-eater that hunted in South America.',
     },
     long: {
       sv: 'Giganotosaurus levde omkring 40 miljoner år före Tyrannosaurus rex och på en annan kontinent, så de två möttes aldrig. Tänderna var tunna och vassa som knivar, bra för att skära i kött.',
       en: 'Giganotosaurus lived about 40 million years before Tyrannosaurus rex and on another continent, so the two never met. Its teeth were thin and sharp like knives, good for slicing meat.',
     },
     facts: [
-      { sv: 'Den hittades av Rubén Carolini, som letade fossil på fritiden. Han körde omkring i en liten ökenbil när han fick syn på ett ben.', en: 'It was found by Rubén Carolini, who hunted fossils as a hobby. He was driving around in a dune buggy when he spotted a bone.' },
       { sv: 'Skallen var ungefär lika lång som en vuxen människa är lång.', en: 'Its skull was about as long as a grown-up is tall.' },
+      { sv: 'Den hittades av Rubén Carolini, som letade fossil på fritiden. Han körde omkring i en liten ökenbil när han fick syn på ett ben.', en: 'It was found by Rubén Carolini, who hunted fossils as a hobby. He was driving around in a dune buggy when he spotted a bone.' },
       {
         sv: 'Forskare har hittat ungefär 70 procent av skelettet. Det är ovanligt mycket för en så stor köttätare.',
         en: 'Scientists have found about 70 per cent of the skeleton. That is a lot for such a big meat-eater.',
@@ -130,8 +130,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Man har hittat ben men ingen hud. Det grå är en gissning: i skymningen är en grå jägare svår att se.',
-      en: 'Bones have been found, but no skin. The grey is a guess: at dusk a grey hunter is hard to see.',
+      sv: 'Av huden har ingen hittat något. Men när det skymmer är en grå jägare svår att se.',
+      en: 'Nobody has found any of its skin. But as it gets dark a grey hunter is hard to see.',
     },
   },
   {
@@ -175,8 +175,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Avtryck visar huden: små fjäll med större här och var. Färgen syns inte i stenen, så det gulbruna är en gissning.',
-      en: 'Prints show its skin: small scales with bigger ones here and there. The stone does not show the colour, so the yellow-brown is a guess.',
+      sv: 'Avtryck visar huden: små fjäll med större här och var. Men sten har ingen färg kvar, så det gulbruna har konstnären valt.',
+      en: 'Prints show its skin: small scales with bigger ones here and there. But the stone has kept no colour, so the artist chose the yellow-brown.',
     },
   },
   {
@@ -188,7 +188,7 @@ export const WON: Dino[] = [
     period: 'jurassic',
     fromMya: 193,
     toMya: 183,
-    lengthM: 6,
+    lengthM: 7,
     heightM: 2,
     weightKg: 400,
     sizeLike: { sv: 'Längre än en bil, tung som en häst', en: 'Longer than a car, as heavy as a horse' },
@@ -204,24 +204,24 @@ export const WON: Dino[] = [
     },
     facts: [
       {
+        sv: 'Benen i halsen var fulla av luft. På vissa ställen var väggarna tunna som papper.',
+        en: 'The bones in its neck were full of air. In places their walls were as thin as paper.',
+      },
+      {
         sv: 'Ett skelett har skador på åtta ben i armarna och axlarna. Djuret levde ändå vidare i flera månader, kanske i flera år.',
         en: 'One skeleton has damage to eight bones in its arms and shoulders. The animal still lived on for months, maybe years.',
       },
       { sv: 'Den hittades i Arizona av Jesse Williams, som tillhörde navajofolket.', en: 'It was found in Arizona by Jesse Williams, a Navajo man.' },
-      {
-        sv: 'Benen i halsen var fulla av luft. På sina ställen var väggarna tunna som papper.',
-        en: 'The bones in its neck were full of air. In places their walls were as thin as paper.',
-      },
     ],
     sound: {
-      sv: 'Lätet i filmen är också påhittat. Kanske mullrade den med stängd mun, som krokodiler och en del fåglar gör.',
-      en: 'The sound in the film is made up too. Maybe it rumbled with its mouth closed, as crocodiles and some birds do.',
+      sv: 'Krokodiler och en del fåglar kan låta utan att öppna munnen. Kanske gjorde Dilophosaurus så.',
+      en: 'Crocodiles and some birds can make sounds without opening their mouths. Maybe Dilophosaurus did that.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Kammarna var troligen till för att synas, så i bilden är de röda och gula. Det är en gissning, precis som den bruna kroppen.',
-      en: 'The crests were probably there to be seen, so in the picture they are red and yellow. That is a guess, and so is the brown body.',
+      sv: 'Två så höga kammar var troligen till för att synas. Därför är de röda och gula i bilden.',
+      en: 'Two crests this tall were probably there to be seen. That is why they are red and yellow in the picture.',
     },
   },
   {
@@ -256,14 +256,14 @@ export const WON: Dino[] = [
       { sv: 'Svansen var stel och hjälpte den hålla balansen.', en: 'Its tail was stiff and helped it keep its balance.' },
     ],
     sound: {
-      sv: 'Fåglarnas särskilda röstorgan har aldrig hittats hos en sådan här dinosaurie. Därför väste eller mullrade den nog hellre än sjöng.',
-      en: 'The special voice organ of birds has never been found in a dinosaur like this. So it probably hissed or rumbled rather than sang.',
+      sv: 'Fåglarnas särskilda röstorgan har aldrig hittats hos en sådan här dinosaurie. Därför sjöng den nog inte, utan väste eller mullrade.',
+      en: 'The special voice organ of birds has never been found in a dinosaur like this. So it probably did not sing, but hissed or rumbled.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Släktingen Microraptor var svart, så därför är fjädrarna mörka här. Det rostbruna huvudet är lånat från en annan släkting, Sinornithosaurus.',
-      en: 'Its relative Microraptor was black, so the feathers are dark here. The rusty brown head is borrowed from another relative, Sinornithosaurus.',
+      sv: 'Fjädrarna är mörka för att släktingen Microraptor var svart. Det rostbruna huvudet är lånat från en annan släkting, Sinornithosaurus.',
+      en: 'The feathers are dark because its relative Microraptor was black. The rusty brown head is borrowed from another relative, Sinornithosaurus.',
     },
   },
   {
@@ -290,22 +290,22 @@ export const WON: Dino[] = [
       en: 'For a long time Compsognathus was the smallest dinosaur known. It ran on two long back legs. Inside the stomach of one fossil lies a whole small lizard, so scientists know what it had for dinner that day.',
     },
     facts: [
+      { sv: 'Bara två skelett har hittats.', en: 'Only two skeletons have been found.' },
       { sv: 'En gång trodde forskare att den hade simfenor till händer. Det var bara veck i stenen.', en: 'Scientists once thought it had flippers for hands. They were only wrinkles in the rock.' },
       {
         sv: 'Ett fossil av Archaeopteryx togs först för en Compsognathus, för de två var så lika.',
         en: 'One Archaeopteryx fossil was first taken for a Compsognathus, because the two looked so alike.',
       },
-      { sv: 'Bara två skelett har hittats.', en: 'Only two skeletons have been found.' },
     ],
     sound: {
-      sv: 'Den lilla dinosaurien Scipionyx hade en luftstrupe som bara var en millimeter bred. En så smal hals gör nog hellre pip än vrål.',
-      en: 'The small dinosaur Scipionyx had a windpipe only one millimetre wide. A throat that narrow probably squeaks rather than roars.',
+      sv: 'Den lilla dinosaurien Scipionyx hade en luftstrupe som bara var en millimeter bred. Ur en så smal hals kom det nog pip, inte vrål. Kanske pep Compsognathus också.',
+      en: 'The small dinosaur Scipionyx had a windpipe only one millimetre wide. A throat that narrow probably let out squeaks, not roars. Maybe Compsognathus squeaked too.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Släktingen Sinosauropteryx hade rostbrun och ljus randig svans och en mörk mask över ögonen. Bilden bygger på den.',
-      en: 'Its relative Sinosauropteryx had a rusty and pale striped tail and a dark mask over its eyes. The picture is based on it.',
+      sv: 'Släktingen Sinosauropteryx hade rostbrun och ljus randig svans och en mörk mask över ögonen. Det mönstret har bilden lånat.',
+      en: 'Its relative Sinosauropteryx had a rusty and pale striped tail and a dark mask over its eyes. The picture has borrowed that pattern.',
     },
   },
   {
@@ -332,25 +332,25 @@ export const WON: Dino[] = [
       en: 'Gallimimus had three fingers with curved claws on each hand and a beak with no teeth at all. It was related to the giant Deinocheirus. When an enemy came, it probably ran away.',
     },
     facts: [
-      {
-        sv: 'Den fick sitt namn för att benen i halsen liknar en hönas.',
-        en: "It got its name because the bones in its neck look like a chicken's.",
-      },
       { sv: 'Den kan ha sprungit lika fort som en galopperande häst.', en: 'It may have run as fast as a galloping horse.' },
+      {
+        sv: 'Det största skelettet låg på rygg när det hittades, med skallen under höften.',
+        en: 'The largest skeleton was lying on its back when it was found, with the skull under its hip.',
+      },
       {
         sv: 'Ögonen satt på sidorna av huvudet, så den såg åt nästan alla håll.',
         en: 'Its eyes sat on the sides of its head, so it could see almost all around.',
       },
     ],
     sound: {
-      sv: 'En struts kan göra ett dovt, djupt ljud med stängd näbb. Kanske kunde Gallimimus också det.',
-      en: 'An ostrich can make a low, deep sound with its beak closed. Maybe Gallimimus could too.',
+      sv: 'Strutsar kan låta dovt och djupt med stängd näbb. Gallimimus liknade en struts, och kanske lät den så också.',
+      en: 'Ostriches can make a low, deep sound with their beaks closed. Gallimimus looked like an ostrich, and maybe it sounded like one too.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det gråbruna fjunet är en gissning. Många fåglar som springer på marken i dag har sådana färger, och då syns de sämre.',
-      en: 'The grey-brown fuzz is a guess. Many birds that run on the ground today have colours like that, which make them harder to see.',
+      sv: 'Många fåglar som springer på marken i dag är gråbruna. Då är de svårare att få syn på.',
+      en: 'Many birds that run on the ground today are grey-brown. That makes them harder to spot.',
     },
   },
   {
@@ -377,11 +377,11 @@ export const WON: Dino[] = [
       en: 'Oviraptor was found on top of a nest of eggs, and scientists thought it was there to steal. Later, close relatives were found sitting on the same kind of nests with their arms spread out, just like birds keeping their eggs warm. So the eggs were its own! But an animal cannot simply change its name, so the old one stayed.',
     },
     facts: [
+      { sv: 'Äggen hos dess släktingar var blågröna.', en: 'Its relatives laid blue-green eggs.' },
       {
         sv: 'Den hade inga tänder, men käkarna var mycket starka.',
         en: 'It had no teeth, but its jaws were very strong.',
       },
-      { sv: 'Äggen hos dess släktingar var blågröna.', en: 'Its relatives laid blue-green eggs.' },
       {
         sv: 'Dess släktingar lade två ägg åt gången. Fåglar lägger bara ett i taget.',
         en: 'Its relatives laid two eggs at a time. Birds lay only one at a time.',
@@ -394,8 +394,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Släktingen Caudipteryx hade svarta fjädrar och randig svans, och det har bilden lånat. Den blå kammen är en gissning.',
-      en: 'Its relative Caudipteryx had black feathers and a striped tail, and the picture has borrowed them. The blue crest is a guess.',
+      sv: 'Släktingen Caudipteryx hade svarta fjädrar och randig svans, och det har bilden lånat. Den blå kammen är konstnärens egen idé.',
+      en: 'Its relative Caudipteryx had black feathers and a striped tail, and the picture has borrowed them. The blue crest is the artist\'s own idea.',
     },
   },
   {
@@ -422,15 +422,15 @@ export const WON: Dino[] = [
       en: 'Therizinosaurus belonged to the same large group as the meat-eaters but ate plants. Its claws could be around half a metre long. Maybe it used them to pull down branches. Scientists have had to piece together the rest of the animal with help from its relatives.',
     },
     facts: [
+      { sv: 'Först trodde forskarna att klorna kom från en jättesköldpadda.', en: 'At first scientists thought the claws came from a giant turtle.' },
       {
-        sv: 'Klorna var för svaga att slåss med. En del forskare tror att de mest användes för att visa upp sig.',
+        sv: 'Klorna var för svaga att slåss med. Kanske användes de mest för att visa upp sig.',
         en: 'Its claws were too weak to fight with. Some scientists think they were mostly for showing off.',
       },
       {
         sv: 'Ingen har hittat dess huvud. Man har bara armar, bakben och några revben.',
         en: 'Nobody has found its head. All we have are arms, legs and a few ribs.',
       },
-      { sv: 'Först trodde forskarna att klorna kom från en jättesköldpadda.', en: 'At first scientists thought the claws came from a giant turtle.' },
     ],
     sound: {
       sv: 'Örat hos den mindre släktingen Erlikosaurus tyder på bra hörsel, för både djupa och ganska ljusa ljud. Kanske hörde Therizinosaurus lika bra.',
@@ -439,8 +439,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Den mindre släktingen Beipiaosaurus hade brunt fjun på halsen. Därför är bilden brun.',
-      en: 'Its smaller relative Beipiaosaurus had brown fuzz on its neck. That is why the picture is brown.',
+      sv: 'Den mindre släktingen Beipiaosaurus hade brunt fjun på halsen. Brunt fjun fick den här också.',
+      en: 'Its smaller relative Beipiaosaurus had brown fuzz on its neck. So this one was given brown fuzz too.',
     },
   },
   {
@@ -464,17 +464,17 @@ export const WON: Dino[] = [
     },
     long: {
       sv: 'Archaeopteryx var som en blandning av två djur. Den hade fjädrar och vingar som en fågel, men också tänder, klor på vingarna och en lång svans med ben i. Det första skelettet hittades 1861 och blev ett av de viktigaste fossilen någonsin, för det visar att fåglar är släkt med dinosaurier.',
-      en: 'Archaeopteryx was like a mix of two animals. It had feathers and wings like a bird, but also teeth, claws on its wings and a long bony tail. The first skeleton was found in 1861 and became one of the most important fossils ever, because it shows that birds are related to dinosaurs.',
+      en: 'Archaeopteryx was like a mix of two animals. It had feathers and wings like a bird, but also teeth, claws on its wings and a long bony tail. The first skeleton turned up in 1861 and became one of the most important fossils ever, because it shows that birds are related to dinosaurs.',
     },
     facts: [
+      {
+        sv: 'Fossilen är så fina att man kan se avtrycken av enskilda fjädrar.',
+        en: 'The fossils are so fine that you can see the prints of single feathers.',
+      },
       { sv: 'En bonde som hittade ett av de finaste fossilen sålde det för att få råd med en ko.', en: 'A farmer who found one of the finest fossils sold it so that he could buy a cow.' },
       {
         sv: 'När det första skelettet hittades trodde en del människor att det var en ängel.',
         en: 'When the first skeleton was found, some people thought it was an angel.',
-      },
-      {
-        sv: 'Fossilen är så fina att man kan se avtrycken av enskilda fjädrar.',
-        en: 'The fossils are so fine that you can see the prints of single feathers.',
       },
     ],
     sound: {
@@ -484,8 +484,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'known',
     colourText: {
-      sv: 'Forskare har undersökt en enda fjäder. Den var troligen svart, men alla är inte säkra på att den kom från just Archaeopteryx. Resten av färgerna är en gissning.',
-      en: 'Scientists have studied a single feather. It was probably black, but not everyone is sure it came from Archaeopteryx. The other colours are a guess.',
+      sv: 'Forskare har undersökt en enda fjäder. Den var troligen svart, men alla är inte säkra på att den kom från just Archaeopteryx. Det bruna och ljusa vet ingen något om.',
+      en: 'Scientists have studied a single feather. It was probably black, but not everyone is sure it came from Archaeopteryx. Nobody knows about the brown and pale parts.',
     },
     colourDisputed: true,
   },
@@ -514,12 +514,12 @@ export const WON: Dino[] = [
     },
     facts: [
       {
-        sv: 'Forskare har hittat ungefär 300 fossil av den. Den var alltså mycket vanlig.',
-        en: 'Scientists have found about 300 fossils of it. So it was a very common animal.',
-      },
-      {
         sv: 'En bedragare satte en gång ihop svansen från en Microraptor med ett annat fossil och låtsades att det var ett nytt djur.',
         en: 'A faker once joined the tail of a Microraptor to another fossil and pretended it was a new creature.',
+      },
+      {
+        sv: 'Forskare har hittat ungefär 300 fossil av den. Den var alltså mycket vanlig.',
+        en: 'Scientists have found about 300 fossils of it. So it was a very common animal.',
       },
       {
         sv: 'Den bytte vingfjädrar några i taget, precis som flygande fåglar gör i dag.',
@@ -533,8 +533,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'known',
     colourText: {
-      sv: 'Forskare har hittat färgkorn i fjädrarna. De visar att Microraptor var svart med blå glans, som en korp.',
-      en: 'Scientists have found colour grains in the feathers. They show that Microraptor was black with a blue shine, like a raven.',
+      sv: 'I fjädrarna finns färgkorn kvar. De visar att Microraptor var svart med blå glans, som en korp.',
+      en: 'The feathers still hold colour grains. They show that Microraptor was black with a blue shine, like a raven.',
     },
   },
   {
@@ -578,8 +578,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Man har hittat ben men ingen hud. Mörk rygg och ljus mage är en gissning, för så ser många djur ut i dag.',
-      en: 'Bones have been found, but no skin. The dark back and pale belly are a guess, because many animals look like that today.',
+      sv: 'Många djur i dag har mörk rygg och ljus mage. Argentinosaurus har fått det i bilden, men av huden har inget hittats.',
+      en: 'Many animals today have a dark back and a pale belly. Argentinosaurus has them in the picture, but none of its skin has been found.',
     },
   },
   {
@@ -606,25 +606,25 @@ export const WON: Dino[] = [
       en: 'Apatosaurus was shorter but much heavier than its relative Diplodocus. It had a single claw on each front foot and three on each back foot. It is closely related to Brontosaurus, and for a long time scientists thought the two were the same animal. Today they are usually counted as two different ones.',
     },
     facts: [
+      { sv: 'I många år satt fel huvud på skelettet på museer.', en: 'For many years museums showed its skeleton with the wrong head.' },
       {
         sv: 'Den heter vilseledande ödla för att benen lurade forskaren. De liknade ben från en havsreptil.',
         en: 'It is called deceptive lizard because its bones fooled the scientist. They looked like bones from a sea reptile.',
       },
       {
-        sv: 'Den växte så fort att den var fullvuxen när den var ungefär 10 år.',
-        en: 'It grew so fast that it was fully grown at about 10 years old.',
+        sv: 'Den växte fort. Kanske var den fullvuxen redan vid 10 år. Andra forskare tror att det tog mycket längre tid.',
+        en: 'It grew fast. Maybe it was fully grown at just 10 years old. Other scientists think it took much longer.',
       },
-      { sv: 'I många år satt fel huvud på skelettet på museer.', en: 'For many years museums showed its skeleton with the wrong head.' },
     ],
     sound: {
-      sv: 'En modell av svansen svepte fort men smällde inte. Kanske rörde djuren vid varandra med svansen för att hålla ihop, och behövde inte ropa så mycket.',
-      en: 'A model of its tail swept fast but did not crack. Maybe the animals touched each other with their tails to stay together, and did not need to call so much.',
+      sv: 'En modell av svansen svepte fort men smällde inte. Kanske rörde djuren vid varandra med svansen för att hålla ihop. Då behövde de kanske inte ropa så mycket.',
+      en: 'A model of its tail swept fast but did not crack. Maybe the animals touched each other with their tails to stay together. Then they may not have needed to call so much.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Hos släktingen Diplodocus finns något som kan vara mörka färgkorn. Därför är bilden brun, men forskarna är inte säkra.',
-      en: 'Its relative Diplodocus has something that may be dark colour grains. That is why the picture is brown, but scientists are not sure.',
+      sv: 'Hos släktingen Diplodocus finns något som kan vara mörka färgkorn. Bilden är brun därför, men forskarna är inte säkra.',
+      en: 'Its relative Diplodocus has something that may be dark colour grains. The picture is brown because of that, but scientists are not sure.',
     },
   },
   {
@@ -659,14 +659,14 @@ export const WON: Dino[] = [
       { sv: 'Över 30 skelett hittades i samma kolgruva.', en: 'Over 30 skeletons were found in the same coal mine.' },
     ],
     sound: {
-      sv: 'Tungbenen var tjocka och kraftiga, så tungan var nog stor och stark. Den var bra att äta med, och kanske hjälpte den till att göra ljud.',
-      en: 'Its tongue bones were thick and sturdy, so the tongue was probably big and strong. It was good for eating, and maybe it helped to make sounds.',
+      sv: 'Tungbenen var tjocka och kraftiga, så tungan var nog stor och stark. Den var bra att äta med, och kanske användes den till läten också.',
+      en: 'Its tongue bones were thick and sturdy, so the tongue was probably big and strong. It was good for eating, and maybe it was used for calls too.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det gröna med ränder är en gissning. Bland ormbunkar och träd syns ett sådant djur sämre.',
-      en: 'The green with stripes is a guess. Among ferns and trees an animal like that is harder to see.',
+      sv: 'Bland ormbunkar och träd smälter ett grönt djur med ränder in.',
+      en: 'Among ferns and trees a green animal with stripes blends in.',
     },
   },
   {
@@ -710,8 +710,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Ingen vet vilken färg kammen hade. Det röda och vita är en gissning: starka färger syns bra i en skog.',
-      en: 'Nobody knows what colour the crest was. The red and white are a guess: strong colours stand out in a forest.',
+      sv: 'Ingen vet vilken färg kammen hade. Här är den röd och vit, för det syns bra i en skog.',
+      en: 'Nobody knows what colour the crest was. Here it is red and white, which stands out in a forest.',
     },
   },
   {
@@ -734,19 +734,19 @@ export const WON: Dino[] = [
       en: 'A plant-eater that built nests and looked after its babies.',
     },
     long: {
-      sv: 'Maiasaura hittades tillsammans med ägg och ungar i olika åldrar. Ungarna hade slitna tänder, så de hade redan ätit. En del forskare tror att deras ben var för svaga för att gå. Då måste någon ha kommit med mat. Bona låg tätt ihop, som i en fågelkoloni.',
-      en: 'Maiasaura was found together with eggs and young of different ages. The babies had worn teeth, so they had already been eating. Some scientists think their legs were too weak to walk. Then someone must have brought them food. The nests lay close together, like in a bird colony.',
+      sv: 'Maiasaura hittades tillsammans med ägg och ungar i olika åldrar. Ungarna hade slitna tänder, så de hade redan ätit. Kanske var benen ändå för svaga för att gå. Då måste någon ha kommit med mat. Bona låg tätt ihop, som i en fågelkoloni.',
+      en: 'Maiasaura was found together with eggs and young of different ages. The babies had worn teeth, so they had already been eating. Even so, their legs may have been too weak to walk. Then someone must have brought them food. The nests lay close together, like in a bird colony.',
     },
     facts: [
+      {
+        sv: 'Ett Maiasaura-ben blev år 1985 det första dinosauriebenet i rymden.',
+        en: 'In 1985 a Maiasaura bone became the first dinosaur bone in space.',
+      },
       {
         sv: 'Den växte så fort att den var fullvuxen redan när den var åtta år.',
         en: 'It grew so fast that it was fully grown at just eight years old.',
       },
       { sv: 'En flock kunde ha tusentals djur.', en: 'A herd could have thousands of animals.' },
-      {
-        sv: 'Ett Maiasaura-ben blev år 1985 det första dinosauriebenet i rymden.',
-        en: 'In 1985 a Maiasaura bone became the first dinosaur bone in space.',
-      },
     ],
     sound: {
       sv: 'Krokodilungar piper i ägget så att mamman hör att det är dags att kläckas. Kanske pep Maiasauras ungar också.',
@@ -755,8 +755,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'De enkla gråbruna färgerna är en gissning. Den som vaktar ett bo vill kanske inte synas.',
-      en: 'The plain grey-brown colours are a guess. Maybe an animal guarding a nest does not want to be seen.',
+      sv: 'Den som vaktar ett bo vill kanske inte synas. Därför är färgerna enkla och gråbruna.',
+      en: 'Anyone guarding a nest may not want to be seen. That is why the colours are plain and grey-brown.',
     },
   },
   {
@@ -784,6 +784,10 @@ export const WON: Dino[] = [
     },
     facts: [
       {
+        sv: 'En del av framtänderna liknar en köttätares. Kanske åt den både växter och kött.',
+        en: "Some of its front teeth look like a meat-eater's. Maybe it ate both plants and meat.",
+      },
+      {
         sv: 'En ung Pachycephalosaurus fick troligen ett eget namn av misstag: drakkungen från Hogwarts, efter trollkarlsskolan i Harry Potter.',
         en: 'A young Pachycephalosaurus was probably given its own name by mistake: dragon king of Hogwarts, after the wizard school in Harry Potter.',
       },
@@ -791,20 +795,16 @@ export const WON: Dino[] = [
         sv: 'När den första biten hittades trodde forskare att den kom från ett djur som liknade ett bältdjur.',
         en: 'When the first piece was found, scientists thought it came from an animal like an armadillo.',
       },
-      {
-        sv: 'En del av framtänderna liknar en köttätares. Kanske åt den både växter och kött.',
-        en: "Some of its front teeth look like a meat-eater's. Maybe it ate both plants and meat.",
-      },
     ],
     sound: {
-      sv: 'I nosen på släktingen Stegoceras virvlade luften runt, och det hjälpte luktsinnet. Kanske kunde Pachycephalosaurus fnysa också.',
-      en: 'In the nose of its relative Stegoceras the air swirled around, which helped its sense of smell. Maybe Pachycephalosaurus could snort too.',
+      sv: 'I nosen på släktingen Stegoceras virvlade luften runt, och det hjälpte luktsinnet. Kanske fnös Pachycephalosaurus när den sniffade efter mat.',
+      en: 'In the nose of its relative Stegoceras the air swirled around, which helped its sense of smell. Maybe Pachycephalosaurus snorted as it sniffed for food.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Kupolen satt där alla kunde se den. Kanske var den färgglad för att visa upp sig, så den blå färgen är en gissning.',
-      en: 'The dome sat where everyone could see it. Maybe it was colourful for showing off, so the blue is a guess.',
+      sv: 'Kupolen satt där alla kunde se den. Här är den blå, som om den vill säga: titta på mig!',
+      en: 'The dome sat where everyone could see it. Here it is blue, as if to say: look at me!',
     },
   },
   {
@@ -827,17 +827,17 @@ export const WON: Dino[] = [
       en: 'A small relative of Triceratops, with a frill but no horns.',
     },
     long: {
-      sv: 'Protoceratops är en av de dinosaurier man hittat flest av, från nykläckta ungar till vuxna. Ett berömt fossil visar en Protoceratops och en Velociraptor som dog mitt i en strid, troligen begravda av sand.',
-      en: 'Protoceratops is one of the dinosaurs found in the greatest numbers, from hatchlings to adults. One famous fossil shows a Protoceratops and a Velociraptor that died in the middle of a fight, probably buried by sand.',
+      sv: 'Protoceratops är en av de dinosaurier man hittat flest av, från nykläckta ungar till vuxna. En av dem dog mitt i en strid med en Velociraptor, troligen begravd av sand.',
+      en: 'Protoceratops is one of the dinosaurs found in the greatest numbers, from hatchlings to adults. One of them died in the middle of a fight with a Velociraptor, probably buried by sand.',
     },
     facts: [
       {
-        sv: 'De som hittade den letade egentligen efter spår av de första människorna.',
-        en: 'The people who found it were really looking for traces of the first humans.',
-      },
-      {
         sv: 'Den var så vanlig att forskare har kallat den dinosauriernas får.',
         en: 'It was so common that scientists have called it the sheep of the dinosaur age.',
+      },
+      {
+        sv: 'De som hittade den letade egentligen efter spår av de första människorna.',
+        en: 'The people who found it were really looking for traces of the first humans.',
       },
       {
         sv: 'Under ett av skeletten hittade forskare ett fotspår. Det är mycket ovanligt.',
@@ -851,8 +851,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Släktingen Psittacosaurus hade troligen mörkt ansikte och ljus mage, och det har bilden också. Sandfärgen är en gissning, för den levde i öknen.',
-      en: 'Its relative Psittacosaurus probably had a dark face and a pale belly, and so does the picture. The sandy colour is a guess, because it lived in the desert.',
+      sv: 'Ansiktet är mörkt och magen ljus, som troligen hos släktingen Psittacosaurus. Resten är blekt och grått, för i öknen syns ett blekt djur dåligt.',
+      en: 'The face is dark and the belly pale, as they probably were in its relative Psittacosaurus. The rest is pale and grey, because a pale animal is hard to see in the desert.',
     },
   },
   {
@@ -890,14 +890,14 @@ export const WON: Dino[] = [
       { sv: 'Över hundra skelett har hittats.', en: 'Over a hundred skeletons have been found.' },
     ],
     sound: {
-      sv: 'Struphuvudet är mjukt och blir sällan fossil. Men stora djur låter ofta djupt, så kanske mullrade Plateosaurus.',
-      en: 'A voice box is soft and seldom becomes a fossil. But big animals often sound deep, so maybe Plateosaurus rumbled.',
+      sv: 'Struphuvudet är mjukt och blir sällan fossil. Men en så stor kropp gav kanske en djup röst.',
+      en: 'A voice box is soft and seldom becomes a fossil. But a body this big may have given it a deep voice.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Ränderna är en gissning. De kan göra det svårt att se var djuret börjar och slutar.',
-      en: 'The stripes are a guess. They can make it hard to see where the animal begins and ends.',
+      sv: 'Ränder kan göra det svårt att se var ett djur börjar och slutar. Därför har halsen och ryggen fått mörka band.',
+      en: 'Stripes can make it hard to see where an animal begins and ends. That is why the neck and back have been given dark bands.',
     },
   },
   {
@@ -924,8 +924,8 @@ export const WON: Dino[] = [
       en: 'Mosasaurus swam with a powerful finned tail, a bit like a shark, and steered with four paddles. It breathed air and had to come up to the surface, just as whales do today.',
     },
     facts: [
-      { sv: 'Franska soldater tog med sig en berömd skalle när de erövrade staden Maastricht år 1794. Den finns kvar i Paris.', en: 'French soldiers took a famous skull with them when they captured the city of Maastricht in 1794. It is still in Paris.' },
       { sv: 'Den hade extra tänder uppe i taket av munnen.', en: 'It had extra teeth in the roof of its mouth.' },
+      { sv: 'Franska soldater tog med sig en berömd skalle när de erövrade staden Maastricht år 1794. Den finns kvar i Paris.', en: 'French soldiers took a famous skull with them when they captured the city of Maastricht in 1794. It is still in Paris.' },
       { sv: 'Det första fossilet hittades i en gruva för över 250 år sedan.', en: 'The first fossil was found in a mine over 250 years ago.' },
     ],
     sound: {
@@ -935,8 +935,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Hos en nära släkting har forskare hittat mörka färgkorn i fjällen. Därför är ryggen mörk. Den ljusa magen är en gissning.',
-      en: 'In a close relative scientists have found dark colour grains in the scales. That is why the back is dark. The pale belly is a guess.',
+      sv: 'En nära släkting hade mörka färgkorn i fjällen. Därför är ryggen mörk. Den ljusa magen har konstnären lagt till.',
+      en: 'A close relative had dark colour grains in its scales. That is why the back is dark. The artist added the pale belly.',
     },
   },
   {
@@ -950,7 +950,7 @@ export const WON: Dino[] = [
     toMya: 190,
     lengthM: 3.5,
     heightM: 1.5,
-    weightKg: 450,
+    weightKg: 200,
     sizeLike: { sv: 'Lång som en bil', en: 'As long as a car' },
     diet: 'piscivore',
     found: { sv: 'England', en: 'England' },
@@ -963,11 +963,11 @@ export const WON: Dino[] = [
       en: 'Plesiosaurus "flew" under water with its flippers, a bit like a sea turtle. The first complete skeleton was found in 1823 by Mary Anning, one of the first great fossil hunters.',
     },
     facts: [
-      {
-        sv: 'En berömd forskare trodde först att skelettet var fejk, för halsen var så lång.',
-        en: 'A famous scientist first thought the skeleton was a fake, because its neck was so long.',
-      },
       { sv: 'Den hade över 30 ben i halsen. Du har bara sju.', en: 'It had more than 30 bones in its neck. You have only seven.' },
+      {
+        sv: 'En berömd forskare trodde först att skelettet var en förfalskning, för halsen var så lång.',
+        en: 'A famous scientist first thought the skeleton was a forgery, because its neck was so long.',
+      },
       {
         sv: 'Forskare tror att den födde levande ungar, som en släkting gjorde.',
         en: 'Scientists think it gave birth to live young, as a relative did.',
@@ -980,8 +980,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Huden på en släkting från Tyskland har färgkorn kvar. Vilken färg de gav är osäkert, så det blå och gula är en gissning.',
-      en: 'The skin of a relative from Germany still has colour grains. Which colour they gave is uncertain, so the blue and yellow are a guess.',
+      sv: 'I huden på en släkting från Tyskland finns färgkorn kvar. Vilken färg de gav är osäkert, så det blå och gula är påhittat.',
+      en: 'The skin of a relative from Germany still holds colour grains. Which colour they gave is uncertain, so the blue and yellow are made up.',
     },
   },
   {
@@ -1008,22 +1008,22 @@ export const WON: Dino[] = [
       en: 'The bones in its body were hollow. That made Coelophysis light and fast. At that time dinosaurs were not the biggest: large animals that looked like crocodiles were in charge. People long thought Coelophysis ate its own babies, but the bones in its belly turned out to come from a small crocodile relative.',
     },
     facts: [
+      { sv: 'En Coelophysis-skalle har åkt med en rymdfärja ut i rymden.', en: 'A Coelophysis skull has travelled into space on a space shuttle.' },
       {
         sv: 'På ett enda ställe i USA låg skeletten i en hög, hundratals djur tillsammans.',
         en: 'In one single place in the USA the skeletons lay in a heap, hundreds of animals together.',
       },
       { sv: 'Den hade stora ögon och såg troligen lika skarpt som en hök.', en: 'It had big eyes and probably saw as sharply as a hawk.' },
-      { sv: 'En Coelophysis-skalle har åkt med en rymdfärja ut i rymden.', en: 'A Coelophysis skull has travelled into space on a space shuttle.' },
     ],
     sound: {
-      sv: 'Dinosauriernas tidiga släktingar fick öron som hörde ljusa ljud. Kanske var det för att höra ungarna pipa, även hos Coelophysis.',
-      en: 'The early relatives of dinosaurs got ears that heard high sounds. Maybe it was to hear the babies peep, in Coelophysis too.',
+      sv: 'Dinosauriernas tidiga släktingar kunde höra ljusa ljud. Kanske hörde Coelophysis när ungarna pep.',
+      en: 'The early relatives of dinosaurs could hear high sounds. Maybe Coelophysis heard its babies peep.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Randen och prickarna är en gissning. Mönster bryter upp kroppens form, så att ett litet djur syns sämre.',
-      en: 'The stripe and the spots are a guess. Patterns break up the shape of the body, which makes a small animal harder to see.',
+      sv: 'En mörk rand och prickar bryter upp kroppens form. Då blir ett litet djur svårare att upptäcka.',
+      en: 'A dark stripe and spots break up the shape of the body. That makes a small animal harder to notice.',
     },
   },
   {
@@ -1070,8 +1070,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det röda med svarta fläckar är en gissning. Hos en leopard gör fläckar den svår att se, och det kan ha hjälpt Herrerasaurus också.',
-      en: 'The red with black spots is a guess. Spots make a leopard hard to see, and they may have helped Herrerasaurus too.',
+      sv: 'De svarta fläckarna kan likna skuggor mellan löven. Kanske kunde Herrerasaurus smyga nära utan att synas.',
+      en: 'The black spots can look like shadows between the leaves. Maybe Herrerasaurus could sneak up close without being seen.',
     },
   },
   {
@@ -1099,24 +1099,24 @@ export const WON: Dino[] = [
     },
     facts: [
       {
+        sv: 'Herrerasaurus levde samtidigt, och den var mycket större.',
+        en: 'Herrerasaurus lived at the same time, and it was much bigger.',
+      },
+      {
         sv: 'Den hittades av Ricardo Martínez år 1991, när skelettet precis hade börjat sticka upp ur marken.',
         en: 'It was found by Ricardo Martínez in 1991, when the skeleton was just starting to poke out of the ground.',
       },
       { sv: 'Det tog nästan ett år att gräva fram det första skelettet.', en: 'It took almost a year to dig out the first skeleton.' },
-      {
-        sv: 'Den levde samtidigt som Herrerasaurus, som var mycket större.',
-        en: 'It lived at the same time as Herrerasaurus, which was much bigger.',
-      },
     ],
     sound: {
-      sv: 'Forskare tror att djur började ropa till varandra för över 400 miljoner år sedan. Då var det inte tyst när Eoraptor levde, och kanske pep den själv.',
-      en: 'Scientists think animals began calling to each other over 400 million years ago. So it was not quiet when Eoraptor lived, and maybe it peeped too.',
+      sv: 'Forskare tror att djur började ropa till varandra för över 400 miljoner år sedan. Alltså var det inte tyst när Eoraptor levde, och kanske pep den själv.',
+      en: 'Scientists think animals began calling to each other over 400 million years ago. So it was not quiet when Eoraptor lived, and maybe it peeped itself.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Ingen vet om den hade fjäll eller fjun. Det orange på halsen är en gissning: det kan ha varit till för att visa upp.',
-      en: 'Nobody knows whether it had scales or fuzz. The orange on its neck is a guess: it may have been for showing off.',
+      sv: 'Ingen vet om den hade fjäll eller fjun. Den orange halsen kan ha varit till för att visa upp sig för andra.',
+      en: 'Nobody knows whether it had scales or fuzz. The orange neck may have been for showing off to others.',
     },
   },
   {
@@ -1143,11 +1143,11 @@ export const WON: Dino[] = [
       en: 'Ceratosaurus was smaller than Allosaurus and much rarer. The horn was too thin to fight with, so scientists think it was used for showing off. Above its eyes sat two small bumps. The teeth in its upper jaw were very long, almost like knife blades. Tooth marks on Allosaurus bones show that it probably also fed on dead animals.',
     },
     facts: [
-      { sv: 'Det första skelettet hittades av en bonde i USA år 1883.', en: 'The first skeleton was found by a farmer in the USA in 1883.' },
       {
         sv: 'Den hade fyra fingrar på varje hand, men bara tre av dem hade klor.',
         en: 'It had four fingers on each hand, but only three of them had claws.',
       },
+      { sv: 'Det första skelettet hittades av en bonde i USA år 1883.', en: 'The first skeleton was found by a farmer in the USA in 1883.' },
       {
         sv: 'Den hade en rad små benknölar längs hela ryggen. Inga andra rovdinosaurier man känner till har det.',
         en: 'It had a row of small bony bumps all along its back. No other known meat-eating dinosaur has that.',
@@ -1160,8 +1160,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det röda hornet är en gissning, precis som de gula ränderna. Starka färger syns på långt håll.',
-      en: 'The red horn is a guess, and so are the yellow stripes. Strong colours can be seen from far away.',
+      sv: 'Starka färger syns på långt håll. Därför är hornet rött och huden gul och svart i bilden.',
+      en: 'Strong colours can be seen from far away. That is why the horn is red and the skin is yellow and black in the picture.',
     },
   },
   {
@@ -1180,22 +1180,22 @@ export const WON: Dino[] = [
     diet: 'herbivore',
     found: { sv: 'Tanzania', en: 'Tanzania' },
     short: {
-      sv: 'En släkting till Stegosaurus med smala plattor fram och långa, vassa taggar bak.',
-      en: 'A relative of Stegosaurus with narrow plates at the front and long, sharp spikes at the back.',
+      sv: 'Den hade smala plattor fram och långa, vassa taggar bak. Stegosaurus var en släkting.',
+      en: 'It had narrow plates at the front and long, sharp spikes at the back. Stegosaurus was a relative.',
     },
     long: {
-      sv: 'Kentrosaurus var mindre än Stegosaurus och levde i Afrika. Troligen satt det en extra tagg på varje axel. Svansen var mycket rörlig. Forskare har räknat ut att den kunde svepa i en halvcirkel, och att spetsen kanske rörde sig lika fort som en bil kör i stan.',
-      en: 'Kentrosaurus was smaller than Stegosaurus and lived in Africa. There was probably an extra spike on each shoulder. Its tail was very flexible. Scientists have worked out that it could sweep in a half circle, and that the tip may have moved as fast as a car drives in town.',
+      sv: 'Kentrosaurus var mindre än Stegosaurus och levde i Afrika. Troligen satt det en extra tagg på varje axel. Svansen var mycket rörlig. Enligt en uträkning kunde den svepa i en halvcirkel, och spetsen rörde sig kanske lika fort som en bil kör i stan.',
+      en: 'Kentrosaurus was smaller than Stegosaurus and lived in Africa. There was probably an extra spike on each shoulder. Its tail was very flexible. By one calculation it could sweep in a half circle, and the tip may have moved as fast as a car drives in town.',
     },
     facts: [
-      { sv: 'Forskare har hittat över 1 200 ben från ungefär 50 djur.', en: 'Scientists have found more than 1,200 bones from about 50 animals.' },
-      {
-        sv: 'Många ben förstördes i ett krig, men en del som man trodde var borta hittades senare i ett bortglömt skåp.',
-        en: 'Many bones were destroyed in a war, but some that were thought lost were later found in a forgotten cabinet.',
-      },
       {
         sv: 'Den kunde troligen snurra runt snabbt så att svansen pekade mot fienden.',
         en: 'It could probably spin round quickly so that its tail pointed at an attacker.',
+      },
+      { sv: 'Över 1 200 ben från ungefär 50 djur har hittats.', en: 'More than 1,200 bones from about 50 animals have been found.' },
+      {
+        sv: 'Många ben förstördes i ett krig, men en del som man trodde var borta hittades senare i ett bortglömt skåp.',
+        en: 'Many bones were destroyed in a war, but some that were thought lost were later found in a forgotten cabinet.',
       },
     ],
     sound: {
@@ -1205,8 +1205,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Taggarna är ljusa med svarta spetsar så att de ska synas bra. Det är en gissning.',
-      en: 'The spikes are pale with black tips so that they stand out. That is a guess.',
+      sv: 'I bilden är taggarna ljusa med svarta spetsar, så att de syns bra.',
+      en: 'In the picture the spikes are pale with black tips, so that they stand out.',
     },
   },
   {
@@ -1225,8 +1225,8 @@ export const WON: Dino[] = [
     diet: 'piscivore',
     found: { sv: 'England, Tyskland, Belgien och Portugal', en: 'England, Germany, Belgium and Portugal' },
     short: {
-      sv: 'Ett havsdjur som såg ut som en delfin. Det var ingen dinosaurie, men levde samtidigt som dinosaurierna.',
-      en: 'A sea animal that looked like a dolphin. It was not a dinosaur, but it lived alongside them.',
+      sv: 'Ett havsdjur som såg ut som en delfin. Det levde på dinosauriernas tid, men var ingen dinosaurie.',
+      en: 'A sea animal that looked like a dolphin. It lived in the age of dinosaurs, but it was not one of them.',
     },
     long: {
       sv: 'Ichthyosaurus levde hela livet i havet och gick aldrig upp på land. Den hade en lång nos med vassa tänder, en fena på ryggen och en stor stjärtfena, och den simmade snabbt. Den lade inga ägg. Man har hittat fossil av mammor med ungar i magen, så ungarna föddes levande i vattnet.',
@@ -1241,7 +1241,10 @@ export const WON: Dino[] = [
         sv: 'Ett äkta fossil låg i många år på ett museum. Man trodde att det bara var en kopia i gips.',
         en: 'A real fossil sat in a museum for years because people thought it was a plaster copy.',
       },
-      { sv: 'Fisködlor är en grupp havsdjur med liknande kroppar. De fanns i haven i över 150 miljoner år.', en: 'Ichthyosaurs are a group of sea animals with similar bodies. They lived in the seas for over 150 million years.' },
+      {
+        sv: 'Den var en fisködla. Det fanns fisködlor i haven i över 150 miljoner år.',
+        en: 'It was an ichthyosaur. There were ichthyosaurs in the seas for over 150 million years.',
+      },
     ],
     sound: {
       sv: 'Delfiner hittar fisk med hjälp av ljud, men det kunde nog inte Ichthyosaurus. Ett tjockt ben i örat tyder på att den hörde dåligt och jagade med ögonen.',
@@ -1284,11 +1287,11 @@ export const WON: Dino[] = [
         en: 'The claw on its thumb was about 31 centimetres long, longer than a ruler.',
       },
       {
-        sv: 'Det första skelettet hittades av en rörmokare som letade fossil i en lergrop i England.',
-        en: 'The first skeleton was found by a plumber looking for fossils in a clay pit in England.',
+        sv: 'En rörmokare som letade fossil i en lergrop i England hittade det första skelettet.',
+        en: 'A plumber looking for fossils in a clay pit in England found the first skeleton.',
       },
       {
-        sv: 'Spetsen på den stora klon saknades först. Mannen som hittade klon gick tillbaka och letade tills han fann den.',
+        sv: 'Spetsen på den stora klon saknades först. Mannen som hittade klon gick tillbaka och letade tills han hittade den.',
         en: 'At first the tip of the big claw was missing. The man who found the claw went back and searched until he found it.',
       },
     ],
@@ -1299,8 +1302,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det gröna med fläckar är en gissning. Vid en flod med mycket växter syns en sådan jägare sämre.',
-      en: 'The green with blotches is a guess. By a river full of plants a hunter like that is harder to see.',
+      sv: 'Vid en flod med mycket växter är en grön och fläckig jägare svår att upptäcka.',
+      en: 'By a river full of plants a green, blotchy hunter is hard to notice.',
     },
   },
   {
@@ -1320,7 +1323,7 @@ export const WON: Dino[] = [
     found: { sv: 'Kanada och USA', en: 'Canada and USA' },
     short: {
       sv: 'En växtätare med ett långt horn på nosen och en krage full av långa taggar.',
-      en: 'A plant-eater with a long horn on its nose and a frill full of long spikes.',
+      en: 'A plant-eater with one long horn on its nose and a frill full of long spikes.',
     },
     long: {
       sv: 'Till skillnad från Triceratops hade Styracosaurus inga stora horn över ögonen. Antalet taggar på kragen skilde sig från djur till djur. Den gick långsamt på fyra ben, och näbben liknade en papegojas. Många skelett har hittats tillsammans, så forskare tror att den levde i flock.',
@@ -1333,19 +1336,19 @@ export const WON: Dino[] = [
         en: 'A skull called Hannah looks different on its left and right sides. The scientist named it after his dog.',
       },
       {
-        sv: 'Den levde samtidigt som Daspletosaurus, en släkting till Tyrannosaurus.',
-        en: 'It lived at the same time as Daspletosaurus, a relative of Tyrannosaurus.',
+        sv: 'Daspletosaurus, en släkting till Tyrannosaurus, levde samtidigt.',
+        en: 'Daspletosaurus, a relative of Tyrannosaurus, lived at the same time.',
       },
     ],
     sound: {
-      sv: 'Dinosaurier med horn hade enorma näsor inne i skallen, mest för att kyla huvudet. När så mycket luft ska ut blir det kanske en rejäl fnysning.',
-      en: 'Horned dinosaurs had enormous noses inside their skulls, mostly to cool their heads. When that much air has to come out, maybe it makes a proper snort.',
+      sv: 'Den hade enorma näshålor inne i skallen, mest för att kyla huvudet. När så mycket luft ska ut blir det kanske en rejäl fnysning.',
+      en: 'It had enormous nasal cavities inside its skull, mostly to cool its head. When that much air has to come out, maybe it makes a proper snort.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Den lilla släktingen Psittacosaurus hade troligen ljusare mage än rygg, och det har bilden också. Den orange kragen är en gissning: den kan ha varit till för att visa upp.',
-      en: 'Its little relative Psittacosaurus probably had a paler belly than back, and so does the picture. The orange frill is a guess: it may have been for showing off.',
+      sv: 'Magen är ljus, som den troligen var på en liten släkting i Kina. Den orange kragen har konstnären valt för att taggarna ska synas.',
+      en: 'The belly is pale, as it probably was on a small relative in China. The artist chose the orange frill to make the spikes stand out.',
     },
   },
   {
@@ -1368,8 +1371,8 @@ export const WON: Dino[] = [
       en: 'A big dinosaur with a beak like a duck. It was one of the very last dinosaurs.',
     },
     long: {
-      sv: 'Edmontosaurus hade hundratals tänder tätt packade längst in i munnen. De malde maten. I ett fossil låg det växter inuti kroppen. Forskare är inte säkra på om de var maten eller spolades in efteråt. Den kunde gå både på två och på fyra ben och levde troligen i flock.',
-      en: 'Edmontosaurus had hundreds of teeth packed tightly at the back of its mouth. They ground up its food. One fossil had plants inside its body. Scientists are not sure whether they were its food or were washed in later. It could walk on two legs or on four and probably lived in herds.',
+      sv: 'Edmontosaurus hade hundratals tänder tätt packade längst in i munnen. De malde maten. I ett fossil låg det växter inuti kroppen. Forskare är inte säkra på om de var maten eller spolades in efteråt. Ibland gick den på två ben, ibland på fyra, och den levde troligen i flock.',
+      en: 'Edmontosaurus had hundreds of teeth packed tightly at the back of its mouth. They ground up its food. One fossil had plants inside its body. Scientists are not sure whether they were its food or were washed in later. Sometimes it walked on two legs, sometimes on four, and it probably lived in herds.',
     },
     facts: [
       {
@@ -1389,8 +1392,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Avtryck visar hur fjällen satt, men färgen är borta. Det gröna med mörka fläckar är en gissning som passar i skogen.',
-      en: 'Prints show how the scales were arranged, but the colour is gone. The green with dark blotches is a guess that suits a forest.',
+      sv: 'Avtryck visar hur fjällen satt, men färgen är borta. Grönt med mörka fläckar passar i en skog.',
+      en: 'Prints show how the scales were arranged, but the colour is gone. Green with dark blotches suits a forest.',
     },
   },
   {
@@ -1410,19 +1413,22 @@ export const WON: Dino[] = [
     diet: 'carnivore',
     found: { sv: 'USA', en: 'USA' },
     short: {
-      sv: 'Ett av de största flygande djuren som någonsin funnits. Det var ingen dinosaurie, men levde samtidigt som dinosaurierna.',
-      en: 'One of the largest flying animals that ever lived. It was not a dinosaur, but it lived alongside them.',
+      sv: 'Ett av de största flygande djuren som någonsin funnits. Det var ingen dinosaurie.',
+      en: 'One of the largest flying animals that ever lived. It was not a dinosaur.',
     },
     long: {
-      sv: 'Quetzalcoatlus hör till flygödlorna och hade vingar av hud. På marken gick den på alla fyra. Forskare tror att den letade mat till fots, ungefär som en stork, och att näbben saknade tänder. För att lyfta tog den troligen sats med armarna och hoppade rakt upp i luften.',
-      en: 'Quetzalcoatlus belongs to the pterosaurs and had wings made of skin. On the ground it walked on all fours. Scientists think it looked for food on foot, a bit like a stork, with a beak that had no teeth. To take off it probably pushed hard with its arms and vaulted straight into the air.',
+      sv: 'Vingarna var av hud, och kroppen hade troligen ett tunt lager fjun. På marken gick den på alla fyra. Forskare tror att den letade mat till fots, ungefär som en stork, och att näbben saknade tänder. För att lyfta tog den troligen sats med armarna och hoppade rakt upp i luften.',
+      en: 'It had wings made of skin, and its body probably had a thin coat of fuzz. On the ground it walked on all fours. Scientists think it looked for food on foot, a bit like a stork, with a beak that had no teeth. To take off it probably pushed hard with its arms and vaulted straight into the air.',
     },
     facts: [
       {
-        sv: 'Den är uppkallad efter en gud hos aztekerna, ett folk som levde i Mexiko. Guden såg ut som en orm med fjädrar.',
-        en: 'It is named after a god of the Aztecs, a people who lived in Mexico. The god looked like a snake with feathers.',
+        sv: 'När den stod på marken nådde huvudet ungefär lika högt som på en giraff.',
+        en: 'When it stood on the ground its head was about as high up as a giraffe\'s.',
       },
-      { sv: 'Kroppen var troligen täckt av ett tunt lager hårliknande fjun.', en: 'Its body was probably covered in a thin coat of hair-like fuzz.' },
+      {
+        sv: 'Aztekerna, ett folk som levde i Mexiko, hade en gud som såg ut som en orm med fjädrar. Efter honom fick den sitt namn.',
+        en: 'The Aztecs, a people who lived in Mexico, had a god that looked like a snake with feathers. The animal got its name from him.',
+      },
       {
         sv: 'Det första fossilet var ett vingben som en student hittade i Texas år 1971.',
         en: 'The first fossil was a wing bone that a student found in Texas in 1971.',
@@ -1435,8 +1441,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'En annan flygödla, Tupandactylus, hade olika sorters färgkorn i hud och fjun. Därför har bilden flera färger, men vilka är en gissning.',
-      en: 'Another pterosaur, Tupandactylus, had different kinds of colour grains in its skin and fuzz. So the picture has several colours, but which ones is a guess.',
+      sv: 'Hud och fjun hade flera sorters färgkorn hos en annan flygödla, Tupandactylus. Därför har Quetzalcoatlus också fått flera färger.',
+      en: 'The skin and fuzz of another pterosaur, Tupandactylus, had several kinds of colour grains. That is why Quetzalcoatlus has been given several colours too.',
     },
   },
   // Batch 4, 2026-10-28: docs/research/batch-4.md.
@@ -1456,8 +1462,8 @@ export const WON: Dino[] = [
     diet: 'carnivore',
     found: { sv: 'USA', en: 'USA' },
     short: {
-      sv: 'En jättestor fisködla med lång nos. Den levde i havet och var ingen dinosaurie.',
-      en: 'A giant ichthyosaur with a long snout. It lived in the sea and was not a dinosaur.',
+      sv: 'En jättestor fisködla med lång nos. Den var ingen dinosaurie.',
+      en: 'A giant ichthyosaur with a long snout. It was not a dinosaur.',
     },
     long: {
       sv: 'Simfenorna var ovanligt långa och smala för en fisködla. Förr ritades Shonisaurus ofta som en stor tunna, men forskare tror nu att den var smalare än så. I dag ligger skeletten uppe i bergen, långt från havet. Men där var det havsbotten en gång.',
@@ -1465,12 +1471,12 @@ export const WON: Dino[] = [
     },
     facts: [
       {
-        sv: 'Minst 37 stora Shonisaurus har hittats på samma plats, och dessutom pyttesmå ben från ungar. Forskare tror att de stora kom dit för att föda.',
-        en: 'At least 37 big Shonisaurus have been found in the same place, along with tiny bones of babies. Scientists think the big ones came there to give birth.',
-      },
-      {
         sv: 'Bara huvudet var nästan tre meter långt. Det är längre än en säng.',
         en: 'Its head alone was almost three metres long. That is longer than a bed.',
+      },
+      {
+        sv: 'Minst 37 stora Shonisaurus har hittats på samma plats, och dessutom pyttesmå ben från ungar. Forskare tror att de stora kom dit för att föda.',
+        en: 'At least 37 big Shonisaurus have been found in the same place, along with tiny bones of babies. Scientists think the big ones came there to give birth.',
       },
       {
         sv: 'I USA har många delstater ett eget fossil. Nevada har valt Shonisaurus.',
@@ -1512,22 +1518,22 @@ export const WON: Dino[] = [
       en: 'Cryolophosaurus was found high on a mountain. But when it lived, forest grew there and the great ice sheet did not exist. Its crest was too thin to fight with. Scientists think it was used for showing off. It looks a little like a swept-up hairstyle, which earned the animal the nickname Elvisaurus, after the singer Elvis.',
     },
     facts: [
-      { sv: 'Den var den första köttätande dinosaurien som hittades i Antarktis.', en: 'It was the first meat-eating dinosaur found in Antarctica.' },
       { sv: 'Den hittades bara ungefär 60 mil från Sydpolen.', en: 'It was found only about 600 kilometres from the South Pole.' },
+      { sv: 'Den var den första köttätande dinosaurien som hittades i Antarktis.', en: 'It was the first meat-eating dinosaur found in Antarctica.' },
       {
-        sv: 'Bredvid skelettet låg tänder som troligen kom från en yngre Cryolophosaurus. Kanske hade den ätit av den döda.',
-        en: 'Beside the skeleton lay teeth that probably came from a younger Cryolophosaurus. Maybe it had been eating the dead one.',
+        sv: 'Bredvid skelettet låg tänder som troligen kom från en yngre Cryolophosaurus. Kanske hade den ätit av det döda djuret.',
+        en: 'Beside the skeleton lay teeth that probably came from a younger Cryolophosaurus. Maybe it had been eating the dead animal.',
       },
     ],
     sound: {
-      sv: 'Både krokodiler och en del fåglar mullrar med stängd mun. Kanske lät det så mellan träden där Cryolophosaurus levde.',
-      en: 'Both crocodiles and some birds rumble with their mouths closed. Maybe that was the sound among the trees where Cryolophosaurus lived.',
+      sv: 'Djupa ljud hörs långt i en skog. Kanske mullrade Cryolophosaurus mellan träden.',
+      en: 'Deep sounds carry far in a forest. Maybe Cryolophosaurus rumbled among the trees.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'En kam som ska synas kan gärna ha haft en stark färg. Det orange är en gissning, och det är den blå kroppen också.',
-      en: 'A crest that is meant to be seen may well have had a strong colour. The orange is a guess, and so is the blue body.',
+      sv: 'En kam som skulle synas hade kanske en stark färg. Därför är den orange mot det blå huvudet.',
+      en: 'A crest that was meant to be seen may have had a strong colour. That is why it is orange against the blue head.',
     },
   },
   {
@@ -1555,11 +1561,11 @@ export const WON: Dino[] = [
       en: 'Anurognathus had a big mouth and small, pointed teeth. Its wings were short and broad. Scientists think it could turn easily in the air while hunting. Its big eyes may have helped it see at dusk. Fine fossils from Germany show parts of the skin of the wings, giving scientists more than just bones to study.',
     },
     facts: [
+      { sv: 'Huvudet var bredare än det var långt.', en: 'Its head was wider than it was long.' },
       {
         sv: 'Två släktingar i Kina hade mjukt fjun på kroppen. En del av det liknade fjädrar.',
         en: 'Two relatives in China had soft fuzz on their bodies. Some of it looked like feathers.',
       },
-      { sv: 'Huvudet var bredare än det var långt.', en: 'Its head was wider than it was long.' },
       {
         sv: 'Runt munnen hade den kanske styva borst, lite som morrhår. En forskare har hittat knölar på käkarna där de kan ha suttit.',
         en: 'It may have had stiff bristles around its mouth, a bit like whiskers. One scientist found bumps on its jaws where they may have been.',
@@ -1572,8 +1578,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'En annan flygödla, Tupandactylus, hade färgkorn i fjunet. Det bruna här är en gissning: mot ett träd syns den dåligt.',
-      en: 'Another pterosaur, Tupandactylus, had colour grains in its fuzz. The brown here is a guess: against a tree it is hard to see.',
+      sv: 'Hos en annan flygödla har forskare hittat färgkorn i fjunet. Här är det brunt, för mot en trädstam syns ett litet brunt djur dåligt.',
+      en: 'In another pterosaur scientists have found colour grains in the fuzz. Here it is brown, because a small brown animal is hard to see against a tree trunk.',
     },
   },
   {
@@ -1596,8 +1602,8 @@ export const WON: Dino[] = [
       en: 'A sea hunter with a short neck and four strong flippers. It was not a dinosaur.',
     },
     long: {
-      sv: 'Liopleurodon var släkt med den långhalsade Plesiosaurus men hade en helt annan form. Forskare tror att den kunde rusa fram snabbt för att fånga byten. I en berömd tv-serie var den 25 meter lång, men nu tror forskare att de allra största blev ungefär 8 meter.',
-      en: 'Liopleurodon was related to the long-necked Plesiosaurus but had a very different shape. Scientists think it could make quick bursts to catch prey. In a famous television series it was 25 metres long, but scientists now think the very biggest grew to about 8 metres.',
+      sv: 'Liopleurodon var släkt med den långhalsade Plesiosaurus men hade en helt annan form. Kanske rusade den fram snabbt för att fånga byten. I en berömd tv-serie var den 25 meter lång, men nu tror forskare att de allra största blev ungefär 8 meter.',
+      en: 'Liopleurodon was related to the long-necked Plesiosaurus but had a very different shape. It may have made quick bursts to catch prey. In a famous television series it was 25 metres long, but scientists now think the very biggest grew to about 8 metres.',
     },
     facts: [
       { sv: 'Forskaren som gav den ett namn hade bara en enda tand att gå på.', en: 'The scientist who named it had only a single tooth to go by.' },
@@ -1608,14 +1614,14 @@ export const WON: Dino[] = [
       },
     ],
     sound: {
-      sv: 'Hos en del släktingar saknas ett av hörselns små ben. De lyssnade nog inte så mycket, så kanske simmade Liopleurodon i en ganska tyst värld.',
-      en: 'Some of its relatives lack one of the small hearing bones. They probably did not listen much, so maybe Liopleurodon swam in a rather quiet world.',
+      sv: 'Hos en del släktingar saknas ett av hörselns små ben. De hörde nog inte så bra, så kanske simmade Liopleurodon i en ganska tyst värld.',
+      en: 'Some of its relatives lack one of the small hearing bones. They probably did not hear very well, so maybe Liopleurodon swam in a rather quiet world.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Huden på en släkting från Tyskland har färgkorn kvar. Liopleurodon hade nog också färg i huden, men fläckarna är en gissning.',
-      en: 'The skin of a relative from Germany still has colour grains. Liopleurodon probably had coloured skin too, but the blotches are a guess.',
+      sv: 'Liopleurodon hade nog färg i huden, för det hade en släkting från Tyskland. Bara fläckarna är påhittade.',
+      en: 'Liopleurodon probably had coloured skin, because a relative from Germany did. Only the blotches are made up.',
     },
   },
   {
@@ -1634,12 +1640,12 @@ export const WON: Dino[] = [
     diet: 'herbivore',
     found: { sv: 'Argentina', en: 'Argentina' },
     short: {
-      sv: 'En långhals med två rader höga bentaggar på halsen. Den gick på fyra ben.',
-      en: 'A long-necked dinosaur with two rows of tall bony spines on its neck. It walked on four legs.',
+      sv: 'En långhals med två rader höga bentaggar på halsen. Alla fyra benen bar den tunga kroppen.',
+      en: 'A long-necked dinosaur with two rows of tall bony spines on its neck. All four legs carried its heavy body.',
     },
     long: {
-      sv: 'Amargasaurus var mindre än många andra långhalsar, och halsen var ganska kort. Huvudet hölls ofta nära marken. Forskarna är inte överens om hur taggarna såg ut utanpå. En del tror att de var hårda som horn, andra att hud band ihop dem till ett segel.',
-      en: 'Amargasaurus was smaller than many other long-necks, and its neck was fairly short. It often held its head near the ground. Scientists do not agree on what the spines looked like on the outside. Some think they were hard like horn, others that skin joined them into a sail.',
+      sv: 'Amargasaurus var mindre än många andra långhalsar, och halsen var ganska kort. Huvudet hölls ofta nära marken. Hur taggarna såg ut utanpå är en gåta. Kanske var de hårda som horn, eller så band hud ihop dem till ett segel.',
+      en: 'Amargasaurus was smaller than many other long-necks, and its neck was fairly short. It often held its head near the ground. What the spines looked like on the outside is a puzzle. Maybe they were hard like horn, or maybe skin joined them into a sail.',
     },
     facts: [
       {
@@ -1662,8 +1668,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Om det satt hud mellan taggarna syntes den bra. Därför är den röd i bilden, men det är en gissning.',
-      en: 'If there was skin between the spines it was easy to see. That is why it is red in the picture, but it is a guess.',
+      sv: 'Om det satt hud mellan taggarna var den lätt att se. Bilden visar den röd.',
+      en: 'If there was skin between the spines it was easy to see. The picture shows it in red.',
     },
   },
   {
@@ -1690,22 +1696,22 @@ export const WON: Dino[] = [
       en: 'Ouranosaurus lived near rivers, where there is sand today. It had a broad beak and teeth further back in its mouth for grinding its food. Scientists do not know whether the skin on its back formed a thin sail or whether it had a thicker hump, like a camel. It could support itself on its hands and had a small spike on each thumb, a little like Iguanodon.',
     },
     facts: [
+      { sv: 'Ben stack rakt upp från ryggraden. De längsta var över en halv meter höga.', en: 'Bones stuck straight up from its backbone. The tallest were more than half a metre high.' },
       {
         sv: 'Namnet är en ordlek. Ourane betyder mod på arabiska, men i Niger är det också namnet på en stor ökenödla.',
         en: 'The name is a play on words. Ourane means bravery in Arabic, but in Niger it is also the name of a big desert lizard.',
       },
-      { sv: 'Ben stack rakt upp från ryggraden. De längsta var över en halv meter höga.', en: 'Bones stuck straight up from its backbone. The tallest were more than half a metre high.' },
       { sv: 'Ett skelett finns på museum i Niger och ett annat i Venedig.', en: 'One skeleton is in a museum in Niger and another is in Venice.' },
     ],
     sound: {
-      sv: 'Näsborrarna var stora och djupa. En annan stor växtätare, Muttaburrasaurus, hade luftrum inne i nosen. Kanske gav sådana näsor ljud.',
-      en: 'Its nostrils were large and deep. Another big plant-eater, Muttaburrasaurus, had air spaces inside its snout. Maybe noses like that made sounds.',
+      sv: 'Näsborrarna var stora och djupa. En annan stor växtätare, Muttaburrasaurus, hade luftrum inne i nosen. Kanske kunde sådana näsor hjälpa till att göra ljud.',
+      en: 'Its nostrils were large and deep. Another big plant-eater, Muttaburrasaurus, had air spaces inside its snout. Maybe noses like that could help to make sounds.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Den höga ryggen syntes på långt håll. Kanske var den randig för att visa upp sig, men det är en gissning.',
-      en: 'The tall back could be seen from far away. Maybe it was striped for showing off, but that is a guess.',
+      sv: 'Den höga ryggen syntes redan på långt håll. Ränderna gör den ännu lättare att se.',
+      en: 'The tall back could already be seen from far away. The stripes make it even easier to see.',
     },
   },
   {
@@ -1732,25 +1738,25 @@ export const WON: Dino[] = [
       en: 'For almost 50 years scientists had only a pair of enormous arms and could not work out whose they were. When more of the skeleton was found they were surprised. It was not a terrifying hunter but a relative of the ostrich-like Gallimimus, only heavier and slower. Fish bones and scales were still in its belly.',
     },
     facts: [
-      {
-        sv: 'Armarna var ungefär 2,4 meter långa. Så högt är det från golv till tak i många rum.',
-        en: 'Its arms were about 2.4 metres long. That is as high as the ceiling in many rooms.',
-      },
       { sv: 'Ett skelett hade över 1 400 stenar i magen. De hjälpte kanske till att mala maten.', en: 'One skeleton had more than 1,400 stones in its belly. They may have helped grind its food.' },
+      {
+        sv: 'Armarna var ungefär 2,4 meter långa. Ställd på högkant hade en arm nått taket i många rum.',
+        en: 'Its arms were about 2.4 metres long. Standing on end, one would reach the ceiling in many rooms.',
+      },
       {
         sv: 'Tjuvar hade tagit skallen från ett av skeletten. Den hittades hos en samlare i Europa och fick komma hem till Mongoliet.',
         en: 'Thieves had taken the skull from one of the skeletons. It was found with a collector in Europe and went home to Mongolia.',
       },
     ],
     sound: {
-      sv: 'Ankor kvackar inte med näbben, utan med ett organ djupt i halsen. Något sådant har ingen hittat här, så Deinocheirus mullrade nog hellre än kvackade.',
-      en: 'Ducks do not quack with their beaks, but with an organ deep in the throat. Nobody has found one here, so Deinocheirus probably rumbled rather than quacked.',
+      sv: 'Ankor kvackar med ett organ djupt i halsen. Något sådant har ingen hittat här, så Deinocheirus kvackade nog inte. Kanske mullrade den.',
+      en: 'Ducks quack with an organ deep in the throat. Nobody has found one here, so Deinocheirus probably did not quack. Maybe it rumbled.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det grönbruna är en gissning. Vid en flod med mycket växter smälter en sådan färg in.',
-      en: 'The greenish brown is a guess. By a river full of plants a colour like that blends in.',
+      sv: 'Grönbrunt smälter in bland växterna vid en flod. Men ett så stort djur var nog inte lätt att gömma.',
+      en: 'Greenish brown blends in among the plants by a river. But an animal this big was probably not easy to hide.',
     },
   },
   {
@@ -1778,24 +1784,24 @@ export const WON: Dino[] = [
     },
     facts: [
       {
-        sv: 'Ett fossil visar ett litet däggdjur mitt i en kamp med en större Psittacosaurus. Forskare tror att däggdjuret anföll.',
-        en: 'One fossil shows a small mammal in the middle of a fight with a bigger Psittacosaurus. Scientists think the mammal attacked.',
-      },
-      {
         sv: 'På svansen hade den långa borst, som en sopkvast. De var ungefär 16 centimeter, nästan lika långa som en penna.',
         en: 'It had long bristles on its tail, like a broom. They were about 16 centimetres, almost as long as a pencil.',
+      },
+      {
+        sv: 'Ett fossil visar ett litet däggdjur mitt i en kamp med en större Psittacosaurus. Forskare tror att däggdjuret anföll.',
+        en: 'One fossil shows a small mammal in the middle of a fight with a bigger Psittacosaurus. Scientists think the mammal attacked.',
       },
       { sv: 'Man har hittat fossil från små ungar till vuxna djur.', en: 'Fossils have been found from tiny babies to grown-ups.' },
     ],
     sound: {
-      sv: 'En sorts Psittacosaurus hade längre hörseldel i örat än de flesta av sina släktingar. Den hörde nog både ljusa och djupa ljud.',
-      en: 'One kind of Psittacosaurus had a longer hearing part in its ear than most of its relatives. It probably heard both high and deep sounds.',
+      sv: 'I innerörat finns en liten gång som fångar upp ljud. Hos en sorts Psittacosaurus var den lång för ett så litet djur, så kanske hörde den djupa ljud bättre än släktingarna.',
+      en: 'Inside the ear is a tiny tube that picks up sounds. In one kind of Psittacosaurus it was long for such a small animal, so maybe it heard deep sounds better than its relatives.',
     },
     starter: false,
     colour: 'known',
     colourText: {
-      sv: 'Forskare har hittat färgkorn i huden. Djuret var troligen brunt med mörkt ansikte och ljus mage. Då syntes det sämre i skuggan under träden.',
-      en: 'Scientists have found colour grains in its skin. The animal was probably brown with a dark face and a pale belly. That made it harder to see in the shade under the trees.',
+      sv: 'Huden har färgkorn kvar. Djuret var troligen brunt med mörkt ansikte och ljus mage. Då syntes det sämre i skuggan under träden.',
+      en: 'The skin still has colour grains. The animal was probably brown with a dark face and a pale belly. That made it harder to see in the shade under the trees.',
     },
   },
   {
@@ -1822,14 +1828,14 @@ export const WON: Dino[] = [
       en: 'The fossil is one of the finest in the world. Its armour plates are still where they sat on the body, with traces of skin in between. When the animal died it was washed out to sea and sank to the bottom. There it was quickly buried and lay for over 100 million years.',
     },
     facts: [
+      {
+        sv: 'I magen fanns bränt trä. Forskare tror att den betade där en skog hade brunnit.',
+        en: 'There was burnt wood in its belly. Scientists think it grazed where a forest had burned.',
+      },
       { sv: 'Fossilet hittades av en gruvarbetare år 2011.', en: 'The fossil was found by a miner in 2011.' },
       {
         sv: 'Mark Mitchell jobbade i sex år med att få fram fossilet ur stenen. Som tack fick dinosaurien heta markmitchelli i efternamn.',
         en: 'Mark Mitchell worked for six years to free the fossil from the rock. As a thank-you, the dinosaur got the second name markmitchelli.',
-      },
-      {
-        sv: 'I magen fanns bränt trä. Forskare tror att den betade där en skog hade brunnit.',
-        en: 'There was burnt wood in its belly. Scientists think it grazed where a forest had burned.',
       },
     ],
     sound: {
@@ -1846,7 +1852,7 @@ export const WON: Dino[] = [
   {
     id: 'corythosaurus',
     name: 'Corythosaurus',
-    pronounce: { sv: 'ko-ry-to-SAU-rus', en: 'koh-rith-OH-SORE-us' },
+    pronounce: { sv: 'ko-ry-to-SAU-rus', en: 'koh-RITH-oh-SORE-us' },
     meaning: { sv: 'Hjälmödla', en: 'Helmeted lizard' },
     group: 'dinosaur',
     period: 'cretaceous',
@@ -1871,10 +1877,13 @@ export const WON: Dino[] = [
         sv: 'Namnet kommer från en hjälm som soldater hade i Grekland för länge sedan.',
         en: 'Its name comes from a helmet that soldiers wore in Greece long ago.',
       },
-      { sv: 'Forskarna har hittat över 20 skallar.', en: 'Scientists have found more than 20 skulls.' },
       {
         sv: 'Den är också uppkallad efter kasuaren, en stor fågel som ser ut att ha hjälm.',
         en: 'It is also named after the cassowary, a big bird that looks as if it wears a helmet.',
+      },
+      {
+        sv: 'Forskarna har hittat över 20 skallar.',
+        en: 'Scientists have found more than 20 skulls.',
       },
     ],
     sound: {
@@ -1884,8 +1893,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Kammen kan ha varit färgglad så att den syntes på långt håll. Det blågröna är en gissning.',
-      en: 'The crest may have been colourful so that it could be seen from far away. The blue-green is a guess.',
+      sv: 'En färgglad kam syns bra när många djur står tillsammans. Därför är den blågrön här.',
+      en: 'A colourful crest is easy to see when many animals stand together. So here it is blue-green.',
     },
   },
   // Batch 5, 2026-10-29: docs/research/batch-5a.md and batch-5b.md.
@@ -1910,8 +1919,8 @@ export const WON: Dino[] = [
       en: 'A reptile with an enormously long neck and a small head. It lived by the sea and was not a dinosaur.',
     },
     long: {
-      sv: 'Det fanns flera arter. Här visas den stora, Tanystropheus hydroides. En annan blev bara två meter. Forskarna är inte överens om hur stel halsen var. De tror att djuret låg stilla i grunt vatten och högg när ett byte kom nära. Det hade fötter med tår, inga stora simfenor. När man hittade de första benen ur halsen trodde en forskare att de var vingben från en flygödla. Vikten har vi räknat ut själva, från ett mindre djur.',
-      en: 'There were several species. This is the big one, Tanystropheus hydroides. Another grew to only two metres. Scientists do not agree on how stiff the neck was. They think the animal kept still in shallow water and struck when prey came close. It had feet with toes, not big flippers. When the first bones from its neck were found, a scientist thought they were wing bones from a pterosaur. We worked out the weight ourselves, from a smaller animal.',
+      sv: 'Det fanns flera arter. Här visas den stora, Tanystropheus hydroides. En annan blev bara två meter. Forskarna är inte överens om hur stel halsen var. De tror att djuret låg stilla i grunt vatten och högg när ett byte kom nära. Det hade fötter med tår, inga stora simfenor. När man hittade de första benen ur halsen trodde en forskare att de var vingben från en flygödla.',
+      en: 'There were several species. This is the big one, Tanystropheus hydroides. Another grew to only two metres. Scientists do not agree on how stiff the neck was. They think the animal kept still in shallow water and struck when prey came close. It had feet with toes, not big flippers. When the first bones from its neck were found, a scientist thought they were wing bones from a pterosaur.',
     },
     facts: [
       { sv: 'Halsen var nästan tre gånger så lång som biten mellan axlarna och höfterna, men hade bara 13 ben i sig. Du har 7.', en: 'Its neck was almost three times as long as the part between its shoulders and hips, but had only 13 bones in it. You have 7.' },
@@ -1931,8 +1940,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det bruna med ränder är en gissning. Mot en brun botten syns en stilla jägare dåligt.',
-      en: 'The brown with stripes is a guess. Against a brown sea floor a hunter that keeps still is hard to see.',
+      sv: 'Det bruna liknar havets botten. Där kunde en jägare som låg stilla vara svår att se.',
+      en: 'The brown looks like the sea floor. A hunter that kept still there could be hard to see.',
     },
   },
   {
@@ -1959,14 +1968,14 @@ export const WON: Dino[] = [
       en: 'Cartorhynchus had a short body and a long tail. At first, scientists thought its mouth had no teeth. When they looked through the rock with X-rays they saw several rows of round teeth, good for crushing food. Its flippers were bendy, so perhaps it could get up onto land, a bit like a seal.',
     },
     facts: [
+      {
+        sv: 'Den hade fått plats i ett handfat. Ändå tror forskare att den var fullvuxen.',
+        en: 'It would have fitted in a bathroom sink. Even so, scientists think it was fully grown.',
+      },
       { sv: 'I hela världen har man bara hittat ett enda skelett.', en: 'Only one skeleton has been found in the whole world.' },
       {
         sv: 'Den levde ungefär fyra miljoner år efter en enorm katastrof, när nästan allt liv i havet dog ut.',
         en: 'It lived about four million years after a huge disaster, when almost everything in the sea died out.',
-      },
-      {
-        sv: 'Den hade fått plats i ett handfat. Ändå tror forskare att den var fullvuxen.',
-        en: 'It would have fitted in a bathroom sink. Even so, scientists think it was fully grown.',
       },
     ],
     sound: {
@@ -1976,8 +1985,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'En avlägsen släkting som levde senare, Stenopterygius, var troligen mörk på ryggen och ljus på magen. Bilden har lånat det.',
-      en: 'A distant relative that lived later, Stenopterygius, was probably dark on its back and pale on its belly. The picture has borrowed that.',
+      sv: 'Mörk rygg och ljus mage har bilden lånat från Stenopterygius, en avlägsen släkting som levde senare.',
+      en: 'The picture has borrowed the dark back and pale belly from Stenopterygius, a distant relative that lived later.',
     },
   },
   {
@@ -2004,11 +2013,11 @@ export const WON: Dino[] = [
       en: 'Most reptiles have teeth that all look alike. Heterodontosaurus had three kinds: small ones at the front, sharp tusks, and at the back teeth that could slice. Its hands were strong and had claws. Even the young had tusks.',
     },
     facts: [
+      { sv: 'Händerna hade fem fingrar, men de två yttersta var mycket små.', en: 'Its hands had five fingers, but the outer two were very small.' },
       {
         sv: 'Forskare tror att den andades på ett annat sätt än du. Musklerna vid magen hjälpte till, lite som hos en krokodil.',
         en: 'Scientists think it breathed in a different way from you. Muscles near its belly helped, a bit like in a crocodile.',
       },
-      { sv: 'Händerna hade fem fingrar, men de två yttersta var mycket små.', en: 'Its hands had five fingers, but the outer two were very small.' },
       {
         sv: 'Forskare har röntgat ett helt skelett. Några av revbenen såg ut som små paddlar.',
         en: 'Scientists have X-rayed a whole skeleton. Some of its ribs looked like little paddles.',
@@ -2021,8 +2030,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det rostbruna fjunet är en gissning. Många små djur är bruna i dag, och då syns de sämre på marken.',
-      en: 'The rusty brown fuzz is a guess. Many small animals today are brown, which makes them harder to see on the ground.',
+      sv: 'Små djur på marken är ofta bruna i dag. Därför är fjunet rostbrunt.',
+      en: 'Many small ground animals today are brown. That is why the fuzz is rusty brown.',
     },
   },
   {
@@ -2042,7 +2051,7 @@ export const WON: Dino[] = [
     found: { sv: 'England', en: 'England' },
     short: {
       sv: 'En växtätare med pansar av hårda plattor i huden. Den gick på fyra ben.',
-      en: 'A plant-eater with armour made of hard plates in its skin. It walked on four legs.',
+      en: 'A plant-eater with armour made of hard plates in its skin. It used all four legs for walking.',
     },
     long: {
       sv: 'Scelidosaurus var en tidig släkting till de stora pansrade dinosaurierna. Runt halsen satt större plattor, som en krage. Svansen var lång, utan något vapen längst ut. Bakbenen var längre än frambenen, så huvudet hängde lågt. Fossilen kommer från klippor vid havet i England.',
@@ -2066,8 +2075,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Släktingen Borealopelta var troligen rödbrun med ljusare mage. Bilden har lånat därifrån.',
-      en: 'Its relative Borealopelta was probably reddish brown with a paler belly. The picture has borrowed from it.',
+      sv: 'Det rödbruna och den ljusare magen kommer från en senare släkting, Borealopelta. Hos den finns spår av färgen kvar.',
+      en: 'The reddish brown and the paler belly come from a later relative, Borealopelta. It still has traces of its colour.',
     },
   },
   {
@@ -2090,19 +2099,19 @@ export const WON: Dino[] = [
       en: 'A long-necked dinosaur with a club at the end of its tail.',
     },
     long: {
-      sv: 'Shunosaurus hade ganska kort hals för att vara en långhals. Käkarna var böjda och klippte som en trädgårdssax. Forskare tror att den kunde slå mot rovdjur med svansen.',
-      en: 'Shunosaurus had a fairly short neck for a long-neck. Its curved jaws clipped like garden shears. Scientists think it could swing its tail at predators.',
+      sv: 'Shunosaurus hade ganska kort hals för att vara en långhals. Käkarna var böjda och klippte som en trädgårdssax. Med svansen kunde den nog slå mot rovdjur.',
+      en: 'Shunosaurus had a fairly short neck for a long-neck. Its curved jaws clipped like garden shears. It could probably swing its tail at predators.',
     },
     facts: [
+      {
+        sv: 'Den del av tanden som stack upp kunde vara 8 centimeter lång, som ett finger.',
+        en: 'The part of a tooth that showed could be 8 centimetres long, like a finger.',
+      },
       {
         sv: 'Forskare har hittat flera hela skelett. Få andra långhalsar är så väl kända.',
         en: 'Scientists have found several complete skeletons. Few other long-necked dinosaurs are known so well.',
       },
       { sv: 'En grupp studenter hittade det första fossilet år 1977.', en: 'A group of students found the first fossil in 1977.' },
-      {
-        sv: 'Den del av tanden som stack upp kunde vara 8 centimeter lång, som ett finger.',
-        en: 'The part of a tooth that showed could be 8 centimetres long, like a finger.',
-      },
     ],
     sound: {
       sv: 'Alligatorer smäller huvudet i vattnet så att andra hör dem. Kanske dunkade Shunosaurus med svansen i marken.',
@@ -2111,8 +2120,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'De stora fläckarna är en gissning. Hos giraffer gör fläckar dem svåra att se bland träd, och det kan ha hjälpt en långhals också.',
-      en: 'The big blotches are a guess. Blotches make giraffes hard to see among trees, and they may have helped a long-neck too.',
+      sv: 'Stora fläckar gör giraffer svåra att se bland träd. En långhals kan ha haft samma nytta av dem.',
+      en: 'Big blotches make giraffes hard to see among trees. They may have helped a long-neck in the same way.',
     },
   },
   {
@@ -2136,18 +2145,18 @@ export const WON: Dino[] = [
       en: 'A relative of Stegosaurus with an unusually long neck.',
     },
     long: {
-      sv: 'Små trekantiga plattor satt i par från huvudet och bakåt. Längst fram hade Miragaia en näbb utan tänder. En del forskare tror att Miragaia egentligen är samma dinosaurie som Dacentrurus, som fick sitt namn långt tidigare.',
-      en: 'Small triangular plates ran in pairs from its head backwards. At the front Miragaia had a toothless beak. Some scientists think Miragaia is really the same dinosaur as Dacentrurus, which was named much earlier.',
+      sv: 'Små trekantiga plattor satt i par från huvudet och bakåt. Längst fram hade Miragaia en näbb utan tänder. Kanske är Miragaia egentligen samma dinosaurie som Dacentrurus, som fick sitt namn långt tidigare. Så tror några forskare.',
+      en: 'Small triangular plates ran in pairs from its head backwards. At the front Miragaia had a toothless beak. Maybe Miragaia is really the same dinosaur as Dacentrurus, which was named much earlier. That is what a few scientists think.',
     },
     facts: [
       { sv: 'Det fanns minst 17 ben i halsen. En giraff har bara 7.', en: 'There were at least 17 bones in its neck. A giraffe has only 7.' },
       {
-        sv: 'Bara den främre halvan av skelettet hittades. Den bakre förstördes nog när en väg byggdes.',
-        en: 'Only the front half of the skeleton was found. The back half was probably destroyed when a road was built.',
+        sv: 'Av det första skelettet hittades bara den främre halvan. Resten förstördes nog när en väg byggdes.',
+        en: 'Only the front half of the first skeleton was found. The rest was probably destroyed when a road was built.',
       },
       {
-        sv: 'Ben från ett ungt djur hittades tillsammans med det första skelettet.',
-        en: 'Bones of a young animal were found with the first skeleton.',
+        sv: 'Tillsammans med det låg ben från ett ungt djur.',
+        en: 'Bones of a young animal lay together with it.',
       },
     ],
     sound: {
@@ -2157,8 +2166,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Plattorna är orange i bilden så att de ska synas bra. Det är en gissning, för kanske var de till för att visa upp.',
-      en: 'The plates are orange in the picture so that they stand out. That is a guess, for they may have been for showing off.',
+      sv: 'Kanske visade Miragaia upp plattorna för andra. Orange syns bra mot den mörkare kroppen.',
+      en: 'Maybe Miragaia showed its plates to others. Orange stands out against the darker body.',
     },
   },
   {
@@ -2190,8 +2199,8 @@ export const WON: Dino[] = [
         en: 'Its head alone was about 80 centimetres long. That is as long as a one-year-old child.',
       },
       {
-        sv: 'De som hittade den letade inte efter dinosaurier. De letade efter olja.',
-        en: 'The people who found it were not looking for dinosaurs. They were looking for oil.',
+        sv: 'Den hittades av folk som letade efter olja, inte efter dinosaurier.',
+        en: 'It was found by people looking for oil, not for dinosaurs.',
       },
       { sv: 'Hela namnet är Monolophosaurus jiangi, efter ett övergivet värdshus i öknen. Enligt sägnen ligger en general begravd där.', en: 'Its full name is Monolophosaurus jiangi, after an abandoned inn in the desert. Legend says a general is buried there.' },
     ],
@@ -2202,8 +2211,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Forskare tror att kammen var till för att visa upp sig. Därför har den fått rött i bilden, men det är en gissning.',
-      en: 'Scientists think the crest was for showing off. That is why it has red in the picture, but it is a guess.',
+      sv: 'Kammen var troligen till för att visa upp sig med. Därför har den fått rött högst upp.',
+      en: 'The crest was probably for showing off. That is why it has been given red at the top.',
     },
   },
   {
@@ -2239,14 +2248,14 @@ export const WON: Dino[] = [
       { sv: 'Fjädrarna liknade små penslar.', en: 'Its feathers looked like little paintbrushes.' },
     ],
     sound: {
-      sv: 'En glidflygare har nytta av att vara tyst. Och fåglarnas röstorgan har aldrig hittats hos en sådan här dinosaurie, så kvittra kunde Yi qi nog inte.',
-      en: 'It helps a glider to be quiet. And the voice organ of birds has never been found in a dinosaur like this, so Yi qi probably could not chirp.',
+      sv: 'Det är bra att vara tyst när man glider mellan träden. Kvittra kunde Yi qi nog inte, för det röstorganet har man bara hittat hos fåglar.',
+      en: 'It is good to be quiet when you glide between trees. Yi qi probably could not chirp, because the organ for that has only been found in birds.',
     },
     starter: false,
     colour: 'known',
     colourText: {
-      sv: 'Forskare har hittat färgkorn i fossilet. Fjädrarna var troligen svarta eller mörkgrå på kroppen, med brunt och rostrött på huvudet.',
-      en: 'Scientists have found colour grains in the fossil. The feathers were probably black or dark grey on the body, with brown and rusty red on the head.',
+      sv: 'Fjädrarna var troligen svarta eller mörkgrå på kroppen, med brunt och rostrött på huvudet. Det visar färgkorn i fossilet.',
+      en: 'The feathers were probably black or dark grey on the body, with brown and rusty red on the head. Colour grains in the fossil show it.',
     },
   },
   {
@@ -2322,6 +2331,7 @@ export const WON: Dino[] = [
       en: 'Kunpengopterus had skin wings, a long toothed snout and a long tail. In one species the thumb could meet the other fingers, just as yours can. That makes it possible to hold on to a branch. The Kun-Peng in its name comes from a Chinese story about a huge fish that turns into a bird.',
     },
     facts: [
+      { sv: 'Äggen hade mjukt skal, inte hårt som på ett hönsägg.', en: "Its eggs had soft shells, not hard ones like a hen's egg." },
       {
         sv: 'En art har smeknamnet Monkeydactyl. Det betyder ungefär apfinger.',
         en: 'One species has the nickname Monkeydactyl. It means something like monkey finger.',
@@ -2330,17 +2340,16 @@ export const WON: Dino[] = [
         sv: 'Forskare använde röntgen för att se de små fingerbenen i stenen.',
         en: 'Scientists used X-rays to see the tiny finger bones inside the rock.',
       },
-      { sv: 'Äggen hade mjukt skal, inte hårt som på ett hönsägg.', en: "Its eggs had soft shells, not hard ones like a hen's egg." },
     ],
     sound: {
-      sv: 'Flera flygödlor från Kina hade tungben formade som ett Y, ungefär som fåglar. Kanske använde Kunpengopterus tungan till läten också.',
-      en: 'Several pterosaurs from China had tongue bones shaped like a Y, much like birds. Maybe Kunpengopterus used its tongue for calls too.',
+      sv: 'Flera flygödlor från Kina hade tungben formade som ett Y, ungefär som fåglar. Kanske hade Kunpengopterus nytta av tungan när den lät.',
+      en: 'Several pterosaurs from China had tongue bones shaped like a Y, much like birds. Maybe its tongue helped Kunpengopterus to make calls.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'En annan flygödla, Tupandactylus, hade färgkorn i hud och fjun. De bruna färgerna här är en gissning.',
-      en: 'Another pterosaur, Tupandactylus, had colour grains in its skin and fuzz. The brown colours here are a guess.',
+      sv: 'Den klättrade i träd, så bilden har gett den barkens färger. Att fjun kunde ha färg vet vi från en annan flygödla.',
+      en: 'It climbed trees, so the picture gives it the colours of bark. We know from another pterosaur that fuzz could be coloured.',
     },
   },
   {
@@ -2375,14 +2384,14 @@ export const WON: Dino[] = [
       { sv: 'Ungarnas nosar såg annorlunda ut än de vuxnas.', en: 'The young had different-looking noses from the adults.' },
     ],
     sound: {
-      sv: 'Djur som lever i flock har ofta läten för att hålla ihop. Kanske ropade ungar och vuxna på varandra, ganska ljust för så stora djur.',
-      en: 'Animals that live in herds often have calls to stay together. Maybe young and old called to each other, rather high for such big animals.',
+      sv: 'Djur som lever i flock har ofta läten för att hålla ihop. Kanske ropade ungar och vuxna på varandra.',
+      en: 'Animals that live in herds often have calls to stay together. Maybe young and old called to each other.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Den lilla släktingen Psittacosaurus hade troligen ljusare mage än rygg, och det har bilden också. Kragens färger är en gissning.',
-      en: 'Its little relative Psittacosaurus probably had a paler belly than back, and so does the picture. The colours of the frill are a guess.',
+      sv: 'Den ljusa magen är lånad från Psittacosaurus, en liten släkting. De bruna fläckarna är gissade.',
+      en: 'The pale belly is borrowed from Psittacosaurus, a little relative. The brown blotches are a guess.',
     },
   },
   {
@@ -2409,11 +2418,11 @@ export const WON: Dino[] = [
       en: 'Archelon swam in a sea that once split North America in two. It did not have a hard shell like an ordinary turtle. On its back sat bones like a lattice, with tough skin over them.',
     },
     facts: [
-      { sv: 'Det största skelettet har fått ett eget namn: Brigitta. Det finns på ett museum i Wien.', en: 'The largest skeleton has been given its own name: Brigitta. It is in a museum in Vienna.' },
       {
         sv: 'Från simfena till simfena var den ungefär 4 meter. Det är dubbelt så brett som en bil.',
         en: 'From flipper to flipper it was about 4 metres. That is twice as wide as a car.',
       },
+      { sv: 'Det största skelettet har fått ett eget namn: Brigitta. Det finns på ett museum i Wien.', en: 'The largest skeleton has been given its own name: Brigitta. It is in a museum in Vienna.' },
       {
         sv: 'Den hade små ben ovanför näsborrarna som ingen havssköldpadda har i dag.',
         en: 'It had small bones above its nostrils that no sea turtle has today.',
@@ -2454,22 +2463,22 @@ export const WON: Dino[] = [
       en: 'Not all adults looked the same: in some the nose horn curved down, while others had a straighter horn. Two long spikes pointed straight back from the frill. Many bones have been found together in Montana. Maybe a whole herd died at the same time.',
     },
     facts: [
+      { sv: 'Forskare har hittat ben från både unga och vuxna djur.', en: 'Scientists have found bones from both young and adult animals.' },
       { sv: 'Ordet för bison i namnet kommer från svartfotsfolkets språk.', en: 'The word for bison in its name comes from the Blackfeet language.' },
       {
         sv: 'Hela namnet är Einiosaurus procurvicornis. Det sista ordet betyder att hornet böjer sig framåt.',
         en: 'Its full name is Einiosaurus procurvicornis. The last word means that its horn curves forwards.',
       },
-      { sv: 'Forskare har hittat ben från både unga och vuxna djur.', en: 'Scientists have found bones from both young and adult animals.' },
     ],
     sound: {
-      sv: 'Dinosaurier med horn hade enorma näsor. Kanske frustade Einiosaurus, men böla som en bison behövde den inte.',
-      en: 'Horned dinosaurs had enormous noses. Maybe Einiosaurus snorted, but it did not need to bellow like a bison.',
+      sv: 'Kanske frustade Einiosaurus som en häst, för den hade enorma näshålor inne i skallen.',
+      en: 'Maybe Einiosaurus snorted like a horse, because it had enormous nasal cavities inside its skull.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Den lilla släktingen Psittacosaurus var troligen mörk i ansiktet och ljus på magen. Bilden har lånat den ljusa magen, men det röda är en gissning.',
-      en: 'Its little relative Psittacosaurus probably had a dark face and a pale belly. The picture has borrowed the pale belly, but the red is a guess.',
+      sv: 'Mörkt ansikte och ljus mage hade troligen också den lilla släktingen Psittacosaurus. Det röda har konstnären valt.',
+      en: 'A dark face and a pale belly were probably found in its little relative Psittacosaurus too. The artist chose the red.',
     },
   },
   {
@@ -2497,12 +2506,12 @@ export const WON: Dino[] = [
     },
     facts: [
       {
-        sv: 'Huvudet hade 15 horn och krokar. Forskarna som beskrev den kände inte till någon dinosaurie med mer utsmyckat huvud.',
-        en: 'Its head had 15 horns and hooks. The scientists who described it knew of no dinosaur with a more decorated head.',
-      },
-      {
         sv: 'Den levde på en jättestor ö. I dag är ön en del av Nordamerika.',
         en: 'It lived on a giant island. Today that island is part of North America.',
+      },
+      {
+        sv: 'Huvudet hade 15 horn och krokar. När den fick sitt namn kände forskarna inte till någon dinosaurie med fler.',
+        en: 'Its head had 15 horns and hooks. When it was named, scientists knew of no dinosaur with more.',
       },
       {
         sv: 'Hela namnet är Kosmoceratops richardsoni, efter Scott Richardson som hittade fossilen.',
@@ -2510,14 +2519,14 @@ export const WON: Dino[] = [
       },
     ],
     sound: {
-      sv: 'Dinosaurier med horn hörde kanske ljusare ljud än andra lika stora djur. Så högt behövde Kosmoceratops nog inte ropa, för den syntes bra ändå.',
-      en: 'Horned dinosaurs may have heard higher sounds than other animals their size. Kosmoceratops probably did not need to call very loudly, for it was easy to see anyway.',
+      sv: 'Den syntes på långt håll, så den behövde kanske inte ropa så högt. Örat hos släktingar tyder på att de hörde ganska ljusa ljud.',
+      en: 'It could be seen from far away, so maybe it did not need to call very loudly. The ears of its relatives suggest they heard fairly high sounds.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'Den lilla släktingen Psittacosaurus hade troligen ljusare mage än rygg, och det har bilden också. De gröna fläckarna på kragen är en gissning.',
-      en: 'Its little relative Psittacosaurus probably had a paler belly than back, and so does the picture. The green patches on the frill are a guess.',
+      sv: 'En liten släkting som hittats med hud var ljusare på magen än på ryggen. De gröna fläckarna på kragen är påhittade.',
+      en: 'A little relative found with skin was paler on its belly than on its back. The green patches on the frill are made up.',
     },
   },
   {
@@ -2545,8 +2554,8 @@ export const WON: Dino[] = [
       en: 'Its long snout curved upwards like a ski. Scientists think Pterodaustro strained water between its teeth, so that the food was caught in its mouth. Flamingos do much the same. Hundreds of fossils have been found, from tiny young to adults.',
     },
     facts: [
-      { sv: 'I underkäken satt ungefär 1 000 tänder. De var tunna som borsten på en borste.', en: 'Its lower jaw held about 1,000 teeth. They were as thin as the bristles of a brush.' },
       { sv: 'Ett fossil visar en unge som fortfarande låg i sitt ägg.', en: 'One fossil shows a baby still inside its egg.' },
+      { sv: 'I underkäken satt ungefär 1 000 tänder. De var tunna som borsten på en borste.', en: 'Its lower jaw held about 1,000 teeth. They were as thin as the bristles of a brush.' },
       {
         sv: 'Den svalde små stenar. De hjälpte nog till att krossa maten i magen.',
         en: 'It swallowed small stones. They probably helped crush the food in its belly.',
@@ -2559,8 +2568,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'En annan flygödla, Tupandactylus, hade färgkorn i huden. Det bruna är en gissning. En forskare tror att Pterodaustro kan ha blivit rosa av maten, som flamingor.',
-      en: 'Another pterosaur, Tupandactylus, had colour grains in its skin. The brown is a guess. One scientist thinks Pterodaustro may have turned pink from its food, like flamingos.',
+      sv: 'Kanske blev den rosa av maten, som flamingor, tror en forskare. Bilden är brun i stället. En annan flygödla hade färgkorn i huden, men vad de säger om den här vet ingen.',
+      en: 'One scientist thinks its food may have turned it pink, like flamingos. The picture is brown instead. Another pterosaur had colour grains in its skin, but nobody knows what they tell us about this one.',
     },
   },
   {
@@ -2584,10 +2593,14 @@ export const WON: Dino[] = [
       en: 'A pterosaur with a huge crest, like an antler with two branches. It was not a dinosaur.',
     },
     long: {
-      sv: 'Nyctosaurus flög över ett hav där delar av USA ligger i dag. Den hade långa, smala vingar och en spetsig näbb. Forskare tror att den kunde glidflyga långa sträckor. Ungarna hade ingen stor kam. Många flygödlor hade små fingrar att gripa med mitt på vingen, men Nyctosaurus hade inga alls.',
-      en: 'Nyctosaurus flew above a sea where parts of the USA lie today. It had long, narrow wings and a pointed beak. Scientists think it could soar for long distances. The young had no big crest. Many pterosaurs had small fingers for grasping in the middle of the wing, but Nyctosaurus had none at all.',
+      sv: 'Nyctosaurus flög över ett hav där delar av USA ligger i dag. Den hade långa, smala vingar och en spetsig näbb. Troligen kunde den glidflyga långa sträckor. Ungarna hade ingen stor kam. Många flygödlor hade små fingrar att gripa med mitt på vingen, men Nyctosaurus hade inga alls.',
+      en: 'Nyctosaurus flew above a sea where parts of the USA lie today. It had long, narrow wings and a pointed beak. It could probably soar for long distances. The young had no big crest. Many pterosaurs had small fingers for grasping in the middle of the wing, but Nyctosaurus had none at all.',
     },
     facts: [
+      {
+        sv: 'Trots namnet vet ingen om den var vaken på natten.',
+        en: 'In spite of its name, nobody knows whether it was awake at night.',
+      },
       {
         sv: 'På vissa vuxna var kammen nästan tre gånger så lång som skallen.',
         en: 'In some adults the crest was nearly three times as long as the skull.',
@@ -2596,20 +2609,16 @@ export const WON: Dino[] = [
         sv: 'Forskare har räknat på om kammen kunde fånga vinden, som seglet på en båt.',
         en: 'Scientists have worked out whether the crest could catch the wind, like the sail on a boat.',
       },
-      {
-        sv: 'Trots namnet vet ingen om den var vaken på natten.',
-        en: 'In spite of its name, nobody knows whether it was awake at night.',
-      },
     ],
     sound: {
-      sv: 'Flygödlornas tungben var långa och lätta, som hos fåglar. Kanske hjälpte tungan Nyctosaurus att göra ljud.',
-      en: 'The tongue bones of pterosaurs were long and light, as in birds. Maybe its tongue helped Nyctosaurus to make sounds.',
+      sv: 'Tungbenen hos flygödlor var långa och lätta, som hos fåglar. Kanske hjälpte tungan till när Nyctosaurus ropade.',
+      en: 'Pterosaurs had long, light tongue bones, as birds do. Maybe its tongue helped when Nyctosaurus called.',
     },
     starter: false,
     colour: 'relatives',
     colourText: {
-      sv: 'En annan flygödla, Tupandactylus, hade färgkorn i kammen. Kanske var kammen här också färgad, men det röda är en gissning.',
-      en: 'Another pterosaur, Tupandactylus, had colour grains in its crest. Maybe the crest here was coloured too, but the red is a guess.',
+      sv: 'Hos en annan flygödla fanns färgkorn i kammen. Därför har den här jättekammen också fått färg.',
+      en: 'In another pterosaur there were colour grains in the crest. That is why this giant crest has been given a colour too.',
     },
   },
   {
@@ -2650,14 +2659,14 @@ export const WON: Dino[] = [
       },
     ],
     sound: {
-      sv: 'Något röstorgan som fåglarnas har ingen hittat. Kanske väste eller mullrade Caudipteryx i stället för att sjunga.',
-      en: 'Nobody has found a voice organ like a bird\'s. Maybe Caudipteryx hissed or rumbled instead of singing.',
+      sv: 'Den såg ut som en fågel men sjöng nog inte som en, för något sådant röstorgan har ingen hittat. Kanske väste den i stället.',
+      en: 'It looked like a bird but probably did not sing like one, because nobody has found a voice organ for that. Maybe it hissed instead.',
     },
     starter: false,
     colour: 'known',
     colourText: {
-      sv: 'Forskare har hittat färgkorn i fossilen. En del av fjädrarna var troligen svarta, och svansen var randig. Resten av färgerna är en gissning.',
-      en: 'Scientists have found colour grains in the fossils. Some of the feathers were probably black, and the tail was striped. The other colours are a guess.',
+      sv: 'En del av fjädrarna var troligen svarta, och svansen var randig. Det vet forskare tack vare färgkorn i fossilen.',
+      en: 'Some of the feathers were probably black, and the tail was striped. Scientists know this from colour grains in the fossils.',
     },
   },
   {
@@ -2693,19 +2702,19 @@ export const WON: Dino[] = [
         en: 'Its first name had to change because a beetle already had that name.',
       },
       {
-        sv: 'Det första skelettet saknade svans. Ben från en svans hittades först många år senare, hos ett annat djur.',
-        en: 'The first skeleton had no tail. Bones from a tail were only found many years later, in another animal.',
+        sv: 'Det första skelettet saknade svans. Ben från en svans hittades först många år senare, hos en annan Mononykus.',
+        en: 'The first skeleton had no tail. Bones from a tail were only found many years later, in another Mononykus.',
       },
     ],
     sound: {
-      sv: 'En del forskare tror att släktingen Shuvuuia hörde lika bra som en uggla. Andra tvivlar på det. Kanske lyssnade Mononykus efter kryp i mörkret.',
-      en: 'Some scientists think its relative Shuvuuia heard as well as an owl. Others doubt it. Maybe Mononykus listened for creepy-crawlies in the dark.',
+      sv: 'Släktingen Shuvuuia hörde kanske lika bra som en uggla, men alla forskare tror inte på det. Kanske lyssnade Mononykus efter kryp i mörkret.',
+      en: 'Its relative Shuvuuia may have heard as well as an owl, but not all scientists believe it. Maybe Mononykus listened for creepy-crawlies in the dark.',
     },
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Det sandfärgade fjunet är en gissning. Ett litet djur klarar sig bättre om det inte syns.',
-      en: 'The sandy fuzz is a guess. A small animal does better if it is not seen.',
+      sv: 'Ett litet djur klarar sig bättre om det inte syns. Här har den fått sandfärgat fjun.',
+      en: 'A small animal does better if it is not seen. Here it has fuzz the colour of sand.',
     },
   },
   {
@@ -2741,8 +2750,8 @@ export const WON: Dino[] = [
         en: 'Its legs sat so far back on its body that it probably walked clumsily on land.',
       },
       {
-        sv: 'Ett ben har bitmärken som troligen kommer från ett stort kräldjur i havet. Såret läkte, så fågeln kom undan.',
-        en: 'One bone has bite marks that probably came from a big sea reptile. The wound healed, so the bird got away.',
+        sv: 'Ett av skelettets ben har bitmärken som troligen kommer från ett stort kräldjur i havet. Såret läkte, så fågeln kom undan.',
+        en: 'One bone in the skeleton has bite marks that probably came from a big sea reptile. The wound healed, so the bird got away.',
       },
     ],
     sound: {
@@ -2752,8 +2761,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Många dykande fåglar i dag är mörka på ryggen och ljusa på magen. Därför är Hesperornis det i bilden, men det är en gissning.',
-      en: 'Many diving birds today are dark on their backs and pale on their bellies. So Hesperornis is too in the picture, but that is a guess.',
+      sv: 'Många dykande fåglar är mörka på ryggen och ljusa på magen. Därför ser Hesperornis ut så här.',
+      en: 'Many diving birds are dark on their backs and pale on their bellies. That is why Hesperornis looks like this.',
     },
   },
   {
@@ -2776,10 +2785,14 @@ export const WON: Dino[] = [
       en: 'A small dinosaur with armour. Scientists think it walked on two legs.',
     },
     long: {
-      sv: 'Bara ett skelett är känt, och det är inte helt. Djuret var troligen inte fullvuxet, så vuxna kan ha varit större. De flesta dinosaurier med pansar gick på fyra ben, men Jakapil hade små armar. Tänderna var slitna av allt tuggande. Forskarna är inte överens om exakt vilka den var närmast släkt med.',
-      en: 'Only one skeleton is known, and it is not complete. The animal was probably not fully grown, so adults may have been bigger. Most armoured dinosaurs walked on four legs, but Jakapil had small arms. Its teeth were worn from all that chewing. Scientists do not agree about exactly which dinosaurs were its closest relatives.',
+      sv: 'Bara ett skelett är känt, och det är inte helt. Djuret var troligen inte fullvuxet, så vuxna kan ha varit större. De flesta dinosaurier med pansar gick på fyra ben, men Jakapil hade små armar. Tänderna var slitna av allt tuggande. Exakt vilka den var närmast släkt med är osäkert.',
+      en: 'Only one skeleton is known, and it is not complete. The animal was probably not fully grown, so adults may have been bigger. Most armoured dinosaurs walked on four legs, but Jakapil had small arms. Its teeth were worn from all that chewing. Exactly which dinosaurs were its closest relatives is uncertain.',
     },
     facts: [
+      {
+        sv: 'Forskarna hittade över 40 bitar av pansaret tillsammans med skelettet.',
+        en: 'Scientists found more than 40 pieces of armour with the skeleton.',
+      },
       {
         sv: 'Den hörde till en mycket gammal grupp av pansardinosaurier som levde kvar länge i Sydamerika.',
         en: 'It belonged to a very old group of armoured dinosaurs that lived on for a long time in South America.',
@@ -2787,10 +2800,6 @@ export const WON: Dino[] = [
       {
         sv: 'Hela namnet är Jakapil kaniukura. Det andra ordet betyder ungefär stenkam och handlar om den ovanliga käken.',
         en: 'Its full name is Jakapil kaniukura. The second word means something like stone crest and is about its unusual jaw.',
-      },
-      {
-        sv: 'Forskarna hittade över 40 bitar av pansaret tillsammans med skelettet.',
-        en: 'Scientists found more than 40 pieces of armour with the skeleton.',
       },
     ],
     sound: {
@@ -2800,8 +2809,8 @@ export const WON: Dino[] = [
     starter: false,
     colour: 'guess',
     colourText: {
-      sv: 'Den sandbruna färgen är en gissning, för Jakapil levde i en öken. Där syns ett litet sandbrunt djur dåligt.',
-      en: 'The sandy brown is a guess, because Jakapil lived in a desert. A small sandy animal is hard to see there.',
+      sv: 'Jakapil levde i en öken. Där syns ett litet sandbrunt djur dåligt.',
+      en: 'Jakapil lived in a desert. A small sandy animal is hard to see there.',
     },
   },
 ];

@@ -79,19 +79,19 @@ export const STARTERS: Dino[] = [
         en: 'It lived closer in time to us than to Stegosaurus.',
       },
       {
-        sv: 'I dess förstenade bajs finns små benbitar kvar. Så vet forskare att den svalde ben.',
-        en: 'There are still small bits of bone in its fossil poo. That is how scientists know it swallowed bones.',
+        sv: 'I förstenat bajs från T. rex finns små benbitar kvar. Så vet forskare att den svalde ben.',
+        en: 'Fossil poo from T. rex still has small bits of bone in it. That is how scientists know it swallowed bones.',
       },
     ],
     sound: {
-      sv: 'Nog inte vrål, som på film. Kanske djupa, mullrande ljud med stängd mun, som en struts kan göra.',
-      en: 'Probably not roars, as in films. Maybe deep, rumbling sounds with its mouth closed, as an ostrich can make.',
+      sv: 'Den vrålade nog inte som på film. Kanske mullrade den djupt med stängd mun, som en struts kan göra.',
+      en: 'It probably did not roar as in films. Maybe it rumbled deeply with its mouth closed, as an ostrich can.',
     },
     starter: true,
     colour: 'guess',
     colourText: {
-      sv: 'Avtryck i sten visar små fjäll, men inte vilken färg de hade. Det bruna är en gissning: bland träd är en fläckig jägare svår att se.',
-      en: 'Prints in stone show small scales, but not their colour. The brown is a guess: among trees a blotchy hunter is hard to see.',
+      sv: 'Avtryck i sten visar små fjäll, men inte deras färg. Bland träd är en brun och fläckig jägare svår att se.',
+      en: 'Prints in stone show small scales, but not their colour. Among trees a brown, blotchy hunter is hard to see.',
     },
   },
   {
@@ -118,25 +118,25 @@ export const STARTERS: Dino[] = [
       en: 'Its mouth ended in a beak that snipped off tough stems. Further in sat hundreds of teeth that sliced up the food like scissors. The frill and the horns were probably used both for defence and for showing off to other Triceratops.',
     },
     facts: [
-      { sv: 'Huvudet kunde bli över två meter långt. Få landdjur har haft ett större.', en: 'Its head could be over two metres long. Few land animals have had a bigger one.' },
       {
         sv: 'Forskare har hittat bitmärken från Tyrannosaurus på Triceratops-ben.',
         en: 'Scientists have found Tyrannosaurus bite marks on Triceratops bones.',
       },
+      { sv: 'Huvudet kunde bli över två meter långt. Få landdjur har haft ett större.', en: 'Its head could be over two metres long. Few land animals have had a bigger one.' },
       {
         sv: 'Den som först undersökte hornen trodde att de kom från en jättestor bisonoxe.',
         en: 'The first scientist to study its horns thought they came from a giant bison.',
       },
     ],
     sound: {
-      sv: 'Örat var bra på djupa ljud, tror forskare, och sådana hörs långt. Kanske ropade Triceratops djupt själv också.',
-      en: 'Scientists think its ears were good at deep sounds, which carry far. Maybe Triceratops called in a deep voice too.',
+      sv: 'Forskare tror att Triceratops hörde djupa ljud bra. Sådana ljud hörs långt. Kanske ropade den djupt själv också.',
+      en: 'Scientists think Triceratops heard deep sounds well. Sounds like that carry far. Maybe it called in a deep voice too.',
     },
     starter: true,
     colour: 'relatives',
     colourText: {
-      sv: 'Den lilla släktingen Psittacosaurus hade troligen ljusare mage än rygg, och det har bilden också. Kragens fläckar är en gissning: de kan ha varit till för att visa upp.',
-      en: 'Its little relative Psittacosaurus probably had a paler belly than back, and so does the picture. The spots on the frill are a guess: they may have been for showing off.',
+      sv: 'Släktingen Psittacosaurus hade troligen ljusare mage än rygg, och så ser bilden ut. Kragens röda fläckar har konstnären hittat på.',
+      en: 'Its relative Psittacosaurus probably had a paler belly than back, and that is how the picture looks. The artist made up the red spots on the frill.',
     },
   },
   {
@@ -159,8 +159,8 @@ export const STARTERS: Dino[] = [
       en: 'A plant-eater with big plates along its back and four sharp spikes on its tail.',
     },
     long: {
-      sv: 'Stegosaurus gick på fyra ben och bar huvudet lågt. Plattorna satt i två rader. Forskare tror att de användes för att visa upp sig och kanske för att hålla lagom kroppsvärme. Svanstaggarna var ett vapen: man har hittat ett ben från en Allosaurus med ett hål som passar en tagg.',
-      en: 'Stegosaurus walked on four legs and carried its head low. The plates sat in two rows. Scientists think they were used for display and maybe to help control body heat. The tail spikes were a weapon: an Allosaurus bone has been found with a hole that matches a spike.',
+      sv: 'Stegosaurus gick på fyra ben och bar huvudet lågt. Plattorna satt i två rader. Forskare tror att de användes för att visa upp sig och kanske för att hålla kroppen lagom varm. Svanstaggarna var ett vapen: man har hittat ett ben från en Allosaurus med ett hål som passar en tagg.',
+      en: 'Stegosaurus walked on four legs and carried its head low. The plates sat in two rows. Scientists think they were used for display and maybe to keep its body just warm enough. The tail spikes were a weapon: an Allosaurus bone has been found with a hole that matches a spike.',
     },
     facts: [
       { sv: 'Hjärnan var ungefär lika stor som en lime.', en: 'Its brain was about the size of a lime.' },
@@ -171,14 +171,14 @@ export const STARTERS: Dino[] = [
       { sv: 'De största plattorna var över en halv meter höga.', en: 'The biggest plates were over half a metre tall.' },
     ],
     sound: {
-      sv: 'Stora djur har ofta djup röst. Kanske brummade Stegosaurus med stängd mun, ungefär som en krokodil mullrar.',
-      en: 'Big animals often have deep voices. Maybe Stegosaurus hummed with its mouth closed, rather as a crocodile rumbles.',
+      sv: 'Stora djur har ofta djup röst. Därför brummade nog Stegosaurus hellre än pep.',
+      en: 'Big animals often have deep voices. So Stegosaurus probably hummed rather than squeaked.',
     },
     starter: true,
     colour: 'guess',
     colourText: {
-      sv: 'Plattorna syntes på långt håll, så bilden har gett dem en stark röd färg. Det är en gissning. Den gröna kroppen passar bland växterna.',
-      en: 'The plates could be seen from far away, so the picture gives them a strong red colour. That is a guess. The green body fits in among the plants.',
+      sv: 'Plattorna syntes på långt håll, därför är de starkt röda i bilden. Den gröna kroppen passar bland växterna.',
+      en: 'The plates could be seen from far away, so they are bright red in the picture. The green body fits in among the plants.',
     },
   },
   {
@@ -201,8 +201,8 @@ export const STARTERS: Dino[] = [
       en: 'A giant plant-eater with a long neck that reached up to the treetops.',
     },
     long: {
-      sv: 'Brachiosaurus hade längre framben än bakben, så ryggen lutade nedåt som på en giraff. Det är därför den heter armödla. Forskare har räknat ut att en vuxen behövde 200 till 400 kilo mat om dagen.',
-      en: 'Brachiosaurus had longer front legs than back legs, so its back sloped down like a giraffe\'s. That is why its name means arm lizard. Scientists have worked out that an adult needed 200 to 400 kilos of food a day.',
+      sv: 'Brachiosaurus hade längre framben än bakben, så ryggen lutade nedåt som på en giraff. Därför heter den armödla. Forskare har räknat ut att en vuxen behövde 200 till 400 kilo mat om dagen.',
+      en: 'Brachiosaurus had longer front legs than back legs, so its back sloped down like a giraffe\'s. So its name means arm lizard. Scientists have worked out that an adult needed 200 to 400 kilos of food a day.',
     },
     facts: [
       { sv: 'Ett ben i överarmen var så långt att forskaren som grävde fram det trodde att det var ett lårben.', en: 'One upper arm bone was so long that the scientist who dug it up thought it was a thigh bone.' },
@@ -216,8 +216,8 @@ export const STARTERS: Dino[] = [
     starter: true,
     colour: 'guess',
     colourText: {
-      sv: 'Andra långhalsar hade små fjäll som låg tätt. Någon färg syns inte i dem, så det blågrå är en gissning. Ett så stort djur behövde kanske inte gömma sig.',
-      en: 'Other long-necked dinosaurs had small scales packed close together. They show no colour, so the blue-grey is a guess. Maybe an animal this big did not need to hide.',
+      sv: 'Andra långhalsar hade små fjäll som låg tätt, men vilken färg de hade syns inte. Ett djur som var så här stort behövde kanske inte gömma sig.',
+      en: 'Other long-necked dinosaurs had small scales packed close together, but their colour does not show. Maybe an animal this big did not need to hide.',
     },
   },
   {
@@ -261,8 +261,8 @@ export const STARTERS: Dino[] = [
     starter: true,
     colour: 'relatives',
     colourText: {
-      sv: 'Släktingen Microraptor var svart, och en annan släkting hade troligen rostbruna fjädrar. Sandfärgen i bilden är en gissning: mot sand syns den dåligt.',
-      en: 'Its relative Microraptor was black, and another relative probably had rusty brown feathers. The sandy colour in the picture is a guess: against sand it is hard to see.',
+      sv: 'Släktingen Microraptor var svart, och en annan släkting hade troligen rostbruna fjädrar. Men Velociraptor levde i öknen, så här är den sandfärgad.',
+      en: 'Its relative Microraptor was black, and another relative probably had rusty brown feathers. But Velociraptor lived in the desert, so here it is the colour of sand.',
     },
   },
   {
@@ -285,26 +285,26 @@ export const STARTERS: Dino[] = [
       en: 'One of the longest dinosaurs, with a very long neck and an even longer tail.',
     },
     long: {
-      sv: 'Diplodocus var lång men ganska smal för sin storlek. Tänderna satt bara längst fram i munnen och såg ut som pennor. Med dem repade den blad från grenar, som när du drar en kvist genom fingrarna.',
+      sv: 'Diplodocus var lång men ganska smal för sin storlek. Tänderna satt bara längst fram i munnen och såg ut som pennor. Med dem drog den av blad från grenar, som när du drar en kvist genom fingrarna.',
       en: 'Diplodocus was long but quite slim for its size. Its teeth sat only at the front of its mouth and looked like pencils. It used them to strip leaves from branches, like pulling a twig through your fingers.',
     },
     facts: [
-      { sv: 'Svansen hade omkring 80 ben.', en: 'Its tail had around 80 bones.' },
       {
-        sv: 'Forskare har räknat ut att spetsen på en sådan svans kunde svepa fram i ungefär 100 kilometer i timmen. Så fort kör bilar på stora vägar.',
-        en: 'Scientists have worked out that the tip of a tail like this could sweep along at about 100 kilometres an hour. That is as fast as cars drive on big roads.',
+        sv: 'Svansspetsen kunde svepa fram i ungefär 100 kilometer i timmen, har forskare räknat ut. Så fort kör bilar på stora vägar.',
+        en: 'The tip of its tail could sweep along at about 100 kilometres an hour, scientists have worked out. That is as fast as cars drive on big roads.',
       },
+      { sv: 'Svansen hade omkring 80 ben.', en: 'Its tail had around 80 bones.' },
       { sv: 'Den bytte ut sina tänder ungefär en gång i månaden.', en: 'It replaced its teeth about once a month.' },
     ],
     sound: {
-      sv: 'Kanske smällde svansen som en piska. Andra forskare har räknat på det och tror att den var för långsam.',
-      en: 'Maybe its tail cracked like a whip. Other scientists have done the maths and think it was too slow.',
+      sv: 'En del forskare tror att svansen kunde smälla som en piska. Andra har räknat på det och tror att den var för långsam.',
+      en: 'Some scientists think its tail could crack like a whip. Others have done the maths and think it was too slow.',
     },
     starter: true,
     colour: 'guess',
     colourText: {
-      sv: 'I huden från unga djur finns något som kan vara mörka färgkorn. Forskarna är inte överens om det, så den bruna färgen är en gissning.',
-      en: 'The skin of young animals holds something that may be dark colour grains. Scientists do not agree about it, so the brown colour is a guess.',
+      sv: 'I huden från unga djur finns något som kan vara mörka färgkorn. Alla forskare håller inte med, så ingen vet om den var brun.',
+      en: 'The skin of young animals holds something that may be dark colour grains. Not all scientists agree, so nobody knows whether it was brown.',
     },
     colourDisputed: true,
   },
@@ -332,22 +332,22 @@ export const STARTERS: Dino[] = [
       en: 'Ankylosaurus was covered in bony plates set in its skin. Nobody knows exactly how they were arranged, because the plates had come loose from the skeleton when they were found. The tail club was made of bones that had grown together. A swing from it could probably break an attacker\'s legs.',
     },
     facts: [
-      { sv: 'Den var en av de största pansardinosaurierna.', en: 'It was one of the biggest of all armoured dinosaurs.' },
-      { sv: 'Svansklubban kunde väga lika mycket som ett barn.', en: 'Its tail club could weigh as much as a child.' },
       {
         sv: 'Den åt ungefär 60 kilo växter om dagen. Det är lika tungt som sex hinkar vatten.',
         en: 'It ate about 60 kilos of plants a day. That is as heavy as six buckets of water.',
       },
+      { sv: 'Få pansardinosaurier blev större.', en: 'Few armoured dinosaurs grew bigger.' },
+      { sv: 'Svansklubban kunde väga lika mycket som ett barn.', en: 'Its tail club could weigh as much as a child.' },
     ],
     sound: {
-      sv: 'Hos släktingen Pinacosaurus finns struphuvudet kvar. Det kunde nog ändra lätena, lite som hos en fågel. Kanske hade Ankylosaurus också flera olika läten.',
-      en: 'In its relative Pinacosaurus the voice box is still there. It could probably change the sounds, a bit like a bird\'s. Maybe Ankylosaurus had several different calls too.',
+      sv: 'Hos släktingen Pinacosaurus finns struphuvudet kvar. Med det kunde den nog ändra sina läten, lite som en fågel. Kanske kunde Ankylosaurus det också.',
+      en: 'In its relative Pinacosaurus the voice box is still there. With it the animal could probably change its calls, a bit like a bird. Maybe Ankylosaurus could too.',
     },
     starter: true,
     colour: 'relatives',
     colourText: {
-      sv: 'Släktingen Borealopelta hittades med hud kvar. Den var troligen rödbrun med ljusare mage, och bilden har lånat färgerna därifrån.',
-      en: 'Its relative Borealopelta was found with skin. It was probably reddish brown with a paler belly, and the picture has borrowed those colours.',
+      sv: 'Borealopelta, en släkting, hittades med hud kvar. Från den har bilden lånat det rödbruna och den ljusare magen.',
+      en: 'Borealopelta, a relative, was found with skin. The picture has borrowed its reddish brown and its paler belly.',
     },
   },
   {
@@ -362,38 +362,41 @@ export const STARTERS: Dino[] = [
     lengthM: 6,
     heightM: 4,
     wingspan: true,
-    weightKg: 25,
+    weightKg: 50,
     sizeLike: { sv: 'Vingar bredare än en bil är lång', en: 'Wings wider than a car is long' },
     diet: 'piscivore',
     found: { sv: 'USA', en: 'USA' },
     short: {
-      sv: 'En flygödla som jagade över havet. Den var ingen dinosaurie, men levde samtidigt som dinosaurierna.',
-      en: 'A flying reptile that hunted over the sea. It was not a dinosaur, but it lived alongside them.',
+      sv: 'En flygödla som jagade över havet. Den var ingen dinosaurie.',
+      en: 'A flying reptile that hunted over the sea. It was not a dinosaur.',
     },
     long: {
-      sv: 'Pteranodon hör till flygödlorna, en egen grupp som var släkt med dinosaurierna. Vingarna var gjorda av hud som spändes ut av ett enda mycket långt finger. Hanarna var större och hade mycket längre kam än honorna.',
-      en: 'Pteranodon belongs to the pterosaurs, a separate group related to dinosaurs. Its wings were made of skin stretched out by one very long finger. Males were bigger and had a much longer crest than females.',
+      sv: 'Vingarna var gjorda av hud som spändes ut av ett enda mycket långt finger. Hanarna var större och hade mycket längre kam än honorna.',
+      en: 'Its wings were made of skin stretched out by one very long finger. Males were bigger and had a much longer crest than females.',
     },
     facts: [
       {
         sv: 'Man har hittat ett halsben från en Pteranodon med en hajtand fastkilad intill. En haj hade bitit den.',
         en: 'A neck bone from a Pteranodon has been found with a shark tooth wedged against it. A shark had bitten it.',
       },
-      { sv: 'Man har hittat fiskben i magen på en Pteranodon.', en: 'Fish bones have been found in the stomach of a Pteranodon.' },
+      {
+        sv: 'Man har hittat ungefär 1 200 Pteranodon. Det är fler än av någon annan flygödla.',
+        en: 'About 1,200 Pteranodon have been found. That is more than of any other pterosaur.',
+      },
       {
         sv: 'Fossilen hittas mitt i USA, där det en gång låg ett hav.',
         en: 'Its fossils are found in the middle of the USA, where there was once a sea.',
       },
     ],
     sound: {
-      sv: 'Flygödlornas tungben var långa och rörliga, som hos fåglar. Kanske använde Pteranodon tungan till att låta också.',
-      en: 'The tongue bones of pterosaurs were long and could move, as in birds. Maybe Pteranodon used its tongue to make sounds too.',
+      sv: 'Tungan kunde nog röra sig mycket, som hos en fågel. Kanske använde Pteranodon den när den ropade.',
+      en: 'Its tongue could probably move a lot, like a bird\'s. Maybe Pteranodon used it when it called.',
     },
     starter: true,
     colour: 'relatives',
     colourText: {
-      sv: 'En annan flygödla, Tupandactylus, hade flera sorters färgkorn i kammen. Därför har kammen starka färger i bilden, men vilka är en gissning.',
-      en: 'Another pterosaur, Tupandactylus, had several kinds of colour grains in its crest. So the crest is brightly coloured in the picture, but which colours is a guess.',
+      sv: 'Tupandactylus, en annan flygödla, hade flera sorters färgkorn i kammen. Därför har bilden starka färger just där.',
+      en: 'Tupandactylus, another pterosaur, had several kinds of colour grains in its crest. So the picture has strong colours just there.',
     },
   },
 ];

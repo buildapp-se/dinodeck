@@ -4,6 +4,10 @@ import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import { PAGE_KEYS, buildTime, colourNote, dietName, groupName, groupNote, heavyRow, metres, num, pageText, periodName, softName, t, UI, weight, when } from './text.ts';
 import type { Dino } from './dinos.ts';
+import { BABIES } from './babies.ts';
+import { CLOSER } from './closer.ts';
+import { FACT_PICS } from './factPics.ts';
+import { mealOf } from './meals.ts';
 import { SOUND_KIND } from './soundPics.ts';
 import { sourcesOf } from './sources.ts';
 import { SWATCHES } from './swatches.ts';
@@ -26,7 +30,7 @@ test('the colour text is the animal\'s own and matches its evidence level; witho
       const text = colourNote(lang, d);
       assert.equal(text, d.colourText[lang]);
       assert.doesNotMatch(text, /[—–]/, d.id);
-      if (d.colour === 'guess') assert.match(text, lang === 'sv' ? /gissning/ : /guess/, d.id);
+      if (d.colour === 'guess') assert.doesNotMatch(text, lang === 'sv' ? /är en gissning/ : /is a guess/, `${d.id}: the label above the text says so already`);
       if (d.colour === 'relatives') assert.match(text, lang === 'sv' ? /släkting|en annan (flygödla|havssköldpadda)|fisködlor/i : /relative|another (pterosaur|sea turtle)|ichthyosaurs/i, d.id);
       if (d.colour === 'known') assert.match(text, lang === 'sv' ? /forskare|färgkorn/i : /scientists|colour grains/i, d.id);
     }
@@ -51,10 +55,28 @@ test('every animal has sources that say what they back, never Wikipedia alone, a
   }
 });
 
-test('every animal has a picture for its sound and four colours out of its painting', () => {
+test('every animal has a picture for its first fact and for its sound, and four colours out of its painting', () => {
   const ids = DINOS.map((d) => d.id).sort();
+  assert.deepEqual(Object.keys(FACT_PICS).sort(), ids);
   assert.deepEqual(Object.keys(SOUND_KIND).sort(), ids);
   assert.deepEqual(Object.keys(SWATCHES).sort(), ids);
+});
+
+test('no two animals have a sentence that begins with the same five words', () => {
+  for (const lang of ['sv', 'en'] as const) {
+    const first = new Map<string, string>();
+    for (const d of DINOS) {
+      for (const text of [d.short, CLOSER[d.id]!, mealOf(d), d.sound, d.colourText!, d.long, ...d.facts, ...(BABIES[d.id] ? [BABIES[d.id]!] : [])]) {
+        for (const sentence of text[lang].split(/(?<=[.!?:])\s+/)) {
+          const words = sentence.toLowerCase().replace(/[^\p{L}\d' ]/gu, '').split(' ');
+          const start = words.slice(0, 5).join(' ');
+          if (words.length < 5 || start === 'it was not a dinosaur') continue;
+          assert.ok((first.get(start) ?? d.id) === d.id, `${lang}: ${d.id} and ${first.get(start)} both say "${start}"`);
+          first.set(start, d.id);
+        }
+      }
+    }
+  }
 });
 
 test('UI translations for deck navigation and favorites in Swedish and English', () => {
@@ -196,7 +218,7 @@ test('the page composes its own texts in both languages, ready to be read aloud'
   }
   assert.equal(pageText('sv', of('tyrannosaurus-rex'), 'size'), 'Ungefär 4,5\u00a0m hög och 12\u00a0m lång, som en buss.');
   assert.equal(pageText('en', of('pteranodon'), 'size').includes('from wing tip to wing tip'), true);
-  assert.equal(pageText('sv', of('anurognathus'), 'food'), 'Insekter som flög.');
+  assert.equal(pageText('sv', of('anurognathus'), 'food'), 'Flygande insekter.');
 });
 
 test('animals said to weigh the same are drawn with the same number of things', () => {

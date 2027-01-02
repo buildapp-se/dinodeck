@@ -877,6 +877,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .loupe img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
 /* A picture beside its words: what the sound came from. */
+.know li.beside { margin: 10px 0 10px -20px; }
 .beside { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 10px; }
 .sound-pic { display: block; padding: 8px 4px 4px 8px; border-radius: var(--r-m); background: #f6eedc; overflow: hidden; }
 .sound-pic svg { display: block; width: 100%; height: auto; }
@@ -890,7 +891,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .paints [data-sure='guess'] { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
 /* Folded text: a row to press, as wide as the page. */
 .more { margin-top: 20px; border-top: 2px solid var(--page-2); }
-.more + .more { margin-top: 0; }
+.detail-sources .more { margin-top: 0; }
 .more summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; cursor: pointer; list-style: none; }
 .more summary::-webkit-details-marker { display: none; }
 .more summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: 0 8px 4px; border: solid var(--forest); border-width: 0 3px 3px 0; transform: rotate(45deg); }
@@ -941,10 +942,13 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 /* A computer or a tablet on its side: the painting and the reading to the left, the pictures to the right. */
 @media (min-width: 1000px) and (min-height: 600px) {
-  .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-rows: auto auto 1fr auto; column-gap: 40px; width: min(100% - 48px, 1160px); padding: 16px 28px 32px; }
-  .detail > :is(.detail-top, .related, .pager) { grid-column: 1 / -1; }
-  .detail .pics { grid-area: 2 / 2 / span 2; align-content: start; }
-  .detail-read { grid-area: 3 / 1; }
+  .detail { display: flow-root; width: min(100% - 48px, 1160px); padding: 16px 28px 32px; }
+  /* Two columns that fill up on their own: each part lies right under the one before it. */
+  .detail > :is(.detail-head, .detail-read, .detail-long) { float: left; clear: left; width: calc(47% - 20px); }
+  .detail > :is(.pics, .detail-sources) { float: right; clear: right; width: calc(53% - 20px); }
+  .detail > :is(.related, .pager) { clear: both; }
+  .detail-sources { padding-top: 12px; }
+  .related { padding-top: 24px; }
   .detail .art { aspect-ratio: 900 / 500; /* the row of buttons above the fold at 1280x800 */ }
   .related .tile { font-size: .9rem; }
   .detail .pic-size h3 { margin-top: 10px; }

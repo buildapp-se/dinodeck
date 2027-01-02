@@ -1,5 +1,6 @@
 import type { Diet, Dino, Group, Lang, Period } from './dinos.ts';
 import { LINE } from './kin.ts';
+import { mealOf } from './meals.ts';
 import { searchWords } from './text.ts';
 
 /** What the collection view is narrowed to. An empty string means "any". */
@@ -82,6 +83,8 @@ function find(dinos: readonly Dino[], f: Filter, favorites: readonly string[], l
   // Two letters are a name being typed, not a word yet.
   const begins = (d: Dino, w: string): boolean => w.length > 2 && kinds(lang, d).some((x) => x.startsWith(w));
   const known = new Set(typed.filter((w) => dinos.some((d) => plain(d.name).includes(w) || begins(d, w))));
+  // What it ate is always looked up: "fisk" is the fish-eaters, and then the others that took fish as well.
+  const ate = (d: Dino, w: string): boolean => w.length > 2 && mealOf(d)[lang].split(' ').some((x) => plain(x).startsWith(w));
   const rank = (d: Dino): number => {
     const name = plain(d.name);
     if (name.includes(q) || plain(d.name.replace(/^(\p{L})\p{L}+ /u, '$1 ')).includes(q)) return 0;
@@ -89,7 +92,7 @@ function find(dinos: readonly Dino[], f: Filter, favorites: readonly string[], l
     if (!typed.length) return Infinity;
     if (typed.every((w) => name.includes(w) || begins(d, w))) return 2;
     const own = texts(lang, d);
-    return typed.every((w) => name.includes(w) || begins(d, w) || (w.length > 2 && !known.has(w) && forms(w).some((x) => says(own, x)))) ? 3 : Infinity;
+    return typed.every((w) => name.includes(w) || begins(d, w) || ate(d, w) || (w.length > 2 && !known.has(w) && forms(w).some((x) => says(own, x)))) ? 3 : Infinity;
   };
   return dinos
     .filter(
