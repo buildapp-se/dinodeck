@@ -83,12 +83,16 @@ const parentBtn = document.querySelector<HTMLButtonElement>('#parent')!;
 // Set by the three-second press, so typing the address is not a way in.
 let parentOpen = false;
 
+/** Where the animal stands on its card: the desert for those found in old dunes (Djadokhta and Candeleros), under water for swimmers, else its period. */
+const DESERT = ['velociraptor', 'protoceratops', 'oviraptor', 'jakapil'];
+const landOf = (d: Dino): string => d.group === 'marine' || d.id === 'hesperornis' ? 'sea' : DESERT.includes(d.id) ? 'desert' : d.period;
+
 /** `withBaby`: the hatched baby stands beside the adult (open cards and the detail view only, never a silhouette). */
 function artHtml(d: Dino, withBaby = false): string {
   const baby = withBaby && state.hatched.includes(d.id) ? `<img class="baby" src="${babySrc(d.id, state.cute)}" alt="${t(lang(), 'baby')}">` : '';
   // The placeholder sits behind the image and stays if the image is missing (offline before it came, say).
   // A picture icon, not a padlock: the card may well be open.
-  return `<div class="art" data-land="${d.group === 'marine' ? 'sea' : d.period}"${d.group === 'pterosaur' ? ' data-flies' : ''}><span class="art-missing" aria-hidden="true">${icon('scene')}</span><img src="${artSrc(d.id, state.cute)}" alt="" decoding="async">${baby}</div>`;
+  return `<div class="art" data-land="${landOf(d)}"${d.group === 'pterosaur' ? ' data-flies' : ''}><span class="art-missing" aria-hidden="true">${icon('scene')}</span><img src="${artSrc(d.id, state.cute)}" alt="" decoding="async">${baby}</div>`;
 }
 
 /** The way from a card to the scene: the child's own painting of the animal goes there when there is one. */
@@ -184,7 +188,7 @@ function picsHtml(d: Dino): string {
 const closerHtml = (d: Dino): string => `
   <section class="closer">
     <h3>${t(lang(), 'lookCloser')}</h3>
-    <div class="loupe" data-land="${d.group === 'marine' ? 'sea' : d.period}"><img src="img/close/${d.id}.webp" alt="" loading="lazy" decoding="async"></div>
+    <div class="loupe" data-land="${landOf(d)}"><img src="img/close/${d.id}.webp" alt="" loading="lazy" decoding="async"></div>
     <p>${readable(lang(), d, 'closer', CLOSER[d.id]![lang()])}</p>
   </section>`;
 const pin = (kind: 'home' | 'dig', lat: number, lon: number): string => {
@@ -307,7 +311,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       </div>
       <div class="face back hint-back">
         <h3>${t(l, 'aHint')}</h3>
-        <div class="loupe" data-land="${d.group === 'marine' ? 'sea' : d.period}"><img src="img/close/${d.id}.webp" alt=""></div>
+        <div class="loupe" data-land="${landOf(d)}"><img src="img/close/${d.id}.webp" alt=""></div>
         <p>${t(l, 'winToSee')}${hasLine('clue') ? ` ${readLine('clue')}` : ''}</p>
         <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
       </div>`;

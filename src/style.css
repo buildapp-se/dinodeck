@@ -124,6 +124,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 :is(.front, .tile, .detail, .prize) [data-land='triassic'] { background-image: url('/img/bg-triassic.webp'); }
 :is(.front, .tile, .detail, .prize) [data-land='jurassic'] { background-image: url('/img/bg-jurassic.webp'); }
 :is(.front, .tile, .detail, .prize) [data-land='cretaceous'] { background-image: url('/img/bg-cretaceous.webp'); }
+:is(.front, .tile, .detail, .prize) [data-land='desert'] { background-image: url('/img/bg-desert.webp'); }
 :is(.front, .tile, .detail, .prize) [data-land='sea'] { background: repeating-linear-gradient(104deg, rgb(255 255 255 / .1) 0 5%, transparent 9% 19%), linear-gradient(#8fd3de, #3c93b4 45%, #1c5a80); }
 /* Feet on the ground, with a shadow under them. Flyers and swimmers hang free in the middle. */
 .front .art img:not(.baby) { padding: 6% 4% 9%; }
