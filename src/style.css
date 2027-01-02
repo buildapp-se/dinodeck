@@ -602,7 +602,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .item.afloat { --dip: 72%; -webkit-mask: linear-gradient(#000 calc(var(--dip) - 5%), transparent var(--dip)); mask: linear-gradient(#000 calc(var(--dip) - 5%), transparent var(--dip)); } /* 1 - UNDER in torch.ts */
 .item:focus-visible { outline: 4px solid var(--forest); outline-offset: 4px; border-radius: var(--r-s); }
 .item.selected { outline: 3px dashed var(--paper); outline-offset: 4px; border-radius: var(--r-s); }
-.tools { position: absolute; left: 50%; top: 64px; /* top of the stage: new animals land in its lower part. clearTools in sceneView.ts moves it */ touch-action: none; translate: -50% 0; z-index: 3; display: flex; gap: 10px; justify-content: center; padding: 6px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); visibility: hidden; }
+.tools { position: absolute; left: 50%; top: 64px; /* top of the stage: new animals land in its lower part. clearTools in sceneView.ts moves it */ touch-action: none; translate: -50% 0; z-index: 3; display: flex; gap: 4px; justify-content: center; padding: 4px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-btn); visibility: hidden; }
 .tools.on { visibility: visible; }
 @media (max-width: 380px) { .tools { left: calc(50% + 30px); } } /* clear of the food */
 @media (orientation: portrait) and (max-height: 620px) { .foods { gap: 4px; } .foods button { width: 48px; height: 48px; } .eat-note { left: calc(50% + 30px); max-width: calc(100% - 72px); } }
@@ -795,9 +795,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .goal.gone { opacity: 0; }
 .run-stage:has(.goal) .run-hint { max-width: calc(100% - 176px); }
 .goal svg, .gift svg { display: block; width: 100%; height: 100%; }
-.goal i { position: absolute; inset: 9px; clip-path: inset(0 calc(100% * (1 - var(--fill))) 0 0); transition: clip-path 300ms; }
-.goal > svg, .next svg { --petal: transparent; overflow: visible; }
-.goal > svg *, .next svg * { stroke: #6b5a3c; stroke-opacity: 1; stroke-width: 1.4; stroke-dasharray: 3 2; fill: transparent; }
+.goal i, .next i { position: absolute; inset: 9px; clip-path: inset(0 calc(100% * (1 - var(--fill))) 0 0); transition: clip-path 300ms; }
+.goal > svg, .next > svg { --petal: transparent; overflow: visible; }
+.goal > svg *, .next > svg * { stroke: #6b5a3c; stroke-opacity: 1; stroke-width: 1.4; stroke-dasharray: 3 2; fill: transparent; }
 .gift { position: absolute; left: 0; top: 0; z-index: 2; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 0 8px rgb(255 224 110)); }
 /* The golden piece, and the animal that got it. */
 .gold { background: radial-gradient(circle at 35% 30%, #fff8d2, #ffd23f 55%, #e39b12); box-shadow: 0 0 0 3px #fff8d2, 0 0 calc(var(--food) * .35) calc(var(--food) * .12) rgb(255 214 74 / .85); }
@@ -828,8 +828,10 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .run-end .kept { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; margin-top: 6px; font-size: 1.05rem; }
 .run-end .kept[hidden] { display: none; }
 .run-end .kept span { display: flex; gap: 3px; }
-.run-end .kept .next { animation: nudge 1.4s ease-in-out infinite; }
+/* As full as the one in the corner was. */
+.run-end .kept .next { position: relative; animation: nudge 1.4s ease-in-out infinite; }
 @keyframes nudge { 50% { scale: 1.14; } }
+.run-end .kept .next i { inset: 0; }
 .run-end .kept svg { display: block; flex: none; width: 42px; height: 42px; }
 @media (orientation: landscape) { .run-end .kept svg { width: 31px; height: 31px; } }
 /* A low stage: it steps forward, so that the panel never covers the flower it just got. */

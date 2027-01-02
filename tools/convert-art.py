@@ -18,18 +18,27 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / "img-src", ROOT / "public" / "img"
 LONGEST, MAX_BYTES = 900, 150_000
 KEY = (255, 0, 255)  # a colour the paintings never use
+# Background that the body closes in, seen by eye: a pixel in it, in the source.
+HOLES = {
+    "styracosaurus": [(508, 475)],
+    "cute/apatosaurus": [(600, 876)],
+    "cute/heterodontosaurus": [(284, 615)],
+    "cute/iguanodon": [(557, 846)],
+}
 
 
-def cut_out(im: Image.Image) -> Image.Image:
+def cut_out(im: Image.Image, holes: list[tuple[int, int]] = []) -> Image.Image:
     """Returns RGBA with the background transparent."""
     rgba = im.convert("RGBA")
     if rgba.getchannel("A").getextrema()[0] < 255:
         return rgba  # the generator already delivered transparency
     # ponytail: only white that touches the border is removed, so a white gap fully
-    # enclosed by the body (between two legs, say) stays white. Fix by hand if one shows up.
+    # enclosed by the body (between two legs, say) stays white. Give it a row in HOLES if one shows up.
     rgb = rgba.convert("RGB")
     w, h = rgb.size
-    for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)]:
+    if any(min(rgb.getpixel(xy)) < 245 for xy in holes):
+        raise ValueError(f"a hole that is not white: {holes}")
+    for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2), *holes]:
         if rgb.getpixel(xy) != KEY:
             ImageDraw.floodfill(rgb, xy, KEY, thresh=40)
     # Zero difference from KEY in every channel means the flood reached that pixel.
@@ -45,7 +54,7 @@ def convert(name: str) -> str | None:
     src = SRC / f"{name}.png"
     if not src.exists():
         return "source missing"
-    im = cut_out(Image.open(src))
+    im = cut_out(Image.open(src), HOLES.get(name, []))
     box = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     if box is None:
         return "nothing left after cut-out"

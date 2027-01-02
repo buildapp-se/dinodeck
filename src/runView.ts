@@ -9,7 +9,7 @@ import { homeOf } from './faces.ts';
 import { makeWalker, risen, type Walker } from './gait.ts';
 import { both, guardEnd } from './guard.ts';
 import { icon } from './icons.ts';
-import { FILL, GOAL, HIGH, RIVER_MS, WHOLE, cleared, foodFor, gapNear, heightOf, hopTo, jump, lesson, newRun, overRiver, planRun, step, timed, type Item } from './run.ts';
+import { FILL, GOAL, HIGH, RIVER_MS, WHOLE, cleared, foodFor, fuller, gapNear, heightOf, hopTo, jump, lesson, newRun, overRiver, planRun, step, timed, type Item } from './run.ts';
 import { lookOf } from './sceneView.ts';
 import { wakeSound } from './sound.ts';
 import type { Games } from './state.ts';
@@ -98,6 +98,9 @@ const WHIRL_MS = 620;
 /** The somersault for the golden piece: after the bite, and over before it lands. */
 const FLIP_MS = 440;
 const BITE_MS = 120;
+/** A well-timed jump: the animal swells with joy for this long, by this much. */
+const JOY_MS = 360;
+const JOY = 0.16;
 /** The landscapes lie this much over each other, as --over in style.css. */
 const OVER = 0.3;
 const ease = (x: number): number => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
@@ -105,12 +108,11 @@ const ease = (x: number): number => { const c = Math.min(1, Math.max(0, x)); ret
 export function renderRun(view: HTMLElement, ctx: RunContext): void {
   const { lang: l, dino: d } = ctx;
   const food = `img/food/${foodFor(d)}.webp`;
-  const flies = d.group === 'pterosaur';
-  /** Painted in the air. Those that stand on their four feet walk, until they take off. */
-  const wings = homeOf(d) === 'air';
+  /** Painted in the air. The flying reptiles that are painted on all fours run and jump like the others. */
+  const flies = homeOf(d) === 'air';
   const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Without motion each tap is a bite: nothing to jump over or wade through.
-  const { runs, charms } = ctx.past();
+  const { runs, charms, petals } = ctx.past();
   const plan = planRun(runs, Math.random);
   const charm = charmSvg(d);
   const has = calm() ? { friend: !!plan.friend } : plan;
@@ -139,7 +141,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
           <i class="run-mouth"></i>
           <div class="friends"></div>
           <span class="tap-hand" hidden>${icon('hand')}</span>
-          ${calm() ? '' : `<div class="goal" style="--petal:${petalOf(charms)}">${charm}<i>${charm}</i></div>`}
+          ${calm() ? '' : `<div class="goal" style="--petal:${petalOf(charms)};--fill:${petals / FILL}">${charm}<i>${charm}</i></div>`}
         </div>
         <button type="button" class="run-tap" aria-label="${t(l, flies ? 'flap' : 'jump')}"></button>
         <p class="run-hint" aria-hidden="true">${t(l, flies ? (has.double ? 'flapTwice' : 'tapToFlap') : has.double ? 'tapTwice' : 'tapToJump')}</p>
@@ -189,6 +191,8 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   /** Ms since the golden piece. */
   let flip = Infinity;
   let glint = 0;
+  /** Ms since the last well-timed jump. */
+  let joy = JOY_MS;
   const els = new Map<Item, HTMLElement>();
   const nears = new Map<Item, HTMLElement>();
   let look = lookOf(img, d.id);
@@ -251,19 +255,20 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       { translate: `${b.x}px ${b.y}px`, width: `${b.size}px`, rotate: '360deg' },
     ], { duration: GIFT_MS, easing: 'ease-in-out' }).onfinish = () => { gift.remove(); if (stage.isConnected) then(); };
   };
-  /** Each well-timed jump fills some of the next flower, a whole trail or the golden piece all of it. A full one stays on the animal, here and in the scene, for good: one in a run. */
-  let filled = 0;
+  /** Each well-timed jump fills some of the next flower, a whole trail or the golden piece all of it. What is filled stays for the next run. A full one stays on the animal, here and in the scene, for good: one in a run. */
+  let filled = petals;
   const bloomed = (): boolean => filled >= FILL;
   const fillUp = (n: number): void => {
-    if (!n || !goal || bloomed()) return;
+    if (!n || bloomed()) return;
     filled = Math.min(FILL, filled + n);
     const now = filled;
-    if (bloomed()) ctx.keep({ charms: Math.min(MOST_WORN, charms + 1) });
+    if (bloomed()) ctx.keep({ charms: Math.min(MOST_WORN, charms + 1), petals: 0 });
+    if (!goal || calm()) return;
     send(mouth, goal, '#ffcf33', () => {
       goal.style.setProperty('--fill', String(now / FILL));
       goal.animate([{ scale: 1 }, { scale: now < FILL ? 1.25 : 1.6 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
       goal.classList.toggle('full', now >= FILL);
-      ctx.chime('right', now - 1);
+      if (now >= FILL || full >= 0) ctx.chime('right', now - 1); // the others rang when it jumped
     });
   };
 
@@ -332,9 +337,10 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
     const going = calm() ? 0 : full < 0 ? ease((ran - START_MS + 200) / 400) : 1 - ease(full / STOP_MS);
     const up = run.h > 0;
     const beat = ran / 88;
-    const bob = up ? 0 : going * (wings ? 0.03 * (1 + Math.sin(ran / 230)) : 0.055 * Math.abs(Math.sin(beat)));
-    let tilt = up ? -13 * Math.max(-1, Math.min(1, run.v * 300)) : going * (wings ? 2.5 * Math.sin(ran / 230 + 1) : 4.5 * Math.sin(beat + 0.6));
+    const bob = up ? 0 : going * (flies ? 0.03 * (1 + Math.sin(ran / 230)) : 0.055 * Math.abs(Math.sin(beat)));
+    let tilt = up ? -13 * Math.max(-1, Math.min(1, run.v * 300)) : going * (flies ? 2.5 * Math.sin(ran / 230 + 1) : 4.5 * Math.sin(beat + 0.6));
     if (bite > 0) tilt += 5 * Math.sin((Math.PI * bite) / 180);
+    const swell = 1 + JOY * Math.sin((Math.PI * Math.min(joy, JOY_MS)) / JOY_MS);
     const squash = calm() ? 0 : landed < LAND_MS ? 0.13 * Math.sin((Math.PI * landed) / LAND_MS) : up ? -0.05 : going * 0.025 * Math.cos(2 * beat);
     const x = f.left + (full < 0 ? 0 : ease(full / STOP_MS) * ((stage.clientWidth - f.width) / 2 - f.left));
     joined.forEach((who, i) => {
@@ -344,16 +350,16 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       who.y += (to.y - who.y) * 0.08;
       who.el.style.translate = `${who.x}px ${who.y}px`;
     });
-    const [phase, much] = wings ? [ran / 230, Math.max(0.35, going)] : [beat, up ? 0.5 : going];
+    const [phase, much] = flies ? [ran / 230, Math.max(0.35, going)] : [beat, up ? 0.5 : going];
     mud += ((full < STOP_MS ? MUD[puddles]! : MUD[0]) - mud) * 0.12;
     walker?.draw(phase, much, mud);
     runner.style.transform = `translate(${x}px, ${f.ground - f.height - run.h * f.jump - bob * f.height}px)`;
     const spin = (whirl < WHIRL_MS ? -20 * Math.sin((2 * Math.PI * whirl) / WHIRL_MS) : 0) - 360 * (flip < FLIP_MS + BITE_MS ? ease((flip - BITE_MS) / FLIP_MS) : 0);
-    const [sx, sy] = [1 + squash * 0.7, 1 - squash];
+    const [sx, sy] = [(1 + squash * 0.7) * swell, (1 - squash) * swell];
     // The second jump rocks it about the middle of the body, the rest about the feet. A somersault only with the golden piece in the mouth: before that it has to stay by the food.
     rock.style.transform = `translateY(-50%) rotate(${spin}deg) translateY(50%) rotate(${tilt}deg) scale(${sx}, ${sy})`;
     const turned = (px: number, py: number, deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [px * Math.cos(a) - py * Math.sin(a), px * Math.sin(a) + py * Math.cos(a)]; };
-    const [tx, ty] = turned((0.5 - look.mouth.x) * f.width * sx, -(1 - look.mouth.y + (walker ? risen(look.mouth, phase, much, wings) : 0)) * f.height * sy, tilt);
+    const [tx, ty] = turned((0.5 - look.mouth.x) * f.width * sx, -(1 - look.mouth.y + (walker ? risen(look.mouth, phase, much, flies) : 0)) * f.height * sy, tilt);
     const [mx, my] = turned(tx, ty + f.height / 2, spin);
     snout = { x: x + f.width / 2 + mx, y: f.ground - run.h * f.jump - bob * f.height - f.height / 2 + my };
     mouth.style.translate = `${snout.x}px ${snout.y}px`;
@@ -373,12 +379,16 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   };
 
   const finish = (): void => {
-    ctx.keep({ runs: runs + 1 });
     full = 0;
-    for (const [item, el] of els) if (!item.done || item.kind === 'river') { el.classList.add('gone'); nears.get(item)?.classList.add('gone'); }
-    hint.remove();
     const still = calm();
     const after = (ms: number, what: () => void): void => void setTimeout(() => { if (stage.isConnected) what(); }, ms);
+    // Nothing well timed in this run: a third comes flying all the same, once the animal stands still.
+    const extra = fuller(petals, filled - petals) - filled;
+    const blooms = filled + extra >= FILL;
+    ctx.keep({ runs: runs + 1, petals: blooms ? 0 : filled + extra, charms: Math.min(MOST_WORN, charms + (blooms ? 1 : 0)) });
+    if (extra) after(still ? 0 : STOP_MS, () => fillUp(extra));
+    for (const [item, el] of els) if (!item.done || item.kind === 'river') { el.classList.add('gone'); nears.get(item)?.classList.add('gone'); }
+    hint.remove();
     after(still ? 0 : STOP_MS, () => {
       if (puddles) spray('drop', f.left + (stage.clientWidth - f.width) / 2 + f.width / 2, 12);
       if (!still) {
@@ -388,11 +398,12 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       }
     });
     // The flower has a moment of its own before anything else is said.
-    const late = bloomed() ? 1500 : 0;
-    if (late) after(STOP_MS + 500, () => {
+    const fills = extra ? GIFT_MS + 300 : 0;
+    const late = still ? 0 : fills + (blooms ? 1500 : 0);
+    if (blooms) after(still ? 0 : STOP_MS + 500 + fills, () => {
       dress(Math.min(MOST_WORN, charms + 1));
       const fresh = wornOn.lastElementChild as HTMLElement | null;
-      if (!fresh || !goal) return;
+      if (!fresh || !goal || calm()) return;
       fresh.style.opacity = '0';
       goal.classList.add('gone');
       runner.style.zIndex = '1'; // in front of the insects
@@ -411,14 +422,12 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       end.querySelector('p')!.innerHTML = `${nameHtml(d.name)} ${t(l, 'isFull')}`;
       fact.innerHTML = ctx.read(gameFact('moves', d, l, runs));
       tell();
-      if (goal) {
-        // What it has, and the outline of the next one.
-        const has = Math.min(MOST_WORN, charms + (bloomed() ? 1 : 0));
-        const kept = end.querySelector<HTMLElement>('.kept')!;
-        kept.innerHTML = `<span>${Array.from({ length: has }, (_, i) => charmSvg(d, petalOf(i))).join('')}${has < MOST_WORN ? `<i class="next">${charm}</i>` : ''}</span>${bloomed() ? t(l, charmOf(d) === 'flower' ? 'flowerStays' : 'leafStays') : ''}`;
-        kept.hidden = false;
-        goal.classList.add('gone');
-      }
+      // What it has, and how much of the next one.
+      const has = Math.min(MOST_WORN, charms + (blooms ? 1 : 0));
+      const kept = end.querySelector<HTMLElement>('.kept')!;
+      kept.innerHTML = `<span>${Array.from({ length: has }, (_, i) => charmSvg(d, petalOf(i))).join('')}${has < MOST_WORN ? `<i class="next" style="--petal:${petalOf(has)};--fill:${blooms ? 0 : filled / FILL}">${charm}<i>${charm}</i></i>` : ''}</span>${blooms ? t(l, charmOf(d) === 'flower' ? 'flowerStays' : 'leafStays') : ''}`;
+      kept.hidden = false;
+      goal?.classList.add('gone');
       end.querySelector('div')!.hidden = false;
       tap.hidden = true;
       end.querySelector<HTMLElement>('.again')!.focus({ preventScroll: true });
@@ -479,6 +488,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       landed += dt;
       whirl += dt;
       flip += dt;
+      joy += dt;
       bite = Math.max(0, bite - dt);
       for (const g of gulps.values()) g.ms += dt;
       if (full >= 0) full += dt;
@@ -496,7 +506,13 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
       if (air && run.h === 0) { landed = 0; if (wading) { ctx.chime('splash'); spray('wet', f.left + f.width * 0.5, 14); } else if (!flies) spray('dust', f.left + f.width * 0.5, 4); }
       if (run.h === 0 && !flies && full < 0 && pace > 0.5 && (puff += dt) > (glee ? 80 : 190)) { puff = 0; spray(wading ? 'wet' : 'dust', f.left + f.width * (wading ? 0.5 : 0.3), wading ? 3 : 1); }
       if (flip < Infinity && full < 0 && (glint += dt) > 150) { glint = 0; spray('spark', f.left + f.width * 0.35, 1); }
-      fillUp(timed(run, before).length);
+      const well = timed(run, before).length;
+      if (well) {
+        joy = 0;
+        spray('spark', f.mouthX, 16);
+        ctx.chime('right', Math.min(FILL, filled));
+        fillUp(well);
+      }
       met.forEach(meet);
       if (full < 0 && cleared(run, before).length) { glee = GLEE_MS; spray('spark', f.left + f.width * 0.5, 12); }
       draw();
@@ -551,7 +567,7 @@ export function renderRun(view: HTMLElement, ctx: RunContext): void {
   img.addEventListener('load', () => {
     walker?.free();
     walker?.canvas.remove();
-    walker = calm() ? null : makeWalker(img, wings, f.width);
+    walker = calm() ? null : makeWalker(img, flies, f.width);
     if (walker) img.after(walker.canvas);
     img.style.opacity = walker ? '0' : '';
     fit();

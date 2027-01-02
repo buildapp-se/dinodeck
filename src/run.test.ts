@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { DINOS } from './catalog.ts';
 import { eats } from './feed.ts';
-import { CEILING, FILL, GOAL, HIGH, JUMP_MS, REACH, RIVER_MS, TOP, WHOLE, canRun, cleared, foodFor, gapNear, hopTo, jump, lesson, newRun, overRiver, planRun, step, timed, type Extras, type Run } from './run.ts';
+import { CEILING, FILL, GOAL, HIGH, JUMP_MS, REACH, RIVER_MS, TOP, WHOLE, canRun, cleared, foodFor, fuller, gapNear, hopTo, jump, lesson, newRun, overRiver, planRun, step, timed, type Extras, type Run } from './run.ts';
 import { runFrame } from './runView.ts';
 
 /** Seeded, so a failing course can be run again. */
@@ -132,9 +132,9 @@ test('the golden piece: one in every run, for the jump that is at its top just t
   }
 });
 
-test('the flower: filled in most runs by a child who taps about when it should, from the very first run, and hardly ever by one who hammers or only watches', () => {
-  /** `tap`: whether it taps now. */
-  const filled = (run: Run, tap: (ms: number) => boolean): boolean => {
+test('the flower: nearly every run for a child who taps about when it should, every third for one who hammers or only watches, as what is filled stays', () => {
+  /** What a run gives. `tap`: whether it taps now. */
+  const filled = (run: Run, tap: (ms: number) => boolean): number => {
     let [fill, ms] = [0, 0];
     for (; run.eaten < GOAL; ms += 16) {
       if (tap(ms)) jump(run);
@@ -142,28 +142,41 @@ test('the flower: filled in most runs by a child who taps about when it should, 
       const met = step(run, 16);
       fill += met.some((i) => i.kind === 'gold') || run.trail.got >= WHOLE ? FILL : timed(run, before).length;
     }
-    return fill >= FILL;
+    return fill;
   };
   for (const flies of [false, true]) for (const n of [0, 1, 4, 5, 8]) {
-    const share = (child: (run: Run, rnd: () => number) => (ms: number) => boolean): number => Array.from({ length: 200 }, (_, seed) => {
-      const run = newRun(flies, seeded(seed), EXTRAS[n]!);
-      return filled(run, child(run, seeded(seed * 31 + 5)));
-    }).filter(Boolean).length / 200;
-    // Up to 0.2 s early or late for each thing.
-    const child = share((run, rnd) => {
+    /** The share of 201 runs in a row that gave a flower, and the most runs between two. */
+    const flowers = (child: (run: Run, rnd: () => number) => (ms: number) => boolean): { share: number; wait: number } => {
+      let [had, all, wait, since] = [0, 0, 0, 0];
+      for (let seed = 0; seed < 201; seed++) {
+        const run = newRun(flies, seeded(seed), EXTRAS[n]!);
+        had = fuller(had, filled(run, child(run, seeded(seed * 31 + 5))));
+        wait = Math.max(wait, ++since);
+        if (had < FILL) continue;
+        [had, since] = [0, 0];
+        all++;
+      }
+      return { share: all / 201, wait };
+    };
+    // At most 0.1 s early or late for each thing, and one of 0.2 s.
+    const child = (late: number) => flowers((run, rnd) => {
       const when = new Map<number, number>();
       return () => {
         const next = run.items.find((i) => ['high', 'top', 'mud', 'log'].includes(i.kind) && i.at > run.now && when.get(i.at) !== Infinity);
         if (!next) return false;
-        if (!when.has(next.at)) when.set(next.at, (flies ? 0.7 : 0.5) * JUMP_MS + (rnd() - 0.5) * 400);
+        if (!when.has(next.at)) when.set(next.at, (flies ? 0.7 : 0.5) * JUMP_MS + (rnd() - 0.5) * 2 * late);
         if (next.at - run.now > when.get(next.at)!) return false;
         when.set(next.at, Infinity);
         return true;
       };
     });
-    assert.ok(child > 0.6, `run ${n} ${flies}: ${child}`);
-    for (const beat of [96, 192, 400, 608, 800]) assert.ok(share(() => (ms) => ms % beat === 0) < 0.05, `run ${n} ${flies}: every ${beat} ms`);
-    assert.equal(share(() => () => false), 0);
+    const [good, fair] = [child(100), child(200)];
+    assert.ok(good.share > 0.9 && fair.share > 0.7, `run ${n} ${flies}: ${JSON.stringify([good, fair])}`);
+    for (const beat of [96, 192, 400, 608, 800]) {
+      const mash = flowers(() => (ms) => ms % beat === 0);
+      assert.ok(mash.share < 0.4 && mash.wait <= 3, `run ${n} ${flies}: every ${beat} ms: ${JSON.stringify(mash)}`);
+    }
+    assert.deepEqual(flowers(() => () => false), { share: 1 / 3, wait: 3 });
   }
 });
 
