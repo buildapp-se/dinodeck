@@ -21,9 +21,9 @@ Världskartan på djurens sidor är gjord av Natural Earth (naturalearthdata.com
 Fyndplatserna på kartan är kontrollerade mot Paleobiology Database (paleobiodb.org, CC0).
 
 Djuren från sidan i storleksbilden (img/side) kommer från PhyloPic (phylopic.org) och är fria: CC0, eller Public Domain Mark
-där det står PDM. Femton är ritade för Dinodeck (Amargasaurus, Argentinosaurus, Cartorhynchus,
-Hesperornis, Jakapil, Kentrosaurus, Kosmoceratops, Miragaia, Mosasaurus, Pachycephalosaurus, Pachyrhinosaurus, Pterodaustro,
-Quetzalcoatlus, Shunosaurus, Therizinosaurus). Några är vända, förenklade, ställda på ett annat sätt eller ändrade så att de liknar en släkting. Tack till dem som har ritat:
+där det står PDM. Nitton är ritade för Dinodeck (Amargasaurus, Anurognathus, Argentinosaurus, Cartorhynchus,
+Hesperornis, Jakapil, Kentrosaurus, Kosmoceratops, Kunpengopterus, Miragaia, Mosasaurus, Nyctosaurus, Pachycephalosaurus,
+Pachyrhinosaurus, Pterodaustro, Quetzalcoatlus, Shunosaurus, Therizinosaurus, Yi qi). Några är vända, förenklade, ställda på ett annat sätt eller ändrade så att de liknar en släkting. Tack till dem som har ritat:
 Amy Beauvois: Shonisaurus popularis
 Arthur S. Brum: Tuarangisaurus keyesi
 Brad McFeeters (vectorized by T. Michael Keesey): Cryolophosaurus ellioti, Luoyanggia liudianensis, Microraptor zhaoianus

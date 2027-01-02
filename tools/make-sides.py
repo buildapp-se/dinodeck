@@ -1,11 +1,11 @@
 """One side-view silhouette per animal, for the size picture: public/img/side/<id>.svg and the heights in src/side.ts.
 
-    uv run --with opencv-python-headless --with numpy tools/make-sides.py <folder for the downloads, outside the repo>
+    uv run --with opencv-python-headless --with numpy tools/make-sides.py <folder for the downloads, outside the repo> [only these ids]
 
 The shapes are PhyloPic images marked CC0 or Public Domain Mark. The downloaded SVG is untrusted: only the path data is
 read, with a pattern that lets nothing but numbers and path letters through, and it is drawn anew as one small path.
 `flip` turns an animal that faces right. A few are posed anew (a raised tail or neck laid down, a curled body rolled out),
-so that the animal is as long as its ruler. Four flyers have no free shape with the wings out: theirs is our own painting's.
+so that the animal is as long as its ruler. Those measured across the wings are seen from the front, tip to tip.
 Those in HAND are drawn by hand, because every shape to borrow contradicted what the page says about the animal or lost what is special about it.
 """
 import json,math,re,sys,urllib.request
@@ -16,7 +16,6 @@ ROOT=Path(__file__).resolve().parent.parent
 RAW=Path(sys.argv[1]).resolve()
 if ROOT in RAW.parents or RAW==ROOT: sys.exit('put the downloads outside the repo')
 RAW.mkdir(parents=True,exist_ok=True)
-OWN=['anurognathus','yi-qi','kunpengopterus','nyctosaurus']
 
 def fetch(uuid):
     f=RAW/f'{uuid}.svg'
@@ -46,7 +45,7 @@ P={
 # Drawn by hand in a 1000 wide space, head to the left: 't' is a limb or a body as (x, y, half its thickness), 's' a rounded shape, 'p' one with corners.
 # Proportions from the texts and figures in Mateus et al. 2009 and Costa & Mateus 2019 (Miragaia), Zhang 1988 as told by Wikipedia (Shunosaurus),
 # Costa & Mateus 2019 and the mounted skeleton in Berlin (Kentrosaurus), Salgado & Bonaparte 1991 (Amargasaurus), Motani et al. 2015 (Cartorhynchus),
-# Witton & Naish 2008 (Quetzalcoatlus), Codorniú et al. 2013 (Pterodaustro), Currie et al. 2008 (Pachyrhinosaurus), Sampson et al. 2010 (Kosmoceratops),
+# Witton & Naish 2008 (Quetzalcoatlus), our own paintings (Anurognathus, Kunpengopterus, Nyctosaurus, Yi qi), Codorniú et al. 2013 (Pterodaustro), Currie et al. 2008 (Pachyrhinosaurus), Sampson et al. 2010 (Kosmoceratops),
 # NHM (Pachycephalosaurus), Street & Caldwell 2016 (Mosasaurus), Wilson & Chin 2014 (Hesperornis) and Riguetti et al. 2022 (Jakapil).
 def spikes(pts,w): # small triangles standing on a line: (x, y, height, lean)
     return [('p',[(x-w*h/40,y+8),(x+lean,y-h),(x+w*h/40,y+8)]) for x,y,h,lean in pts]
@@ -112,6 +111,39 @@ HAND={
  ('t',[(500,330,28),(500,380,36),(500,440,28),(500,492,12)]),
  ('t',[(500,334,24),(499,270,15),(496,200,14),(488,150,16)]),
  ('p',[(262,44),(390,76),(436,84),(446,62),(474,58),(502,82),(514,122),(504,152),(476,162),(428,142),(340,88)]),
+],
+'anurognathus':[
+ *both(('p',[(500,190),(440,188),(400,196),(310,96),(230,84),(120,110),(40,160),(0,212),(70,226),(160,262),(250,300),(340,352),(420,404),(468,420),(500,400)]),
+  ('p',[(318,104),(302,62),(312,62),(336,112)]),('p',[(300,102),(276,68),(286,64),(318,100)]),
+  ('t',[(474,390,15),(446,430,9),(440,462,6),(428,474,5)])),
+ ('t',[(500,190,50),(500,270,58),(500,360,40),(500,410,16),(500,446,5)]),
+ ('s',[(402,142),(424,100),(470,84),(530,84),(576,100),(598,142),(570,182),(500,196),(430,182)]),
+ ('t',[(434,98,24),(438,98,24)]),('t',[(566,98,24),(562,98,24)]),
+],
+'kunpengopterus':[
+ *both(('p',[(500,226),(440,226),(396,238),(318,150),(220,140),(100,186),(0,262),(100,268),(200,290),(290,326),(380,384),(450,440),(500,420)]),
+  ('p',[(326,160),(306,116),(317,114),(344,166)]),('p',[(310,158),(278,122),(289,116),(326,154)]),('p',[(304,160),(260,138),(268,130),(318,156)]),
+  ('t',[(480,410,14),(452,456,8),(448,496,5),(434,508,5)])),
+ ('t',[(500,226,32),(500,290,40),(500,380,30),(500,430,14),(506,520,8),(522,610,6),(544,690,3)]),
+ ('t',[(500,230,26),(499,160,18),(490,72,22)]),
+ ('p',[(296,90),(304,80),(360,66),(414,52),(446,28),(482,18),(514,32),(522,64),(506,92),(470,104),(410,100),(350,100),(304,100)]),
+],
+'nyctosaurus':[
+ *both(('p',[(500,392),(446,386),(402,396),(350,350),(250,352),(120,384),(0,436),(120,424),(250,412),(350,424),(430,458),(470,488),(500,470)]),
+  ('t',[(488,468,9),(474,506,6),(470,532,4)])),
+ ('t',[(500,396,24),(500,430,29),(500,474,18),(500,494,5)]),
+ ('t',[(500,400,18),(499,356,13),(494,316,16)]),
+ ('p',[(372,338),(430,316),(462,300),(486,290),(510,298),(516,318),(502,336),(470,342),(430,342)]),
+ ('t',[(500,304,12),(532,216,9),(560,110,7),(582,6,3)]),('t',[(516,262,9),(580,226,7),(680,190,3)]),
+],
+'yi-qi':[
+ *both(('p',[(500,206),(450,206),(392,246),(262,142),(150,138),(60,160),(0,204),(44,218),(92,262),(118,352),(190,316),(280,318),(370,352),(440,420),(500,420)]),
+  ('t',[(262,148,8),(190,250,7),(112,362,4)]),
+  ('p',[(272,150),(250,106),(262,106),(290,154)]),('p',[(254,148),(222,112),(234,106),(274,148)]),
+  ('t',[(470,400,42),(446,466,26),(464,530,12),(454,580,9)]),('p',[(446,574),(424,596),(400,604),(480,604),(464,574)])),
+ ('t',[(500,212,46),(500,290,58),(500,380,50),(500,430,24)]),
+ ('t',[(500,220,36),(500,166,28),(494,116,32)]),
+ ('p',[(388,126),(398,112),(436,94),(466,76),(506,70),(534,90),(538,122),(516,150),(470,156),(420,150),(394,142)]),
 ],
 'pterodaustro':[
  *both(('p',[(500,232),(440,222),(372,212),(302,188),(200,208),(90,246),(0,300),(100,290),(200,278),(300,280),(390,302),(440,344),(464,388),(500,330)]),
@@ -317,15 +349,10 @@ def trace(im):
         d+='z'
     return d,H
 
-def painting(id):
-    a=cv2.imread(str(ROOT/f'public/img/{id}.webp'),cv2.IMREAD_UNCHANGED)[:,:,3]
-    a=(cv2.resize(a,None,fx=3,fy=3)>128).astype(np.uint8)*255
-    return trace(np.pad(a,60))
-
 OUT=ROOT/'public/img/side'; OUT.mkdir(parents=True,exist_ok=True)
 heights={}
-for id in [*P,*OWN,*HAND]:
-    d,h=painting(id) if id in OWN else handmade(id) if id in HAND else outline(id)
+for id in sys.argv[2:] or [*P,*HAND]:
+    d,h=handmade(id) if id in HAND else outline(id)
     (OUT/f'{id}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 {h}"><path fill="#4a4438" fill-rule="evenodd" d="{d}"/></svg>\n',newline='\n')
     heights[id]=h/1000
 src=(ROOT/'src/side.ts').read_text('utf8')

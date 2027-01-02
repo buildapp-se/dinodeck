@@ -6,7 +6,7 @@ interface Thing {
   /** Metres for a length, kilos for a weight. */
   size: number;
   name: Record<Lang, readonly [one: string, many: string]>;
-  /** Width and height of the drawing. For a length, width : height is the real thing's. */
+  /** Width and height of the drawing. For a length, width : height is the real thing's, but for the pencil: a true one is a hairline beside a child. */
   box: readonly [number, number];
   /** Empty strip at each end of the drawing, left out so that the thing is as long as its place in the row. */
   edge?: number;
@@ -36,7 +36,7 @@ export const LONG: readonly Thing[] = [
   { size: 0.3, name: { sv: ['en linjal', 'linjaler'], en: ['a ruler', 'rulers'] }, box: [60, 9], art: '<rect x="1" y=".6" width="58" height="7.8" rx="1.5" fill="#c2412d" stroke="#7a2417" stroke-width="1.2"/><path d="M5 1.2v3.8M10 1.2v2.2M15 1.2v2.2M20 1.2v3.8M25 1.2v2.2M30 1.2v3.8M35 1.2v2.2M40 1.2v3.8M45 1.2v2.2M50 1.2v2.2M55 1.2v3.8" stroke="#fff" stroke-width="1"/>' },
   { size: 0.225, name: { sv: ['en bilderbok', 'bilderböcker'], en: ['a picture book', 'picture books'] }, box: [22, 15], art: '<rect x=".3" y=".3" width="21.4" height="14.4" rx="1" fill="#2d6ca8"/><path d="M.3 1.300c0-.6.4-1 1-1H3v14.400H1.300c-.6 0-1-.4-1-1z" fill="#1e4c78"/><circle cx="12.5" cy="6" r="3.6" fill="#e9b62f"/><path d="M5 12h15" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>' },
   { size: 0.2, name: { sv: ['en banan', 'bananer'], en: ['a banana', 'bananas'] }, box: [20, 7], art: '<path d="M1 1.5c3 3 13 3.5 17-.8l1.5.6C17 7.5 4.5 8 .5 2.8z" fill="#e9b62f" stroke="#8a5a12" stroke-width=".5"/>' },
-  { size: 0.175, name: { sv: ['en blyertspenna', 'blyertspennor'], en: ['a pencil', 'pencils'] }, box: [35, 3], art: '<path d="M0 .3h3v2.400H0z" fill="#e08a8a"/><path d="M3 .3h1.500v2.400H3z" fill="#8a8f96"/><path d="M4.5.3H30v2.400H4.500z" fill="#e3a43c"/><path d="M4.5 1.100H30v.8H4.500z" fill="#c98a1e"/><path d="M30 .3l5 1.2-5 1.200z" fill="#f0d3a0"/><path d="M33 1l2 .5-2 .5z" fill="#2e2a20"/>' },
+  { size: 0.175, name: { sv: ['en blyertspenna', 'blyertspennor'], en: ['a pencil', 'pencils'] }, box: [35, 7], art: '<rect x=".3" y=".4" width="5" height="6.2" rx="1.5" fill="#e08a8a" stroke="#7a4a12" stroke-width=".6"/><path d="M5 .4h2v6.200H5z" fill="#8a8f96"/><path d="M7 .4h19v6.200H7z" fill="#e9b62f" stroke="#7a4a12" stroke-width=".6"/><path d="M7 2.500h19v2H7z" fill="#c98a1e"/><path d="M26 .4l9 3.100-9 3.100z" fill="#f0d3a0" stroke="#7a4a12" stroke-width=".6" stroke-linejoin="round"/><path d="M31.500 2.300l3.500 1.200-3.500 1.200z" fill="#2e2a20"/>' },
 ];
 
 /** Heaviest first: a big African elephant (the same seven tonnes as in the cards' own texts), a car, a riding horse, a grown-up, a child of eight, a cat, a carton of milk, an egg, a mouse. */

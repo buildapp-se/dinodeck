@@ -9,11 +9,11 @@ export interface Side {
   h: number;
   /** Set when no free silhouette of the animal itself exists: the relative whose shape this is. */
   from?: string | L;
-  /** The image on phylopic.org/images/<id>. Left out: drawn by hand, or the outline of our own painting, whose wings are spread. */
+  /** The image on phylopic.org/images/<id>. Left out: drawn by hand. */
   image?: string;
 }
 
-/** Fifteen are drawn by hand in tools/make-sides.py (HAND), because every free shape contradicted the page or lost what is special about the animal. Six borrowed ones are changed by hand: Borealopelta, Dilophosaurus and Einiosaurus got their spikes, crest and horn, Baryonyx and Mononykus their claw, Scelidosaurus its plates. */
+/** Nineteen are drawn by hand in tools/make-sides.py (HAND), because every free shape contradicted the page or lost what is special about the animal. Six borrowed ones are changed by hand: Borealopelta, Dilophosaurus and Einiosaurus got their spikes, crest and horn, Baryonyx and Mononykus their claw, Scelidosaurus its plates. */
 export const SIDES: Record<string, Side> = {
   'tyrannosaurus-rex': { h: 0.301, image: '6a38b924-85c4-46b6-a04a-0e53f2f4d77f' },
   triceratops: { h: 0.427, image: 'c85d760c-f4ec-466b-906f-e9f43e7a1406' },
@@ -57,7 +57,7 @@ export const SIDES: Record<string, Side> = {
   quetzalcoatlus: { h: 0.584 },
   shonisaurus: { h: 0.248, image: '37684912-714b-473e-9aba-5d48add6c8da' },
   cryolophosaurus: { h: 0.495, image: '6655838b-ba6a-4889-92f4-879444d1b931' },
-  anurognathus: { h: 0.706 },
+  anurognathus: { h: 0.418 },
   liopleurodon: { h: 0.32, image: 'e9040105-d131-40ed-acfb-7399a9771669' },
   amargasaurus: { h: 0.269 },
   ouranosaurus: { h: 0.372, image: '2d16ee00-8793-4c02-8208-94ed13b35dfe' },
@@ -72,15 +72,15 @@ export const SIDES: Record<string, Side> = {
   shunosaurus: { h: 0.28 },
   miragaia: { h: 0.355 },
   monolophosaurus: { h: 0.421, image: 'f6a21095-26cf-4a32-8943-832fdcf34783' },
-  'yi-qi': { h: 0.745 },
+  'yi-qi': { h: 0.535 },
   epidexipteryx: { h: 0.793, image: 'c1e18ba4-2b9c-46a8-9e6d-4082fe3d61f6' },
-  kunpengopterus: { h: 0.711 },
+  kunpengopterus: { h: 0.643 },
   pachyrhinosaurus: { h: 0.433 },
   archelon: { h: 0.617, image: '84447dd6-0a90-44ac-96d6-8668be2709a4' },
   einiosaurus: { h: 0.528, from: 'Centrosaurus', image: '141e2aa7-d6a2-4b28-a347-322f7fbe5f9c' },
   kosmoceratops: { h: 0.44 },
   pterodaustro: { h: 0.414 },
-  nyctosaurus: { h: 0.71 },
+  nyctosaurus: { h: 0.535 },
   caudipteryx: { h: 0.674, from: 'Luoyanggia', image: 'f8df3f09-64ed-4982-8b96-ffc4996c22d1' },
   mononykus: { h: 0.643, from: 'Shuvuuia', image: 'e175b06d-60c1-4d0b-8596-fd2543738d19' },
   hesperornis: { h: 0.201 },
