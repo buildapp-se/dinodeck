@@ -33,7 +33,7 @@ import { renderPaint, showPainted } from './paintView.ts';
 import { MOON, sleeper } from './after.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
-import type { Diet, Dino, Group, Lang } from './dinos.ts';
+import type { Diet, Dino, Group, Lang, Period } from './dinos.ts';
 import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, clueHtml, roarSrc } from './cute.ts';
 import { capital, colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
@@ -741,6 +741,9 @@ function nestHtml(): string {
   return `<section class="mine-row nest"><h2>${t(l, 'babies')}</h2><p role="status">${state.hatched.length} / ${Object.keys(BABIES).length}</p><ul>${babies.join('')}${eggs.join('')}</ul><p class="baby-fact" aria-live="polite" hidden></p></section>`;
 }
 
+/** The best known animal of each period stands for it on its filter: the three landscapes look alike when they are small. */
+const STAR: Record<Period, string> = { triassic: 'coelophysis', jurassic: 'stegosaurus', cretaceous: 'tyrannosaurus-rex' };
+
 /** The collection: every animal in a grid (locked ones as dark shapes that lead to their challenge), a search field and filters. */
 function renderFavorites(): void {
   const l = lang();
@@ -762,7 +765,7 @@ function renderFavorites(): void {
       <input type="search" id="q" class="search" placeholder="${t(l, 'search')}" aria-label="${t(l, 'searchLabel')}" autocomplete="off" enterkeyhint="search">
       <div class="filters">
         <div><button type="button" class="pick" data-f="fav" aria-pressed="${filter.fav}"><span class="pick-pic" data-pic="fav">${icon('heart')}</span>${t(l, 'favorites')}</button>${GROUPS.map((g) => pick('group', g, groupName(l, g), `<img src="${sideSrc(shape[g])}" alt="">`)).join('')}</div>
-        <div>${PERIODS.map((p) => pick('period', p, periodName(l, p), `<img src="img/bg-${p}-thumb.webp" alt="">`)).join('')}</div>
+        <div>${PERIODS.map((p) => pick('period', p, periodName(l, p), `<img${isOpen(byId.get(STAR[p])!) ? '' : ' class="shade"'} src="${artSrc(STAR[p], state.cute)}" alt="">`)).join('')}</div>
         <div>${DIETS.map((d) => pick('diet', d, dietName(l, d), drawMeal({ pics: food[d] }))).join('')}</div>
       </div>
       </details>
@@ -802,6 +805,7 @@ function renderFavorites(): void {
     if (key === 'fav') filter.fav = !filter.fav;
     else (filter[key] as string) = filter[key] === btn.dataset.v ? '' : btn.dataset.v!;
     view.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === 'fav' ? filter.fav : filter[b.dataset.f as 'period'] === b.dataset.v)));
+    if (btn.getAttribute('aria-pressed') === 'true') say(key === 'fav' ? 'favourites' : `${key}-${btn.dataset.v}`); // the word on it, for a child who cannot read it
     draw();
   });
   view.querySelector('.collection')!.addEventListener('click', (e) => {

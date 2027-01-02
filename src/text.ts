@@ -183,9 +183,9 @@ export const UI = {
   language: { sv: 'Språk', en: 'Language' },
   thisLang: { sv: 'Svenska', en: 'English' },
   reset: { sv: 'Nollställ samlingen', en: 'Reset the collection' },
-  resetSure: {
-    sv: 'Tryck igen för att ta bort vunna kort, favoriter, scenen och målningarna',
-    en: 'Tap again to remove won cards, favourites, the scene and the paintings',
+  gateReset: {
+    sv: 'För vuxna: svara för att ta bort vunna kort, ungar, favoriter, scenen och målningarna. Det går inte att ångra.',
+    en: 'For grown-ups: answer to remove won cards, babies, favourites, the scene and the paintings. This cannot be undone.',
   },
   resetDone: { sv: 'Samlingen är nollställd', en: 'The collection has been reset' },
   playTime: { sv: 'Speltid', en: 'Play time' },
@@ -374,8 +374,8 @@ export function when(lang: Lang, d: Pick<Dino, 'period' | 'fromMya' | 'toMya'>):
 /** What a child may type in the collection's search instead of a name: the kind of animal, what it ate, its time. */
 const WORDS: Record<Group | Diet, Record<Lang, string>> = {
   dinosaur: { sv: 'dinosaurie dinosaurier', en: 'dinosaurs' },
-  pterosaur: { sv: 'flygödla flygödlor flygreptiler flyga flyger', en: 'flying reptiles pterosaurs fly flies' },
-  marine: { sv: 'havsreptiler havsödlor simma simmar', en: 'sea reptiles marine swim swims swimming' },
+  pterosaur: { sv: 'flygödla flygödlor flygreptiler flyga flyger flygande', en: 'flying reptiles pterosaurs fly flies' },
+  marine: { sv: 'havsreptiler havsödlor', en: 'sea reptiles marine' },
   carnivore: { sv: 'köttätare kött rovdjur', en: 'meat-eaters meateaters carnivores' },
   herbivore: { sv: 'växtätare växter gräsätare', en: 'plant-eaters planteaters plants herbivores' },
   piscivore: { sv: 'fiskätare fisk', en: 'fish-eaters fisheaters' },

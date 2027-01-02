@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
+import { TRAITS, traitWords } from './traits.ts';
 import type { Lang } from './dinos.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
 
@@ -59,9 +60,9 @@ test('search also takes the words for a kind of animal, its food and its time, i
 test('the words a child uses for what animals do and how big they are find the group first', () => {
   const where = (f: (d: (typeof DINOS)[number]) => boolean): string[] => DINOS.filter(f).map((d) => d.id);
   for (const q of ['flyga', 'flyger', 'flyg']) assert.deepEqual(ids({ q }), where((d) => d.group === 'pterosaur'), q);
-  for (const q of ['simma', 'simmar']) assert.deepEqual(ids({ q }), where((d) => d.group === 'marine'), q);
+  for (const q of ['simma', 'simmar']) assert.deepEqual(ids({ q }), where((d) => d.group === 'marine' || d.id === 'hesperornis'), q);
   assert.deepEqual(ids({ q: 'fly' }, [], 'en'), where((d) => d.group === 'pterosaur'));
-  assert.deepEqual(ids({ q: 'swimming' }, [], 'en'), where((d) => d.group === 'marine'));
+  assert.deepEqual(ids({ q: 'swimming' }, [], 'en'), where((d) => d.group === 'marine' || d.id === 'hesperornis'));
   for (const q of ['störst', 'stor', 'Storst']) assert.equal(ids({ q })[0], 'argentinosaurus', q);
   assert.equal(ids({ q: 'biggest' }, [], 'en')[0], 'argentinosaurus');
   assert.equal(ids({ q: 'minst' })[0], 'anurognathus');
@@ -76,7 +77,7 @@ test('search forgives a wrong, missing or extra letter in a name, the nearest na
   assert.deepEqual(ids({ q: 'xyzxyz' }), []);
 });
 
-test('search knows everyday words and the words in the texts, and a name comes before a text', () => {
+test('search knows what an animal had or did, set by hand, and not what its card only mentions', () => {
   const has = (q: string, want: string[], lang: Lang = 'sv'): void => want.forEach((id) => assert.ok(ids({ q }, [], lang).includes(id), `${q}: ${id}`));
   has('fisk', ['mosasaurus', 'microraptor', 'deinocheirus', 'baryonyx']);
   has('långhals', ['diplodocus', 'brachiosaurus', 'argentinosaurus']);
@@ -84,6 +85,12 @@ test('search knows everyday words and the words in the texts, and a name comes b
   has('horn', ['triceratops', 'carnotaurus', 'styracosaurus']);
   has('fjäder', ['velociraptor', 'microraptor']);
   has('pansar', ['ankylosaurus', 'borealopelta']);
+  has('fjädrar', ['oviraptor']);
+  for (const [q, lang] of [['långhals', 'sv'], ['lång hals', 'sv'], ['longneck', 'en']] as const) assert.ok(!ids({ q }, [], lang).some((id) => ['giganotosaurus', 'carnotaurus'].includes(id)), q);
+  for (const [q, lang] of [['fjädrar', 'sv'], ['feathers', 'en']] as const) assert.ok(!ids({ q }, [], lang).includes('quetzalcoatlus'), q);
+  for (const [wrong, q] of [['fjädar', 'fjädrar'], ['pannsar', 'pansar'], ['långhalls', 'långhals']] as const) assert.deepEqual(ids({ q: wrong }), ids({ q }), wrong);
+  assert.deepEqual(ids({ q: 'tre horn' }), ['triceratops']);
+  for (const row of TRAITS) for (const id of row) assert.ok(DINOS.some((d) => d.id === id) && traitWords('sv', id).length && traitWords('en', id).length, id);
   has('segel', ['spinosaurus', 'ouranosaurus']);
   has('feather', ['velociraptor'], 'en');
   has('long neck', ['diplodocus'], 'en');

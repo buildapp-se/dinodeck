@@ -274,7 +274,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .pick:active { transform: scale(.95); }
 .pick-pic { display: flex; align-items: center; justify-content: center; gap: 2px; width: calc(100% - 4px); height: 46px; padding: 5px; border-radius: 10px; background: var(--page); overflow: hidden; }
 .pick-pic > * { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 100%; object-fit: contain; }
-.pick-pic[data-pic='period'] { padding: 0; } .pick-pic[data-pic='period'] img { width: 100%; object-fit: cover; }
+.pick-pic[data-pic='period'] { padding: 2px 5px; } .pick-pic .shade { filter: brightness(0); opacity: .8; }
+[data-v='triassic'] .pick-pic { background: #e6bd9c; } [data-v='jurassic'] .pick-pic { background: #c3d5a8; } [data-v='cretaceous'] .pick-pic { background: #f0e08a; }
 .pick-pic[data-pic='fav'] { color: var(--heart); } .pick-pic[data-pic='fav'] svg { fill: currentColor; height: 32px; }
 .pick[aria-pressed='true'] { background: var(--forest); color: var(--card); box-shadow: 0 0 0 3px var(--forest); }
 .found-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-right: 16px; }
