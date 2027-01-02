@@ -19,7 +19,7 @@ CUT = {
     'stegosaurus': (0.452, 0.221, 0.179),
     'brachiosaurus': (0.090, 0.092, 0.131),
     'velociraptor': (0.205, 0.890, 0.125),
-    'diplodocus': (0.884, 0.301, 0.123),
+    'diplodocus': (0.800, 0.270, 0.110),
     'ankylosaurus': (0.884, 0.161, 0.116),
     'pteranodon': (0.329, 0.246, 0.249),
     'spinosaurus': (0.502, 0.221, 0.192),

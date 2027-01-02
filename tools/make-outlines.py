@@ -54,8 +54,8 @@ def animal(name: str) -> tuple[Image.Image, str | None]:
     out = out.crop(d)
     scale = LONGEST / max(out.size)
     out = out.resize((round(out.width * scale), round(out.height * scale)), Image.Resampling.LANCZOS)
-    # A leak empties the body; a drawing that grew past the painting would sit wrong in the scene.
-    problem = None if 0.85 < fill < 1.2 else f"silhouette fills its box {fill:.0%} as densely as the painting's"
+    # A leak empties the body; a drawing that grew past the painting would sit wrong in the scene. A whip tail (Diplodocus) is nearly all contour and fills more.
+    problem = None if 0.85 < fill < 1.3 else f"silhouette fills its box {fill:.0%} as densely as the painting's"
     return out, problem
 
 
