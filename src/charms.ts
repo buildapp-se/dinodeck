@@ -11,6 +11,8 @@ const PETALS = ['#ff6f9f', '#ffd23f', '#7d8cf2', '#ff8a4c', '#fffaf0'] as const;
 /** One of each colour. */
 export const MOST_WORN = PETALS.length;
 export const charmOf = (d: Pick<Dino, 'period'>): keyof typeof CHARM => (d.period === 'cretaceous' ? 'flower' : 'leaf');
+/** The colour of the nth flower, and gold for one who has them all. */
+export const petalOf = (n: number): string => PETALS[n] ?? '#ffcf33';
 /** Without a colour of its own it takes --petal from the page. */
 export const charmSvg = (d: Pick<Dino, 'period'>, petal = 'var(--petal)'): string => `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 40 40">${CHARM[charmOf(d)].replace('var(--petal)', petal)}</svg>`;
 
@@ -41,7 +43,7 @@ async function paint(img: HTMLImageElement, d: Dino, n: number, look: Look): Pro
   const g = canvas.getContext('2d');
   if (!g) throw new Error('No canvas');
   g.drawImage(img, 0, 0);
-  const size = 0.16 * canvas.width; // as .worn i in style.css
+  const size = 0.19 * canvas.width; // as .worn i in style.css
   for (const { x, y, petal } of charmsOn(img, look, n)) {
     const one = new Image();
     one.src = `data:image/svg+xml,${encodeURIComponent(charmSvg(d, petal))}`;

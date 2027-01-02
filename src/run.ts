@@ -37,7 +37,7 @@ const GOLD = 1.05;
 const GOLD_H = 0.88;
 const GOLD_MS = 45;
 /** And only one that was waited for: a press this soon after another is hammering. */
-const NEAT_MS = 700;
+const NEAT_MS = 1100;
 /** A trail hangs along one jump (or a double one), and this much of it is a whole one: for the child who wants more than food. Nothing is lost without it. */
 const TRAIL = [0.2, 0.35, 0.5, 0.65, 0.8] as const;
 export const WHOLE = 4;
@@ -46,6 +46,8 @@ const TRAIL_H = 0.3;
 /** Ms between two things, at least and at most, and at most in a run that has a trail as well: it must not be longer for that. */
 const GAP = [2100, 2700, 2300] as const;
 const AHEAD_MS = 8000;
+/** Nothing further off than this is in the picture. */
+const SIGHT_MS = 4500;
 const BEHIND_MS = 4000;
 
 export type Kind = 'low' | 'high' | 'top' | 'mud' | 'log' | 'river' | 'gold' | 'trail';
@@ -113,7 +115,7 @@ function arc(run: Run): { off: number; high: number }[] {
   return TRAIL.map((t) => ({ off: (t - 0.5) * path.length * 10, high: path[Math.round(t * path.length)]! }));
 }
 
-/** Adds what comes next. Dealt from a bag with one thing in the way in it: mostly high food for one who jumps, mostly low for one who only watches, so that run ends too. */
+/** Adds what comes next. Dealt from a bag with one thing in the way in it. */
 function fill(run: Run): void {
   const { log, river, double } = run.has;
   const ends = (): Item => run.items.filter((i) => i.kind !== 'gold').at(-1)!;
@@ -121,11 +123,12 @@ function fill(run: Run): void {
     if (!run.bag.length) {
       const way = (['log', 'river'] as const).filter((k) => run.has[k]);
       const block: Kind = way.length && run.random() < 0.75 ? way[Math.floor(run.random() * way.length)]! : 'mud';
-      run.bag = shuffle(run.random, run.jumped ? ['low', 'low', 'high', double ? 'top' : 'high', 'high', block] : ['low', 'low', 'low', 'high', block]);
+      run.bag = shuffle(run.random, ['low', 'low', 'high', double ? 'top' : 'high', 'high', block]);
       // What is new in this run comes at once.
       if (run.items.length === 2) run.bag = [...(log || river ? run.bag.filter((k) => k !== block) : run.bag), ...(log ? ['log' as const] : river ? ['river' as const] : double ? ['top' as const] : [])];
       // And what is in the way comes before the last piece, with its gold over it.
-      if (run.items.length === 2 && run.bag[0] === block) run.bag.splice(2, 0, run.bag.shift()!);
+      const late = run.bag.indexOf(block);
+      if (run.items.length === 2 && (late === 0 || late === 1)) run.bag.splice(2, 0, ...run.bag.splice(late, 1));
       if (run.items.length === 2 && run.has.trail) run.bag.splice(2, 0, 'trail'); // one in a run, or it gets long
     }
     const kind = run.bag.pop()!;
@@ -180,6 +183,13 @@ export function lesson(run: Run): { item: Item; left: number } | null {
   return item ? { item, left: item.at - run.now } : null;
 }
 
+/** So near its top (a share of a jump) a jump is well timed. */
+const FINE = 0.88;
+/** So many well-timed jumps in a run fill the flower. A whole trail or the golden piece does it alone. */
+export const FILL = 3;
+/** What a jump that was waited for is at its top over, since `before`. */
+export const timed = (run: Run, before: number): Item[] => (run.neat && run.h > FINE ? run.items.filter((i) => (i.kind === 'high' || i.kind === 'top' || i.kind === 'mud' || i.kind === 'log') && i.at > before && i.at <= run.now) : []);
+
 /** The puddles and logs it has got over since `before`, with dry feet and without touching. */
 export const cleared = (run: Run, before: number): Item[] => run.items.filter((i) => (i.kind === 'mud' || i.kind === 'log') && !i.done && i.at + MUD_MS > before && i.at + MUD_MS <= run.now);
 
@@ -203,6 +213,8 @@ export function step(run: Run, dt: number, pace = 1): Item[] {
   fill(run);
   if (run.eaten >= GOAL) return [];
   for (const i of run.items) if (isFood(i) && !i.done && !i.lost && run.now - i.at > run.near[1]) { i.lost = true; run.missed++; }
+  // One who only watches gets the food that is not in sight yet in front of its mouth: that run ends too.
+  if (!run.jumped && run.missed) for (const i of run.items) if (isFood(i) && i.at - run.now > SIGHT_MS) i.kind = 'low';
   const reach = REACH + (run.jumped ? 0.5 * run.missed : 0);
   const away = (i: Item): number => Math.abs(i.at - run.now);
   const met = run.items.filter((i) => !i.done && (
