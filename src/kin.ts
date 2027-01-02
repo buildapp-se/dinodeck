@@ -70,11 +70,14 @@ export interface Related {
 /** Two to four animals to go on to: up to two relatives, and others from the same period whose years overlap: found in the same country first, then sea with sea and flyer with flyer, then the closest in time. */
 export function related(d: Dino, dinos: readonly Dino[]): Related {
   const others = dinos.filter((o) => o.id !== d.id);
-  let kin = others.filter((o) => shared(d, o) > 0).sort((a, b) => shared(d, b) - shared(d, a) || LINE[a.id]!.length - LINE[b.id]!.length || sizeGap(d, a) - sizeGap(d, b)).slice(0, 2);
+  const near = others.filter((o) => shared(d, o) > 0).sort((a, b) => shared(d, b) - shared(d, a) || LINE[a.id]!.length - LINE[b.id]!.length || sizeGap(d, a) - sizeGap(d, b));
+  let kin = near.slice(0, 2);
   const sameTime = others
     .filter((o) => !kin.includes(o) && o.period === d.period && overlap(d, o) >= 0)
     .sort((a, b) => Number(sameLand(d, b)) - Number(sameLand(d, a)) || Number(d.group !== 'dinosaur' && b.group === d.group) - Number(d.group !== 'dinosaur' && a.group === d.group) || together(d, b) - together(d, a) || sizeGap(d, a) - sizeGap(d, b))
     .slice(0, 4 - kin.length);
+  // Few lived at the same time: more relatives fill the row.
+  kin = near.filter((o) => !sameTime.includes(o)).slice(0, 4 - sameTime.length);
   const seaOnly = !kin.length && d.group === 'marine';
   if (seaOnly) {
     kin = others.filter((o) => o.group === 'marine' && !sameTime.includes(o)).sort((a, b) => sizeGap(d, a) - sizeGap(d, b)).slice(0, 2);

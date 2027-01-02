@@ -25,5 +25,6 @@ test('"lived at the same time" holds: same period and overlapping years. "Relati
   const of = (id: string) => DINOS.find((d) => d.id === id)!;
   assert.ok(overlap(of('tyrannosaurus-rex'), of('stegosaurus')) < 0);
   assert.deepEqual(related(of('stegosaurus'), DINOS).kin.map((d) => d.id).sort(), ['kentrosaurus', 'miragaia']);
+  assert.equal(related(of('spinosaurus'), DINOS).kin.length, 4); // nobody else lived then: relatives fill the row
   assert.equal(related(of('mosasaurus'), DINOS).seaOnly, true);
 });
