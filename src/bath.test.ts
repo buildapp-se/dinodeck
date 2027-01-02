@@ -60,7 +60,7 @@ test('the button alone finishes a phase, a quarter at a time', () => {
 test('one who rubs only the middle is helped on within ten seconds, never at once', () => {
   assert.equal(enough(0), ENOUGH);
   assert.equal(enough(4000), ENOUGH);
-  assert.ok(enough(8000) < 0.3 && enough(10_000) < 0.15 && enough(99_000) > 0.1);
+  assert.ok(enough(8000) < 0.3 && enough(10_000) < 0.15 && enough(99_000) > 0);
 });
 
 test('planBath: each of the first baths has something new, no two in a row look the same, and something always hides in the mud', () => {

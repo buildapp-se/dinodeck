@@ -26,7 +26,7 @@ import { burstHtml, renderLevelPicker } from './challengeView.ts';
 import type { Level } from './challenge.ts';
 import { attachHold, renderParent } from './parentView.ts';
 import { canRun } from './run.ts';
-import { renderRun } from './runView.ts';
+import { renderRun, type GameContext } from './runView.ts';
 import { renderScene } from './sceneView.ts';
 import { PAINT_KEY, paintStore } from './paint.ts';
 import { renderPaint, showPainted } from './paintView.ts';
@@ -34,7 +34,7 @@ import { MOON, sleeper } from './after.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang, Period } from './dinos.ts';
-import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
+import { KEY, NO_GAMES, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite, type Games } from './state.ts';
 import { artSrc, babySrc, clueHtml, roarSrc } from './cute.ts';
 import { capital, colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
 import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
@@ -243,6 +243,18 @@ function readPart(l: Lang, d: Dino, sentence: string): string {
   return sentence;
 }
 
+/** What Spring and Bada share: the animal as the child has painted it, and how far it has come. */
+const gameWith = (d: Dino): GameContext => {
+  const past = (): Games => state.games[d.id] ?? NO_GAMES;
+  return {
+    lang: lang(), dino: d, back: paintFrom, scene: sceneLink(d), roar, quiet, past,
+    showArt: (img) => showPainted(img, d.id, paintings.of(d.id), artSrc(d.id, state.cute)),
+    read: (text) => readPart(lang(), d, text),
+    aloud: (box) => { const read = box.querySelector<HTMLElement>('[data-read]'); if (read) readOut(read); },
+    keep: (change) => update(() => { state.games = { ...state.games, [d.id]: { ...past(), ...change } }; }),
+  };
+};
+
 /** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. Each has its picture. */
 function didYouKnow(l: Lang, d: Dino): string {
   const facts = d.facts.map((f) => f[l]);
@@ -396,10 +408,11 @@ const tell = (id: string, key: string): boolean => {
 };
 
 const NAME_MS = 1500;
-const sayName = (id: string): void => { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); };
-/** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. `named`: then its name, soon enough to be heard before the next find. */
-function roar(id: string, picture: HTMLElement, named = false): void {
-  const name = (): void => { if (named && picture.isConnected) sayName(id); };
+/** `then`: when it has been heard, and nothing else has been played since. */
+const sayName = (id: string, then?: () => void): void => { if (!state.muted) playLines([[`audio/${id}-say-${lang()}.mp3`]], () => true, undefined, then); };
+/** The film roar, and a small jump so the tap is seen as well as heard. With the sound off, the jump alone. `named`: then its name, soon enough to be heard before the next find, and `then` what comes after that. */
+function roar(id: string, picture: HTMLElement, named = false, then?: () => void): void {
+  const name = (): void => { if (named && picture.isConnected) sayName(id, then); };
   if (!state.muted) play(roarSrc(id, state.cute), (elapsed) => { setTimeout(() => { if (elapsed() !== null) name(); }, NAME_MS); }, name);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   picture.animate([{ transform: 'none' }, { transform: 'scale(1.07) rotate(-2deg)' }, { transform: 'none' }], { duration: 350, composite: 'add' }); // added to the place and turn an animal in the scene already has
@@ -1047,6 +1060,7 @@ function render(visit = true): void {
   if (visit && !parentOpen && due() && !asleep()) update(() => { state.sleptOn = today(); });
   showMoon();
   if (view.querySelector('.read-all [aria-pressed="true"]')) quiet(); // the page being read is left
+  if (visit && /^#\/(spring|bada)\//.test(before)) quiet(); // and so is the end of a game
   if (before.startsWith('#/dino/')) pageTops.set(before, view.scrollTop);
   nav.hidden = asleep() && !parentOpen;
   if (nav.hidden) return renderSleep();
@@ -1127,9 +1141,9 @@ function render(visit = true): void {
   else if (dino) renderChallenge(dino.id);
   else if (toPaint && isOpen(toPaint)) renderPaint(view, { lang: lang(), dino: toPaint, store: paintings, back: paintFrom });
   else if (toPaint) renderChallenge(toPaint.id);
-  else if (toRun && isOpen(toRun)) renderRun(view, { lang: lang(), dino: toRun, back: paintFrom, scene: sceneLink(toRun), showArt: (img) => showPainted(img, toRun.id, paintings.of(toRun.id), artSrc(toRun.id, state.cute)), roar, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say, read: (text) => readPart(lang(), toRun, text), others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
+  else if (toRun && isOpen(toRun)) renderRun(view, { ...gameWith(toRun), chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say, others: DINOS.filter((d) => isOpen(d) && d.period === toRun.period && d.group === 'dinosaur' && d.id !== toRun.id).map((d) => d.id), art: (id) => artSrc(id, state.cute) });
   else if (toRun) renderChallenge(toRun.id);
-  else if (toBath && isOpen(toBath)) renderBath(view, { lang: lang(), dino: toBath, back: paintFrom, scene: sceneLink(toBath), showArt: (img) => showPainted(img, toBath.id, paintings.of(toBath.id), artSrc(toBath.id, state.cute)), roar, chime: (kind) => { if (!state.muted) chime(kind); }, hush, say, read: (text) => readPart(lang(), toBath, text) });
+  else if (toBath && isOpen(toBath)) renderBath(view, { ...gameWith(toBath), chime: (kind) => { if (!state.muted) chime(kind); }, hush, say });
   else if (toBath) renderChallenge(toBath.id);
   else if (hash.startsWith('#/utmaning')) renderChallenge(hash.slice('#/utmaning/'.length));
   else if (hash === '#/natt') renderTorch(view, { lang: lang(), open: DINOS.filter(isOpen), babies: DINOS.filter((d) => isOpen(d) && d.id in BABIES).map((d) => d.id), bg: state.scene.bg, art: (id) => artSrc(id, state.cute), baby: (id) => babySrc(id, state.cute), roar: (id, el) => roar(id, el, true), hop: (id, el) => { hop(id, el); setTimeout(() => { if (el.isConnected) sayName(id); }, 700); }, chime: (kind, step) => { if (!state.muted) chime(kind, step); }, say });
@@ -1137,7 +1151,7 @@ function render(visit = true): void {
     const { scene } = state; // the one on the page: a save reads in the other tab's state, scene included
     const [, , selectId, mine] = hash.split('/');
     const open = DINOS.filter(isOpen);
-    renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, sayName, tell, say, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
+    renderScene(view, { lang: lang(), open, scene, visit, selectId, selectMine: mine === 'min', painted: new Set(open.map((d) => d.id).filter((id) => paintings.of(id).length)), art: (id) => artSrc(id, state.cute), charms: (id) => state.games[id]?.charms ?? 0, showMine: (img, id) => showPainted(img, id, paintings.of(id), artSrc(id, state.cute)), save: () => update(() => { state.scene = scene; }), print: (scene) => void printSheet(sceneSheet(scene)), roar, sayName, tell, say, chime: (kind) => { if (!state.muted) chime(kind); }, hush });
   } else if (hash.startsWith('#/tidslinje')) renderTimeline(view, { lang: lang(), dinos: DINOS, isOpen, art: (id) => artSrc(id, state.cute), say, hasLine, chime: (kind) => { if (!state.muted) chime(kind); }, peep: () => { if (!state.muted) peep('bird', 1); }, latest: state.won.at(-1), meet: (key) => { if (!state.muted && (key === 'sabre' || key === 'mammoth')) play(`audio/after-${key}.mp3`, undefined, () => say(key)); else say(key); } });
   else if (hash.startsWith('#/favoriter')) {
     renderFavorites();
@@ -1206,10 +1220,12 @@ document.addEventListener('click', (e) => {
   const sound = (e.target as Element).closest<HTMLElement>('[data-sound]')?.dataset.sound;
   if (sound && !state.muted) play(`audio/${sound}.mp3`);
   const read = (e.target as Element).closest<HTMLElement>('[data-read]');
-  if (!read || state.muted) return;
-  const { read: clip, from, to } = read.dataset;
-  play(readSrc(clip!), (elapsed) => lightWords(clip!, elapsed), undefined, from && to ? { from: +from, to: +to } : undefined);
+  if (read) readOut(read);
 });
+/** Reads what a listen button stands for. */
+function readOut({ dataset: { read: clip, from, to } }: HTMLElement): void {
+  if (!state.muted) play(readSrc(clip!), (elapsed) => lightWords(clip!, elapsed), undefined, from && to ? { from: +from, to: +to } : undefined);
+}
 const readSrc = (clip: string): string => `audio/read/${clip}.mp3`;
 /** Lights each word while the voice says it. */
 function lightWords(clip: string, elapsed: () => number | null): void {

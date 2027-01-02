@@ -250,3 +250,14 @@ test('runFrame: head and feet inside the stage at the top of a jump, and the hig
     assert.ok((w - f.mouthX) / f.speed > 1100, `${name}: seen in time`);
   }
 });
+
+test('a flower is for a jump that was waited for: no hammering, at any beat, ever catches a whole trail', () => {
+  for (const flies of [false, true]) for (const has of [{ trail: true }, { trail: true, double: true }]) for (let seed = 0; seed < 120; seed++) for (const beat of [96, 208, 320, 512, 640]) {
+    const run = newRun(flies, seeded(seed), has);
+    for (let ms = 0; run.eaten < GOAL; ms += 16) {
+      if (ms % beat === 0) jump(run);
+      step(run, 16);
+      assert.ok(run.trail.got < WHOLE, `seed ${seed} ${flies}: every ${beat} ms`);
+    }
+  }
+});

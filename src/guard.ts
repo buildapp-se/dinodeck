@@ -35,3 +35,9 @@ export function guardEnd(end: HTMLElement): () => void {
     setTimeout(() => end.classList.remove('locked'), LOCK_MS);
   };
 }
+
+/** Does it once it has been called twice: for what waits for two things, whichever comes last. */
+export function both(then: () => void): () => void {
+  let n = 0;
+  return () => { if (++n === 2) then(); };
+}

@@ -1,4 +1,5 @@
-import type { Dino, Period } from './dinos.ts';
+import type { Period } from './dinos.ts';
+import type { Home } from './faces.ts';
 import { LANDS } from './landscape.ts';
 import type { StageFrame } from './sceneView.ts';
 import { UNDER } from './torch.ts';
@@ -82,6 +83,12 @@ export function waterOf(f: StageFrame, bg: Period): [number, number] {
 }
 /** A swimmer's middle, `high` being its height as a fraction of the scene: what is under the surface is not seen. */
 export const afloat = (bg: Period, high: number): number => LANDS[bg].swim[1] + (UNDER - 0.5) * high;
+/** The nearest place in the water for a swimmer's middle, all of it in there when it has room. */
+export function inWater(f: StageFrame, bg: Period, x: number, size: number): number {
+  const [a, b] = waterOf(f, bg).map((px) => (px - f.left) / f.worldWidth) as [number, number];
+  const half = Math.min(size, b - a) / 2;
+  return Math.min(b - half, Math.max(a + half, x));
+}
 /** The same place in the water of another landscape. */
 export function moor(f: StageFrame, from: Period, to: Period, x: number): number {
   const [[a, b], [c, d]] = [waterOf(f, from), waterOf(f, to)];
@@ -93,7 +100,7 @@ export function moor(f: StageFrame, from: Period, to: Period, x: number): number
  * The freest place in the scene for a new animal: on the ground (smaller further off), in the air or in the water, where it hides the others the least.
  * `x`, `y` are its middle and `size` its width, as fractions of the scene. `first`: the one the child comes with, large in front.
  */
-export function berth(f: StageFrame, bg: Period, who: { group: Dino['group']; size: number; ratio: number }, others: readonly { x: number; y: number; size: number; ratio: number }[], rnd: () => number, first = false): { x: number; y: number; size: number } {
+export function berth(f: StageFrame, bg: Period, who: { home: Home; size: number; ratio: number }, others: readonly { x: number; y: number; size: number; ratio: number }[], rnd: () => number, first = false): { x: number; y: number; size: number } {
   const [w, h] = [f.worldWidth + 2 * f.left, f.worldHeight + 2 * f.top];
   const py = (y: number): number => f.top + y * f.worldHeight;
   const between = (a: number, b: number): number => a + rnd() * Math.max(0, b - a);
@@ -106,12 +113,12 @@ export function berth(f: StageFrame, bg: Period, who: { group: Dino['group']; si
 
   /** `back`: 0 is the front of the ground, 2 the far end of it. */
   const place = (back: number): { x: number; y: number; width: number } => {
-    if (who.group === 'pterosaur') {
+    if (who.home === 'air') {
       const width = own * AIR;
       const high = width * who.ratio;
       return { x: between(strip + width / 2, w - 6 - width / 2), y: between(sky + high / 2, Math.max(sky + high, py(0.4)) - high / 2), width };
     }
-    if (who.group === 'marine') {
+    if (who.home === 'water') {
       const [left, right] = waterOf(f, bg);
       const width = own * FAR;
       const x = right - left > width ? between(left + width / 2, right - width / 2) : Math.min(w - 6 - width / 2, Math.max(strip + width / 2, (left + right) / 2));
@@ -127,7 +134,7 @@ export function berth(f: StageFrame, bg: Period, who: { group: Dino['group']; si
   const taken = others.map((o) => area({ x: f.left + o.x * f.worldWidth, y: py(o.y), width: o.size * f.worldWidth, ratio: o.ratio }));
   const mine = (s: { x: number; y: number; width: number }): Area => area({ ...s, ratio: who.ratio });
   let spot: { x: number; y: number; width: number };
-  if (first && who.group === 'dinosaur') {
+  if (first && who.home === 'ground') {
     const width = Math.min(own * NEARER, 0.94 * (w - strip), (0.9 * h) / who.ratio);
     const y = near - (width * who.ratio) / 2;
     const [from, to] = [leftAt(y - (width * who.ratio) / 2) + width / 2, w - 6 - width / 2];
@@ -135,7 +142,7 @@ export function berth(f: StageFrame, bg: Period, who: { group: Dino['group']; si
     spot = clearest([0.5, 0.35, 0.65, 0.2, 0.8, 0, 1].map((k) => ({ x: from + k * (to - from), y, width })), mine, taken);
   } else {
     // Rather in front than far away, when it is as free there.
-    spot = (who.group === 'dinosaur' ? [0, 1, 2] : [0]).map((back) => { const { spot, covers } = freest(() => place(back), mine, taken, 120); return { spot, covers: covers + 0.04 * back }; }).sort((a, b) => a.covers - b.covers)[0]!.spot;
+    spot = (who.home === 'ground' ? [0, 1, 2] : [0]).map((back) => { const { spot, covers } = freest(() => place(back), mine, taken, 120); return { spot, covers: covers + 0.04 * back }; }).sort((a, b) => a.covers - b.covers)[0]!.spot;
   }
   return { x: (spot.x - f.left) / f.worldWidth, y: (spot.y - f.top) / f.worldHeight, size: spot.width / f.worldWidth };
 }

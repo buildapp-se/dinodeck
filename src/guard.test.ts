@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
-import { LOCK_MS, guardEnd } from './guard.ts';
+import { LOCK_MS, both, guardEnd } from './guard.ts';
 
 test('guardEnd: locked for as long however the child taps, and a press from before never chooses', (ctx) => {
   const g = globalThis as unknown as { document?: EventTarget };
@@ -40,4 +40,14 @@ test('guardEnd: locked for as long however the child taps, and a press from befo
   assert.equal(click(), false, 'the key is let go');
   now += 1000;
   assert.equal(click(), true, 'a screen reader clicks without a press');
+});
+
+test('both: waits for the second of two, and then once', () => {
+  let n = 0;
+  const one = both(() => { n++; });
+  one();
+  assert.equal(n, 0);
+  one();
+  one();
+  assert.equal(n, 1);
 });

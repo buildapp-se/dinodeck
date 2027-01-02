@@ -91,6 +91,8 @@ export interface Run {
   clock: number;
   pressed: number;
   neat: boolean;
+  /** Presses in a row that were not waited for. One is no hammering: a jump in the air, or a wing that flaps again. */
+  mash: number;
   /** The trail it last caught something of, and how much. */
   trail: { set: number; got: number };
   /** Ms of running before and after the mouth in which food is caught: the view sets it to what touches the head in the picture. */
@@ -141,7 +143,7 @@ function fill(run: Run): void {
 
 /** The first piece is eaten just by running: that shows what the game is about. The second hangs high: there the jump is taught. */
 export function newRun(flies: boolean, random: () => number, has: Extras = {}): Run {
-  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, missed: 0, jumped: false, items: [{ kind: 'low', at: 2200 }, { kind: 'high', at: 4600 }], bag: [], has, twice: false, doubled: false, flies, clock: 0, pressed: -NEAT_MS, neat: false, trail: { set: 0, got: 0 }, near: [160, 160], random };
+  const run: Run = { now: 0, h: 0, v: 0, eaten: 0, missed: 0, jumped: false, items: [{ kind: 'low', at: 2200 }, { kind: 'high', at: 4600 }], bag: [], has, twice: false, doubled: false, flies, clock: 0, pressed: -NEAT_MS, neat: false, mash: 0, trail: { set: 0, got: 0 }, near: [160, 160], random };
   fill(run);
   return run;
 }
@@ -152,6 +154,7 @@ export function jump(run: Run): boolean {
   const again = run.h > 0 && !run.flies;
   const waited = run.clock - run.pressed >= NEAT_MS;
   run.pressed = run.clock;
+  run.mash = waited ? 0 : run.mash + 1;
   if (again && (!run.has.double || run.twice)) { run.neat = false; return false; }
   if (!again) run.neat = waited;
   if (run.h > 0) { run.twice = true; run.doubled ||= !!run.has.double; }
@@ -204,7 +207,7 @@ export function step(run: Run, dt: number, pace = 1): Item[] {
   const away = (i: Item): number => Math.abs(i.at - run.now);
   const met = run.items.filter((i) => !i.done && (
     i.kind === 'gold' ? run.neat && away(i) <= GOLD_MS && run.h > GOLD_H
-    : i.kind === 'trail' ? away(i) <= TRAIL_MS && Math.abs(run.h - i.high!) < TRAIL_H
+    : i.kind === 'trail' ? run.mash < 2 && away(i) <= TRAIL_MS && Math.abs(run.h - i.high!) < TRAIL_H
     : i.kind === 'mud' ? away(i) <= MUD_MS && run.h < MUD_H
     : i.kind === 'river' ? away(i) < RIVER_MS / 2 && run.h < MUD_H
     : i.kind === 'log' ? i.at - run.now < LOG_MS && run.now < i.at && run.h < LOG_H && run.v <= 0

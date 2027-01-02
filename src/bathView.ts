@@ -1,31 +1,19 @@
 import { COLS, STUCK_MS, centre, enough, finishCells, newBath, nextPhase, planBath, rub, shareDone, undone, type Bath, type Coat, type Friend, type Point } from './bath.ts';
 import { burstHtml } from './challengeView.ts';
-import { nextFact } from './bathFact.ts';
-import type { Dino, Lang } from './dinos.ts';
+import { gameFact } from './bathFact.ts';
 import { makeBather, type Bather, type Hold } from './gait.ts';
-import { guardEnd } from './guard.ts';
+import { both, guardEnd } from './guard.ts';
 import { icon } from './icons.ts';
+import type { GameContext } from './runView.ts';
 import { lookOf } from './sceneView.ts';
 import { wakeSound } from './sound.ts';
 import { nameHtml, t } from './text.ts';
 
-export interface BathContext {
-  lang: Lang;
-  dino: Dino;
-  /** Where Back leads. */
-  back: string;
-  /** Where "Display it" leads. */
-  scene: string;
-  /** Puts the animal in the picture: the child's own painting when there is one. */
-  showArt(img: HTMLImageElement): void;
-  /** `named`: and then its name. */
-  roar(id: string, el: HTMLElement, named?: boolean): void;
+export interface BathContext extends GameContext {
   chime(kind: 'scrub' | 'splash' | 'rain' | 'right' | 'munch'): void;
   hush(): void;
   /** Reads the instruction aloud, for the child who cannot read it. */
   say(key: 'rub' | 'rinse' | 'dry'): void;
-  /** A sentence from the card as HTML, with a speaker where it is recorded. */
-  read(sentence: string): string;
 }
 
 /** The mud and the foam are drawn at this size (longest side) and stretched over the picture, so a turned screen changes nothing. */
@@ -47,8 +35,6 @@ const SOUND_MS = 300;
 const ACHOO_MS = 480;
 /** The clean animal stands alone this long before the end panel comes. */
 const ADMIRE_MS = 2000;
-/** Baths finished since the app was opened: each new one has something new in it. */
-let baths = 0;
 
 const SPONGE = '<svg class="sponge" viewBox="0 0 100 76" aria-hidden="true"><path d="M14 12Q50 2 86 12q12 4 11 24t-9 30q-38 10-76 0Q3 58 3 36T14 12z" fill="#f2c14a"/><path d="M5 48q45 14 90 0-2 13-7 18-38 10-76 0-5-5-7-18z" fill="#cf9327"/><g fill="#c98d24"><ellipse cx="26" cy="25" rx="7" ry="5"/><ellipse cx="50" cy="17" rx="4" ry="3"/><ellipse cx="68" cy="28" rx="8" ry="6"/><ellipse cx="44" cy="37" rx="5" ry="4"/><ellipse cx="85" cy="40" rx="4" ry="4"/><ellipse cx="18" cy="42" rx="4" ry="3"/></g></svg>';
 const SHOWER = '<svg class="head" viewBox="0 0 100 76" aria-hidden="true"><path d="M52 30Q56 6 94 5" fill="none" stroke="#4c6b7c" stroke-width="11" stroke-linecap="round"/><path d="M10 58q4-32 40-32t40 32z" fill="#7f9fb0"/><path d="M20 50q6-17 26-18" fill="none" stroke="#dcebf2" stroke-width="5" stroke-linecap="round"/><rect x="5" y="56" width="90" height="12" rx="6" fill="#4c6b7c"/></svg>';
@@ -56,8 +42,6 @@ const SHOWER = '<svg class="head" viewBox="0 0 100 76" aria-hidden="true"><path 
 const BRUSH = '<svg class="scrub" viewBox="0 0 100 76" aria-hidden="true"><g stroke="#f7efdc" stroke-width="5" stroke-linecap="round"><path d="M12 46v22M21 46v25M30 46v22M39 46v25M48 46v22M57 46v25M66 46v22M75 46v25M84 46v22"/></g><path d="M6 32q0-10 10-10h10Q50 2 76 22h8q10 0 10 10v10q0 6-6 6H12q-6 0-6-6z" fill="#3f8f84"/><path d="M36 25q14-11 30 0-14 7-30 0z" fill="#a9cfdc"/><path d="M14 28h16M72 28h10" stroke="#8fd0c5" stroke-width="4" stroke-linecap="round"/></svg>';
 const BUCKET = '<svg class="pail" viewBox="0 0 100 76" aria-hidden="true"><g transform="rotate(-118 54 36)"><path d="M30 12h52l-8 50H38z" fill="#e2574c"/><path d="M32 24h48l-2 11H34z" fill="#fff" opacity=".35"/><ellipse cx="56" cy="12" rx="26" ry="7" fill="#8fd3ea" stroke="#b23a31" stroke-width="4"/></g></svg>';
 const TOWEL = '<svg class="cloth" viewBox="0 0 100 76" aria-hidden="true"><path d="M8 18q20-14 42-4t42-2q6 24 0 50-22 12-42 2T8 66Q2 42 8 18z" fill="#f48fb1"/><path d="M8 30q21-13 43-3t42-2v9q-22 12-42 2T7 40zM7 52q22-13 43-3t43-2v6q-22 12-43 3T8 60z" fill="#fff" opacity=".75"/></svg>';
-/** For the wall of a tall stage. */
-const SHELF = '<svg viewBox="0 0 260 110"><path d="M6 92h248v10H6z" fill="#b98652"/><path d="M6 92h248v4H6z" fill="#d9a871"/><rect x="28" y="66" width="70" height="26" rx="9" fill="#f48fb1"/><rect x="32" y="42" width="62" height="25" rx="9" fill="#fff8e6"/><path d="M28 79h70M32 55h62" stroke="#2e2a20" stroke-opacity=".12" stroke-width="3"/><path d="M120 46q0-8 8-8h14q8 0 8 8v46h-30z" fill="#3f8f84"/><path d="M128 38v-9h14v9zM124 24h20l8 4v4h-28z" fill="#2c6b63"/><path d="M135 56q9 11 0 19-9-8 0-19z" fill="#cdeefa"/><path d="M184 64h46l-6 28h-34z" fill="#d9774a"/><path d="M181 58h52v9h-52z" fill="#c05f35"/><path d="M207 58Q205 20 180 16q4 26 27 42zM207 58q2-46 28-44-2 30-28 44zM207 58q-16-22-40-14 12 18 40 14zM207 58q18-24 42-10-16 16-42 10z" fill="#5d9b3c"/></svg>';
 const PALS: Record<Friend, string> = {
   duck: '<path d="M6 32q-3-10 8-8l12 2Q24 6 38 5t15 12q0 7-6 11 6 14-9 18H20Q9 46 6 32z" fill="#ffd23f"/><path d="M51 15l8 2q2 4-2 5l-7 1z" fill="#f08a24"/><circle cx="43" cy="14" r="2.6" fill="#2e2a20"/><path d="M16 33q8 8 18 1" fill="none" stroke="#d99e12" stroke-width="3" stroke-linecap="round"/>',
   frog: '<path d="M8 40Q4 22 20 16q-2-12 8-10 2 0 4 4 2-4 5-4 9-2 8 10 13 6 9 24l4 5H4z" fill="#6cbf4b"/><circle cx="25" cy="13" r="5" fill="#fff"/><circle cx="41" cy="13" r="5" fill="#fff"/><circle cx="25" cy="13" r="2.5" fill="#2e2a20"/><circle cx="41" cy="13" r="2.5" fill="#2e2a20"/><path d="M22 27q11 8 22 0" fill="none" stroke="#2f6b25" stroke-width="3" stroke-linecap="round"/><path d="M18 45q-2-9 5-9M48 45q2-9-5-9" fill="none" stroke="#479332" stroke-width="3" stroke-linecap="round"/>',
@@ -132,21 +116,22 @@ export function bathFrame(w: number, h: number, ratio: number, panel = 0): { wid
   const side = low && panel ? Math.min(0.45 * w, 300) : 0;
   const room = 0.92 * h - foot - (panel ? 12 : 62); // over its head: the words that say what to do
   const width = Math.min(0.94 * (w - side), 900, room / ratio);
-  return { width, lift: foot + 0.5 * Math.max(0, room - width * ratio), side };
+  return { width, lift: foot + (panel ? 0.5 : 0.3) * Math.max(0, room - width * ratio), side };
 }
 
 export function renderBath(view: HTMLElement, ctx: BathContext): void {
   const { lang: l, dino: d } = ctx;
+  const { baths } = ctx.past();
   const plan = planBath(baths, Math.random);
   view.innerHTML = `
     <section class="bath">
       <h2 class="visually-hidden">${t(l, 'bath')} <span lang="la">${d.name}</span></h2>
       <div class="run-top"><a class="chip" href="${ctx.back}">${icon('next')} ${t(l, 'back')}</a></div>
       <div class="stage bath-stage">
-        <i class="shelf" aria-hidden="true">${SHELF}</i>
-        <i class="pool"></i>
+        <img class="bg" src="img/bg-spring.webp" alt="">
         <div class="washed"><div class="art"><span class="art-missing">${icon('scene')}</span><img alt=""><canvas aria-hidden="true"></canvas></div><div class="stuck" aria-hidden="true"></div></div>
-        <i class="pool near"></i>
+        <img class="bg shallow" src="img/bg-spring.webp" alt="">
+        <i class="rings"></i>
         <div class="pals" aria-hidden="true"></div>
         <div class="bits" aria-hidden="true"></div>
         <div class="bath-tool idle ${plan.tool}" aria-hidden="true">${plan.tool === 'brush' ? BRUSH : SPONGE}${plan.rinse === 'bucket' ? BUCKET : SHOWER}${plan.towel ? TOWEL : ''}<i class="water"></i><span class="point">${icon('hand')}</span></div>
@@ -256,7 +241,8 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     stage.style.setProperty('--lift', `${lift}px`);
     stage.style.setProperty('--side', `${side}px`);
     stage.classList.toggle('low', h < LOW);
-    stage.classList.toggle('tall', h * 0.92 - lift - width * ratio > 170);
+    stage.style.setProperty('--wide', `${width}px`);
+    stage.style.setProperty('--high', `${width * ratio}px`);
     washed.style.width = `${width}px`;
     washed.style.height = `${width * ratio}px`;
     tool.style.setProperty('--r', `${reach()}px`);
@@ -335,8 +321,11 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     });
   };
 
+  const fact = end.querySelector<HTMLElement>('.clean-fact')!;
+  /** After the name, when the sentence is there to see. A tap on the animal that cuts off its name says the name again, and then this. */
+  const tell = both(() => ctx.aloud(fact));
   const finish = (): void => {
-    baths++;
+    ctx.keep({ baths: baths + 1 });
     ctx.hush();
     tool.hidden = true;
     hint.hidden = true;
@@ -352,12 +341,13 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
       }
       washed.insertAdjacentHTML('beforeend', burstHtml());
     });
-    after(still ? 100 : 1050, () => { happy = performance.now() + 900; if (!still) shine(); ctx.roar(d.id, art, true); });
+    after(still ? 100 : 1050, () => { happy = performance.now() + 900; if (!still) shine(); ctx.roar(d.id, art, true, tell); });
     after(ADMIRE_MS + (still ? 0 : 1050), () => {
       showEnd();
       end.classList.add('on');
       end.querySelector('p')!.innerHTML = `${nameHtml(d.name)} ${t(l, 'isClean')}`;
-      end.querySelector('.clean-fact')!.innerHTML = ctx.read(nextFact('clean', d, l));
+      fact.innerHTML = ctx.read(gameFact('clean', d, l, baths));
+      tell();
       end.querySelector('div')!.hidden = false;
       button.hidden = ended = true;
       stage.classList.add('done');
@@ -504,7 +494,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
       if (!end.classList.contains('on') || e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return;
       happy = performance.now() + 700;
       if (!calm()) { jump(); shine(); }
-      return ctx.roar(d.id, art, true);
+      return ctx.roar(d.id, art, true, tell);
     }
     wakeSound();
     button.blur(); // WebKit may show it after a tap on a link
@@ -527,7 +517,7 @@ export function renderBath(view: HTMLElement, ctx: BathContext): void {
     for (const one of things.slice(0, 2)) loosen(one);
     rubbed(finishCells(bath, 0.25));
   });
-  end.querySelector('.again')!.addEventListener('click', () => renderBath(view, ctx));
+  end.querySelector('.again')!.addEventListener('click', () => { ctx.quiet(); renderBath(view, ctx); });
 
   const begin = (): void => {
     if (!stage.isConnected || !img.complete) return;

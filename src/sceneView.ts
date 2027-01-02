@@ -1,14 +1,15 @@
 import type { Dino, Lang, Period } from './dinos.ts';
 import { dragScroll } from './dragScroll.ts';
 import { MAX_SCENE_ITEMS, MAX_SIZE, MIN_SIZE, enter, type Scene, type SceneItem } from './state.ts';
-import { FACES } from './faces.ts';
+import { wear } from './charms.ts';
+import { FACES, homeOf } from './faces.ts';
 import { FOODS, eats, fitNew, floor, mouthAt, pickEater, pickNewcomer, standAt, stepTo, tall, type Food, type Look } from './feed.ts';
 import { NOT_MEAT } from './meals.ts';
 import { ROAM, onlookers, pickGuests, shownWidth, strollTo } from './stroll.ts';
 import { icon } from './icons.ts';
 import { onAnimal } from './picture.ts';
 import { LANDS, spotAt, type Spot } from './landscape.ts';
-import { afloat, berth, clearest, crowded, depthAt, foodStrip, frameOf, moor, ownSize, waterOf, type Area } from './spots.ts';
+import { afloat, berth, clearest, crowded, depthAt, foodStrip, frameOf, inWater, moor, overlap, ownSize, type Area } from './spots.ts';
 import { landscape } from './landscapeView.ts';
 import { wakeSound } from './sound.ts';
 import { periodName, t } from './text.ts';
@@ -27,6 +28,8 @@ export interface SceneContext {
   painted: ReadonlySet<string>;
   /** Image path per animal: the cute style swaps some (src/cute.ts). */
   art(id: string): string;
+  /** How many flowers it has kept from its runs. */
+  charms(id: string): number;
   /** Puts the child's painting of the animal in the picture. */
   showMine(img: HTMLImageElement, id: string): void;
   save(): void;
@@ -156,7 +159,7 @@ const NO_FACE = [0, 35, 12, 25, 0, 35, 12, 25];
 /** The picture's shape, and for an animal where its mouth and eye are. */
 export function lookOf(img: HTMLImageElement, id = ''): Look {
   const ratio = img.complete && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.6;
-  const [mx, my, ex, ey] = (FACES[id] ?? NO_FACE).slice(img.src.includes('/cute/') ? 4 : 0) as [number, number, number, number];
+  const [mx, my, ex, ey] = (FACES[id] ?? NO_FACE).slice(img.src.includes('/cute/') || img.dataset?.cute ? 4 : 0) as [number, number, number, number];
   return { ratio, mouth: { x: mx / 100, y: my / 100 }, eye: { x: ex / 100, y: ey / 100 } };
 }
 
@@ -182,7 +185,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const ratioOf = (item: SceneItem): number => { const el = els.get(item); return el ? lookOf(el, item.id).ratio : 0.6; };
   /** Another size, standing on the same spot. */
   const resize = (item: SceneItem, size: number, f = frame()): void => {
-    if (dinoOf(item).group === 'dinosaur') item.y += (tall(f, item.size, ratioOf(item)) - tall(f, size, ratioOf(item))) / 2;
+    const home = homeOf(dinoOf(item));
+    if (home === 'ground') item.y += (tall(f, item.size, ratioOf(item)) - tall(f, size, ratioOf(item))) / 2;
+    if (home === 'water') item.y = afloat(scene.bg, tall(f, size, ratioOf(item)));
     item.size = size;
   };
   /** One more or one less: all of them get smaller or larger together, so that the big ones are still the big ones. */
@@ -266,7 +271,6 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     clearTimeout(undoTimer);
     undo = back;
     undoNote.hidden = !item;
-    undoNote.classList.toggle('low', !!selected); // under the tools and the line that says who left
     if (!item) return;
     undoNote.innerHTML = `<img src="${ctx.art(item.id)}" alt="">${icon('undo')}<span>${t(l, 'undo')}<span class="visually-hidden"> ${dinoOf(item).name}</span></span>`;
     undoTimer = setTimeout(offer, UNDO_MS);
@@ -326,31 +330,55 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     el.style.zIndex = meals.some((m) => m.eater === item || (m.sniffer === item && m.sniffed > 0)) ? '1' : ''; // in front of the others while it eats or sniffs
   };
 
-  const inWater = (f: StageFrame, x: number): boolean => { const [from, to] = waterOf(f, scene.bg); const px = f.left + x * f.worldWidth; return px >= from - 1 && px <= to + 1; };
-  /** A sea animal in the water, where it was put or where the child dropped it: only what is over the surface shows. */
+  /** A sea animal in the water: only what is over the surface shows. Not while it is held, or eats on land. */
   const floats = (item: SceneItem, f: StageFrame): boolean => {
     const at = poses.get(item) ?? item;
-    return dinoOf(item).group === 'marine' && inWater(f, at.x) && Math.abs(at.y - afloat(scene.bg, tall(f, item.size, ratioOf(item)))) < 0.015;
+    return homeOf(dinoOf(item)) === 'water' && Math.abs(at.y - afloat(scene.bg, tall(f, item.size, ratioOf(item)))) < 0.015;
   };
   const floorOf = (item: SceneItem, f: StageFrame): number => floor(f) - tall(f, item.size, ratioOf(item)) / 2;
-  /** Let go of in the air, one that walks falls to the ground, and one that swims slips into the water it was held over. */
+  /** The nearest place where it belongs: one that stands has its feet on the ground, one that swims is in the water. */
+  const rest = (item: SceneItem, f: StageFrame): { x: number; y: number } => {
+    const [home, high] = [homeOf(dinoOf(item)), tall(f, item.size, ratioOf(item))];
+    if (home === 'water') return { x: inWater(f, scene.bg, item.x, item.size), y: afloat(scene.bg, high) };
+    return { x: item.x, y: home === 'ground' ? Math.max(item.y, LANDS[scene.bg].water[3] + 0.02 - high / 2) : item.y };
+  };
+  /** Let go of anywhere else it falls there, a sea animal with a splash. */
   const settle = (item: SceneItem, f = frame()): void => {
     const el = els.get(item)!;
-    const high = tall(f, item.size, ratioOf(item));
-    const { group } = dinoOf(item);
-    const from = item.y;
-    if (group === 'dinosaur') item.y = Math.max(item.y, LANDS[scene.bg].water[3] + 0.02 - high / 2);
-    const surface = afloat(scene.bg, high);
-    if (group === 'marine' && inWater(f, item.x) && Math.abs(item.y - surface) < 0.1) item.y = surface;
+    const from = { x: item.x, y: item.y };
+    Object.assign(item, rest(item, f));
     place(el, item, f);
-    if (item.y === from || calm()) return;
-    el.animate([{ transform: `translateY(${(from - item.y) * f.worldHeight}px)`, easing: 'ease-in' }, { transform: 'none', offset: 0.7 }, { transform: 'translateY(-3%)', offset: 0.85 }, { transform: 'none' }], { duration: 380, composite: 'add' });
+    const [dx, dy] = [(from.x - item.x) * f.worldWidth, (from.y - item.y) * f.worldHeight];
+    const far = Math.hypot(dx, dy);
+    if (!far || poses.has(item)) return; // a guest on its way in
+    const ms = calm() ? 0 : 320 + 0.6 * far;
+    if (ms) el.animate([{ transform: `translate(${dx}px, ${dy}px)`, easing: dy > 0 ? 'ease-in-out' : 'ease-in' }, { transform: 'none', offset: 0.7 }, { transform: 'translateY(-3%)', offset: 0.85 }, { transform: 'none' }], { duration: ms, composite: 'add' });
+    if (homeOf(dinoOf(item)) !== 'water' || far < 12) return;
+    el.classList.remove('afloat'); // all of it shows until it is in
+    setTimeout(() => {
+      if (!stage.isConnected || !el.isConnected || held.has(item)) return;
+      place(el, item);
+      land.tap(scene.bg, 'water', { x: item.x, y: LANDS[scene.bg].swim[1] });
+      ctx.chime('splash');
+      wake(true);
+    }, 0.7 * ms);
   };
 
   /** The box round an animal as it is seen now, as fractions of the scene. */
   const boxOf = (f: StageFrame, item: SceneItem): Area => {
     const [at, height] = [poses.get(item) ?? item, tall(f, item.size, lookOf(els.get(item)!, item.id).ratio)];
     return { left: at.x - item.size / 2, top: at.y - height / 2, width: item.size, height };
+  };
+
+  /** Where the tools would hide the chosen animal, high up, they stand at the bottom: over the line of words and the way back. */
+  const clearTools = (): void => {
+    if (!selected || !els.has(selected)) return;
+    const [f, s, b] = [frame(), stage.getBoundingClientRect(), boxOf(frame(), selected)];
+    const animal: Area = { left: s.left + f.left + b.left * f.worldWidth, top: s.top + f.top + b.top * f.worldHeight, width: b.width * f.worldWidth, height: b.height * f.worldHeight };
+    const hides = (top: string): number => { tools.style.top = top; return overlap(animal, tools.getBoundingClientRect()); };
+    const low = `${stage.offsetTop + stage.offsetHeight - tools.offsetHeight - 68}px`;
+    if (hides(low) >= hides('')) return;
+    tools.style.top = low;
   };
 
   /** The animal under a finger: by what is seen of it, the one in front first, and only then by what is near. */
@@ -371,12 +399,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     els.set(item, el);
     place(el, item);
     drag(el, item);
+    wear(el, dinoOf(item), ctx.charms(item.id), () => lookOf(el, item.id));
     animals.append(el);
     const loaded = (then: () => void): void => { if (el.complete && el.naturalWidth) then(); else el.addEventListener('load', then, { once: true }); };
     if (raise.delete(item)) loaded(() => {
       if (!el.isConnected) return;
       const [f, y] = [frame(), item.y];
-      if (f.top < 0 && dinoOf(item).group === 'dinosaur') item.y = Math.min(y, floorOf(item, f));
+      if (f.top < 0 && homeOf(dinoOf(item)) === 'ground') item.y = Math.min(y, floorOf(item, f));
+      Object.assign(item, rest(item, f)); // saved before 2027-01-02 it may hang in the air or lie on land
       if (item.y !== y) meant.set(item, { y, shown: item.y });
       place(el, item, f);
     });
@@ -388,7 +418,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       const ratio = el.naturalHeight / el.naturalWidth;
       if (!settled.delete(item)) {
         const others = [...els].filter(([i]) => i !== item && scene.items.includes(i)).map(([i, e]) => ({ x: i.x, y: i.y, size: i.size, ratio: lookOf(e, i.id).ratio }));
-        Object.assign(item, berth(f, scene.bg, { group: dinoOf(item).group, size: item.size, ratio }, others, Math.random, item === lead));
+        Object.assign(item, berth(f, scene.bg, { home: homeOf(dinoOf(item)), size: item.size, ratio }, others, Math.random, item === lead));
         if (item !== lead) standInLine(item, f);
         const [walk, p] = [strolls.get(item), poses.get(item)];
         if (p) p.y = item.y;
@@ -399,6 +429,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         settle(item, f);
       }
       place(el, item);
+      clearTools();
       ctx.save();
     };
     loaded(land);
@@ -440,6 +471,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     }
     stage.classList.toggle('empty-stage', scene.items.length === 0);
     tools.classList.toggle('on', selected !== null);
+    clearTools();
     // aria-disabled, not disabled: the button that gave the last food keeps the keyboard's focus.
     view.querySelectorAll('[data-food]').forEach((b) => b.setAttribute('aria-disabled', String(meals.length >= MAX_FOOD)));
     view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
@@ -514,7 +546,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   const goal = (m: Meal, item: SceneItem, f: StageFrame): { x: number; y: number; flip: boolean; off: number } => {
     const h = (foodWidth(f) * lookOf(m.el).ratio) / f.worldHeight;
     const at = (flip: boolean) => {
-      const p = standAt(f, { x: m.x, y: m.y, h }, item.size, lookOf(els.get(item)!, item.id), flip, dinoOf(item).group !== 'dinosaur');
+      const p = standAt(f, { x: m.x, y: m.y, h }, item.size, lookOf(els.get(item)!, item.id), flip, homeOf(dinoOf(item)) !== 'ground');
       const x = keepInView(f, p.x, 0).x;
       return { x, y: clamp(p.y, 0, 1), flip, off: Math.abs(x - p.x) };
     };
@@ -603,6 +635,8 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const d = pickNewcomer(ctx.open.filter((x) => view.querySelector(`[data-add="${x.id}"]`)), m.food, scene.bg, Math.random);
     if (d) {
       const item: SceneItem = { id: d.id, x: m.x, y: 0.7, size: ownSize(f, d.lengthM) * depthAt(f, scene.bg, f.top + m.y * f.worldHeight), flip: false, unfitted: true, ...(ctx.painted.has(d.id) && { mine: true as const }) };
+      if (homeOf(d) === 'water') 
+        Object.assign(m, { x: inWater(f, scene.bg, m.x, 0), y: LANDS[scene.bg].swim[1], wet: true }); // it eats where it swims
       come(item);
       settled.add(item);
       add(item);
@@ -628,7 +662,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
 
   /** Rocks on its feet, or glides. */
   const gait = (item: SceneItem, t: number, much = 1): Pick<Pose, 'tilt' | 'lift'> =>
-    dinoOf(item).group !== 'dinosaur' ? { tilt: 0, lift: 3 * much * Math.sin(t / 260) } : { tilt: 3 * much * Math.sin(t / 75), lift: Math.abs(2 * much * Math.cos(t / 75)) };
+    homeOf(dinoOf(item)) !== 'ground' ? { tilt: 0, lift: 3 * much * Math.sin(t / 260) } : { tilt: 3 * much * Math.sin(t / 75), lift: Math.abs(2 * much * Math.cos(t / 75)) };
 
   /** One picture of one meal. */
   const serve = (m: Meal, f: StageFrame, dt: number, now: number): void => {
@@ -687,7 +721,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         if (!still) p.lift = 9 * Math.abs(Math.sin((Math.PI * 2 * m.t) / HAPPY_MS));
         if (m.t >= HAPPY_MS) {
           const far = Math.hypot(item.x - p.x, item.y - p.y);
-          if (still || m.guest) poses.delete(item);
+          if (still || m.guest) { poses.delete(item); if (m.guest) settle(item, f); }
           else strolls.set(item, { rest: 0, to: item.x, home: true, speed: far / clamp(far / 0.0002, 600, 3000), t: 0 }); // back to where the child put it
           clear(m);
           ctx.save();
@@ -716,11 +750,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
         if ((s.rest -= dt) > 0 || idle > REST_MS || walking >= Math.ceil(els.size / 2)) continue;
         walking++;
         let to = strollTo(f, item, p?.x ?? item.x, Math.random);
-        if (floats(item, f)) {
-          const [a, b] = waterOf(f, scene.bg).map((x) => (x - f.left) / f.worldWidth) as [number, number];
-          const half = Math.min(item.size, b - a) / 2;
-          to = clamp(to, a + half, b - half);
-        }
+        if (floats(item, f)) to = inWater(f, scene.bg, to, item.size);
         // In a crowd only a step or two, or they end up in front of each other.
         Object.assign(s, { to: item.x + (to - item.x) * Math.min(1, 4 / els.size), speed: 0.00004 + Math.random() * 0.00004, t: 0 });
       }
@@ -785,8 +815,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const here = scene.items.filter((i) => els.get(i)?.isConnected);
     // Beside them all but in somebody's box: the one whose middle is nearest.
     const off = (i: SceneItem): number => { const b = boxOf(f, i); return at ? Math.max(Math.abs(at.x - b.left - b.width / 2) / b.width, Math.abs(at.y - b.top - b.height / 2) / b.height) : 1; };
-    const swimmer = at || food !== 'fish' ? undefined : here.find((i) => eats(dinoOf(i), food) && floats(i, f) && !meals.some((m) => m.eater === i || m.wanted === i));
-    const to = swimmer ?? (finger && under(finger.clientX, finger.clientY)) ?? here.filter((i) => off(i) < 0.5).sort((a, b) => off(a) - off(b))[0];
+    // A fish goes to the one that swims, also when it is dropped on the ground and nobody there eats it.
+    const swimmer = food !== 'fish' || (at && here.some((i) => eats(dinoOf(i), food) && !floats(i, f))) ? undefined : here.find((i) => eats(dinoOf(i), food) && floats(i, f) && !meals.some((m) => m.eater === i || m.wanted === i));
+    const to = (finger && under(finger.clientX, finger.clientY)) ?? here.filter((i) => off(i) < 0.5).sort((a, b) => off(a) - off(b))[0] ?? swimmer;
     const likes = to && eats(dinoOf(to), food);
     const pose = to && (poses.get(to) ?? to);
     const steps = [...[-0.08, 0.12, -0.2, 0.26, 0.02].map((_, i, all) => all[(i + given) % 5]!), -0.3, 0.34];
@@ -948,6 +979,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       down = false;
       held.delete(item);
       settle(item);
+      clearTools();
       ctx.save();
     };
     el.addEventListener('pointerup', (e) => { if (down && !moved && e.pointerId === finger && pinched !== item) hail(item); });
@@ -988,7 +1020,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     place(els.get(pinch.item)!, pinch.item, f);
   }, true);
   for (const type of ['pointerup', 'pointercancel'] as const) stage.addEventListener(type, (e) => {
-    if (fingers.delete(e.pointerId) && pinch) { pinch = undefined; ctx.save(); }
+    if (fingers.delete(e.pointerId) && pinch) { pinch = undefined; clearTools(); ctx.save(); }
   }, true);
 
   stage.addEventListener('pointerdown', (e) => {
@@ -1009,9 +1041,9 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
   view.querySelectorAll<HTMLButtonElement>('button[data-bg]').forEach((b) =>
     b.addEventListener('click', () => {
       const [f, was, to] = [frame(), scene.bg, b.dataset.bg as Period];
-      const swimmers = here().filter((i) => { stop(i); return floats(i, f); });
+      here().forEach(stop);
       scene.bg = to;
-      for (const i of swimmers) Object.assign(i, { x: moor(f, was, to, i.x), y: afloat(to, tall(f, i.size, ratioOf(i))) });
+      for (const i of here()) if (homeOf(dinoOf(i)) === 'water') { i.x = moor(f, was, to, i.x); Object.assign(i, rest(i, f)); }
       land.clear();
       ctx.hush();
       ctx.save();
@@ -1026,7 +1058,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     b?.classList.add('belongs');
     setTimeout(() => b?.classList.remove('belongs'), 2400);
     const period = periodName(l, d.period);
-    if (!eatNote.textContent) note(`${d.name} ${t(l, 'isFrom')} ${l === 'sv' ? period.toLowerCase() : period}`, d.group === 'dinosaur');
+    if (!eatNote.textContent) note(`${d.name} ${t(l, 'isFrom')} ${l === 'sv' ? period.toLowerCase() : period}`, homeOf(d) === 'ground');
     return true;
   };
 
@@ -1039,7 +1071,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
       selected = { id: d.id, x: spread(), y: 0.7, size: ownSize(f, d.lengthM), flip: false, unfitted: true, ...('mine' in b.dataset && { mine: true as const }) };
       if (at) {
         const feet = f.top + (at.y + tall(f, selected.size, 0.6) / 2) * f.worldHeight;
-        Object.assign(selected, at, { size: selected.size * (d.group === 'dinosaur' ? depthAt(f, scene.bg, feet) : 0.7) });
+        Object.assign(selected, at, { size: selected.size * (homeOf(d) === 'ground' ? depthAt(f, scene.bg, feet) : 0.7) });
         settled.add(selected);
       }
       come(selected);
