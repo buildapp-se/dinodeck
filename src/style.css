@@ -160,9 +160,11 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .cue svg { width: 62%; height: 62%; }
 .cue-save { left: 38%; color: var(--heart); } /* towards the middle of the screen as the card leaves it */
 .cue-save svg { fill: currentColor; }
+/* Saved with the heart button: the card stands still and shows it before it goes. */
+.saved .cue-save { --p: 1; left: 50%; animation: star-in 360ms var(--ease-out); }
 .cue-skip { left: 62%; background: var(--forest); color: var(--card); }
-/* A card just won carries a NY badge until it has been turned over. */
-.card .badge.new { position: absolute; top: 14px; right: 14px; padding: 5px 12px; border-radius: var(--r-pill); background: var(--heart); color: var(--card); font-size: .9rem; font-weight: 800; letter-spacing: .05em; rotate: 8deg; box-shadow: var(--shadow-btn); animation: star-in .45s var(--ease-out) both; }
+/* A card just won carries a NY badge until it has been turned over, or opened from the collection. */
+:is(.card, .grid) .badge.new { position: absolute; top: 14px; right: 14px; padding: 5px 12px; border-radius: var(--r-pill); background: var(--heart); color: var(--card); font-size: .9rem; font-weight: 800; letter-spacing: .05em; rotate: 8deg; box-shadow: var(--shadow-btn); animation: star-in .45s var(--ease-out) both; }
 
 .scroll { flex: 1; overflow-y: auto; padding: 24px 24px 32px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .scroll::-webkit-scrollbar { display: none; }
@@ -191,6 +193,8 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .scroll p, .scroll li, .detail p, .detail li { line-height: 1.5; }
 .source { font-size: .9rem; color: var(--muted); }
 .source .link { color: inherit; text-align: left; }
+/* On a line of its own: the speaker before it is taller than the line. */
+.scroll .pic-size .small { display: block; margin-top: 8px; }
 /* A low card: the name and the whole size picture come first. */
 @media (max-height: 820px) { .scroll { padding-top: 14px; } .scroll .pic-size h3 { margin-top: 12px; } .scroll .scale { margin-top: 6px; } }
 /* The way from the card to the animal's own page, always in sight under the text. */
@@ -260,6 +264,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 }
 .tile .art img { padding: 8px; }
 .tile > span { padding: 8px 6px 10px; }
+/* The name to hear: beside the tile's link, not in it. */
+.grid li { position: relative; }
+.grid .tile { height: 100%; }
+.grid .badge.new { z-index: 1; top: auto; bottom: 6px; right: auto; left: 8px; rotate: -8deg; } /* by the feet, clear of the head */
+.grid .say-btn { position: absolute; top: 4px; right: 4px; margin: 0; border: 4px solid transparent; background-clip: padding-box; }
+.grid .say-btn svg { width: 20px; height: 20px; }
 .find { margin: 0 16px; }
 .find summary { display: inline-flex; align-items: center; gap: 8px; list-style: none; }
 .find summary::-webkit-details-marker { display: none; }
@@ -386,7 +396,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .nav a[aria-current] { color: var(--ink); }
 .nav a[aria-current] .ico { background: var(--forest); color: var(--card); }
 .nav a:nth-child(2)[aria-current] .ico svg, .nav a:nth-child(5)[aria-current] .ico svg { fill: currentColor; }
-.nav .badge { position: absolute; top: -4px; right: 3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--ochre); color: var(--ink); font-size: .75rem; font-weight: 800; line-height: 20px; }
+.nav .badge { position: absolute; top: 0; right: 10px; width: 14px; height: 14px; border: 2px solid var(--card); border-radius: 50%; background: var(--heart); }
 
 /* Locked cards and the dark shapes in the guessing game: the same picture, blacked out. */
 .locked .art img { filter: brightness(0); opacity: 0.75; }
@@ -1171,6 +1181,11 @@ li.beside { margin: 10px 0 10px -20px; }
 .summary dt:has(+ .names), .summary .names { grid-column: 1 / -1; } .summary .names { margin-top: -4px; }
 .summary summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--forest); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .groups { display: grid; gap: 28px; }
+.groups h4 { margin: 6px 0 0; font-size: 1rem; }
+.summary.skills { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.skills dd { flex-wrap: nowrap; }
+.skills dd::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ochre); }
+.skills [data-how='goesWell']::before { background: var(--ok); } .skills [data-how='goesHard']::before { background: none; box-shadow: inset 0 0 0 2.5px var(--ochre-ink); }
 .groups > section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .groups h3 { font-size: 1.15rem; } .groups .summary { margin: 0; } .groups .row.danger { margin-top: 12px; }
 .adults p, .adults dd { margin: 0; line-height: 1.45; }
@@ -1179,7 +1194,7 @@ li.beside { margin: 10px 0 10px -20px; }
 .row.timer .seg { flex: 1 1 100%; gap: 4px; } .row.timer .seg button { flex: 1 1 auto; padding-inline: 2px; }
 @media (max-width: 380px) { .row.timer { padding-inline: 6px; } .row.timer .seg button { font-size: .8125rem; } .summary { padding-inline: 12px; column-gap: 8px; } .summary dt, .summary dd { font-size: .9375rem; } }
 .row.timer { padding-inline: 10px; } .groups .source { margin: 0; }
-.parent .source a { display: inline-block; padding-block: 12px; } .parent .summary .collect { min-width: 24px; }
+.parent .source a { color: inherit; display: inline-block; padding-block: 12px; } .parent .summary .collect { min-width: 24px; }
 @media (min-width: 760px) {
   .challenge.parent { width: min(100% - 48px, 1040px); }
   .groups { display: block; columns: 2; column-gap: 32px; } .groups > section { break-inside: avoid; margin-bottom: 28px; }
@@ -1238,8 +1253,8 @@ li.beside { margin: 10px 0 10px -20px; }
 .pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 8px; margin: 8px 0 12px; padding: 0; list-style: none; text-align: left; }
 .pick-list label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .pick-list input { flex: none; width: 22px; height: 22px; accent-color: var(--forest); }
-.print-pick button.big { position: sticky; bottom: 8px; width: 100%; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
-.print-pick button.big:disabled { opacity: .5; cursor: default; }
+.print-pick button.big { position: sticky; bottom: 8px; width: 100%; min-height: 56px; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+.print-pick button.big[hidden] { display: none; }
 
 /* Timeline */
 .timeline { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
@@ -1565,6 +1580,9 @@ li.beside { margin: 10px 0 10px -20px; }
 .shape.asked { justify-content: center; }
 .shape.asked img { height: 100%; max-width: 100%; object-fit: contain; }
 .food-asked { flex-basis: min(22vh, 200px); }
+@media (min-width: 700px) and (min-height: 600px) { .flawless { font-size: 1.3rem; } }
+/* A large card: the small lines grow with it. */
+@media (min-width: 700px) and (min-height: 900px) { .scroll { font-size: 1.2rem; } .front .tag, .scroll .say { font-size: 1.35rem; } .scroll .lead { font-size: 1.45rem; } .scroll h2 { font-size: 2.1rem; } .front h2 { font-size: 3rem; } }
 /* A tablet on its side: the card lies open, picture on the left and the facts on the right. */
 @media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
   .deck { width: min(1060px, 90vw); height: calc(100dvh - 292px); aspect-ratio: auto; }
@@ -1753,15 +1771,15 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .life img { position: relative; flex: 1 1 0; min-height: 0; width: calc(2 * var(--half)); margin-left: max(0%, var(--at) - var(--half)); object-fit: contain; }
 .life i { position: relative; flex: none; height: 12px; min-width: 12px; border-radius: 6px; background: var(--forest); box-shadow: 0 0 0 2px var(--card); }
 .life p { position: relative; margin-left: max(0%, var(--at) - var(--half)); padding: 3px 8px 0; font-size: clamp(.85rem, 1.2vh + .3rem, 1.05rem); line-height: 1.2; white-space: nowrap; text-align: left; }
-.life.late img { margin: 0 max(0%, 100% - var(--half) - var(--at)) 0 auto; }
-.life.late p { margin: 0 max(0%, 100% - var(--half) - var(--at)) 0 auto; text-align: right; }
+.life.late img { margin: 0 max(var(--after, 0%), 100% - var(--half) - var(--at)) 0 auto; } /* never over the asteroid's name */
+.life.late p { margin: 0 max(var(--after, 0%), 100% - var(--half) - var(--at)) 0 auto; text-align: right; }
 .life.mid img { margin: 0 auto; }
 .life.mid p { margin: 0 auto; text-align: center; }
 .life p span { font-weight: 700; }
 /* Wide and low: the name stands beside the animal, which gets the height. */
 @media (orientation: landscape) {
   .life p { position: absolute; bottom: 18px; left: calc(max(0%, var(--at) - var(--half)) + 2 * var(--half)); margin: 0; }
-  .life.late p { left: auto; right: calc(max(0%, 100% - var(--half) - var(--at)) + 2 * var(--half)); margin: 0; }
+  .life.late p { left: auto; right: calc(max(var(--after, 0%), 100% - var(--half) - var(--at)) + 2 * var(--half)); margin: 0; }
   .life.mid p { left: calc(50% + var(--half)); margin: 0; text-align: left; }
 }
 .together { position: absolute; top: 30px; bottom: 0; min-width: 12px; background: rgb(227 164 60 / .55); }
@@ -1798,6 +1816,30 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .quiz .options.rows .pic { width: 100%; }
   .quiz .options.words .big { min-height: 52px; font-size: 1.2rem; }
 }
+/* Four answers, from 8 years. */
+@media (orientation: portrait) { .quiz .options[data-n='4']:not(.words) { grid-template-columns: 1fr 1fr; gap: 10px; } }
+@media (orientation: landscape) { .quiz .options[data-n='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-height: 560px) { .quiz .options[data-n='4']:not(.words, .rows) .big:not(.pic) { font-size: 1.7rem; } }
+/* A sum to type: the number, erase and ready, and the ten digits under them, in one row on a wide screen. */
+.pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: min(100%, 560px); margin: 0 auto; }
+.pad button { display: grid; place-items: center; min-height: 54px; padding: 0; border: 0; border-radius: var(--r-m); background: var(--page-2); color: var(--ink); font: inherit; font-size: 1.7rem; font-weight: 700; line-height: 1; cursor: pointer; transition: transform var(--t-tap) var(--ease-out); touch-action: manipulation; }
+.pad button:active { transform: scale(.94); }
+.pad svg { width: 30px; height: 30px; }
+.pad [data-key='ok'] { background: var(--forest); color: var(--card); }
+.typed { position: relative; grid-column: span 3; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-m); background: #fff; box-shadow: inset 0 0 0 3px var(--forest); font-size: 1.8rem; }
+.typed input { width: 3ch; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; font-weight: 700; text-align: center; caret-color: var(--forest); }
+.typed.wrong { box-shadow: inset 0 0 0 3px var(--muted); color: var(--muted); animation: shake 300ms; }
+.typed.right { box-shadow: inset 0 0 0 6px var(--ok); }
+.typed > svg { position: absolute; left: 12px; color: var(--ok); stroke-width: 4; }
+@media (orientation: landscape) {
+  .pad { grid-template-columns: repeat(10, minmax(0, 1fr)); width: 100%; }
+  .typed { grid-row: 1; grid-column: span 6; }
+  .pad [data-key] { grid-row: 2; }
+  .pad :is([data-key='erase'], [data-key='ok']) { grid-row: 1; grid-column: span 2; }
+}
+/* A round without a miss: a seal on the win, kept nowhere. */
+.flawless { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.flawless svg { flex: none; width: 36px; height: 36px; padding: 7px; border-radius: 50%; background: var(--ochre); color: var(--ink); stroke-width: 3.5; animation: star-in 500ms 900ms var(--ease-out) backwards; }
 /* A phone held upright: what is asked about on the left, the three animals under each other on the right, so they are as large as it. */
 @media (orientation: portrait) and (max-width: 699px) {
   .quiz:has(.ask-show):has(.options:not(.waiting) .pic) { display: grid; grid-template: auto auto auto minmax(0, 1fr) / 5fr 6fr; column-gap: 10px; }
@@ -1810,6 +1852,11 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .quiz .ask-show ~ .answers img.pic-clue { width: 36%; height: 46%; }
   .quiz .ask-show ~ .answers .options:not(.waiting) .big.pic:has(img.pic-clue) .art { width: 100%; padding-right: 26%; }
   .trio-3:has(.points) { grid-template-rows: 2.6fr 1fr 1fr; }
+  /* From 8 years the shape is what has to be studied: large, with the answers under it. */
+  .quiz[data-level='big'][data-kind='silhouette'] { display: flex !important; }
+  .quiz[data-level='big'][data-kind='silhouette'] .ask-show ~ .answers .options:has(.pic) { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; }
+  .quiz[data-level='big'][data-kind='silhouette'] .ask-show ~ .answers .options[data-n='4']:has(.pic) { grid-template-columns: 1fr 1fr; }
+  .quiz[data-level='big'][data-kind='silhouette'] .ask-show ~ .answers .options .big.pic { height: clamp(88px, 15vh, 140px); }
 }
 @media (min-width: 700px) and (min-height: 600px) {
   .quiz { padding: 18px 28px 24px; gap: 14px; }
@@ -1817,6 +1864,7 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .quiz .ask .hint { font-size: 1.3rem; }
   .quiz .options.words .big { font-size: 1.7rem; }
   .quiz .options:not(.rows) .big:not(.pic) { min-height: 88px; }
+  .pad button { min-height: 64px; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .quiz { gap: 6px; padding: 8px 12px 12px; height: calc(100% - 8px); }
@@ -1829,8 +1877,9 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .quiz[data-kind='meet'] .ask { min-height: 40px; }
   .quiz .ask .hint { font-size: 1rem; }
   .go-on { min-height: 56px; }
+  .pad { gap: 6px; } .pad button { min-height: 46px; }
 }
-@media (orientation: landscape) and (max-height: 540px) { .quiz { gap: 4px; height: calc(100% - 8px); padding: 6px 14px 8px; } .quiz .big.pic { height: 84px; } .quiz .ask { min-height: 44px; } .quiz .options .big:not(.pic) { min-height: 52px; } .go-on { min-height: 48px; } .quiz-top .goal { width: 40px; height: 34px; } }
+@media (orientation: landscape) and (max-height: 540px) { .quiz { gap: 4px; height: calc(100% - 8px); padding: 6px 14px 8px; } .quiz .big.pic { height: 84px; } .quiz .ask { min-height: 44px; } .quiz .options .big:not(.pic) { min-height: 52px; } .go-on { min-height: 48px; } .quiz-top .goal { width: 40px; height: 34px; } .pad { gap: 6px; } .pad button { min-height: 44px; } .quiz[data-kind='measure'] h2 { max-width: none; font-size: 1.15rem; } }
 @media (forced-colors: active) {
   button:not(.link), .big, .chip, .row, .tile, .pick { border: 2px solid ButtonText; }
   .switch { border: 2px solid ButtonText; }

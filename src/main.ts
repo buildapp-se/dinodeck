@@ -34,10 +34,10 @@ import { MOON, sleeper } from './after.ts';
 import { renderTorch } from './torchView.ts';
 import { renderTimeline } from './timelineView.ts';
 import type { Diet, Dino, Group, Lang, Period } from './dinos.ts';
-import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
+import { KEY, addPlay, advance, deckOrder, loadState, markSeen, parseState, resetCollection, bedtime, IDLE_MS, minutesLeft, onlyPlayed, practise, timeUp, updateState, wonThisWeek, toggleFavorite } from './state.ts';
 import { artSrc, babySrc, clueHtml, roarSrc } from './cute.ts';
 import { capital, colourNote, dietName, groupName, groupNote, heavyRow, metres, pageText, periodName, softName, t, when, type PageKey, type UiKey } from './text.ts';
-import { DIETS, GROUPS, PERIODS, filterDinos, type Filter } from './collection.ts';
+import { DIETS, GROUPS, PERIODS, filterDinos, mineFirst, type Filter } from './collection.ts';
 
 const ids = DINOS.map((d) => d.id);
 const byId = new Map(DINOS.map((d) => [d.id, d]));
@@ -49,6 +49,8 @@ const markOnboarded = (): void => { if (!state.onboarded) update(() => { state.o
 const lang = (): Lang => state.lang;
 
 const isOpen = (d: Dino): boolean => d.starter || state.unlockAll || state.won.includes(d.id);
+/** Won, and not looked at yet: neither turned over in the deck nor opened from the collection. */
+const isNew = (id: string | undefined): boolean => !!id && state.won.includes(id) && !state.seen.includes(id);
 const notWon = (d: Dino): boolean => !d.starter && !state.won.includes(d.id);
 /** The cards the child has, the first ones included: the one count shown everywhere. "All cards open" does not change it. */
 const collected = (won: readonly string[] = state.won): number => DINOS.filter((d) => d.starter || won.includes(d.id)).length;
@@ -347,11 +349,10 @@ function buildCard(d: Dino, depth: number): HTMLElement {
     return card;
   }
   // A card just won carries a NY badge until it has been turned over once.
-  const isNew = state.won.includes(d.id) && !state.seen.includes(d.id);
   card.innerHTML = `
     <div class="face front">
       ${artHtml(d, true)}
-      ${isNew ? `<b class="badge new">${t(l, 'newCard')}</b>` : ''}
+      ${isNew(d.id) ? `<b class="badge new">${t(l, 'newCard')}</b>` : ''}
       <div class="plate">
       <h2 lang="la">${d.name}</h2>
       <p class="tag">${when(l, d)}</p>
@@ -436,6 +437,11 @@ function wantMe(card: HTMLElement): void {
 /** The card the last swipe or heart made a favourite: the button back to it shows a heart until another card is turned. */
 let justSaved = '';
 
+function saveCard(id: string): void {
+  update(() => { if (!state.favorites.includes(id)) state.favorites = [...state.favorites, id]; });
+  justSaved = id;
+}
+
 const handlers: DragHandlers = {
   tap(at) {
     const card = topCard();
@@ -464,20 +470,17 @@ const handlers: DragHandlers = {
     if (flipped && card.dataset.id && state.won.includes(card.dataset.id)) {
       const { id } = card.dataset;
       update(() => { state.seen = markSeen(state.seen, id); });
+      renderNav();
       card.querySelector('.badge.new')?.remove(); // turned over once: no NY when it is turned back
     }
     markOnboarded();
   },
   swipe(dir) {
     markOnboarded();
-    justSaved = '';
     const id = queue[0];
     const d = id ? byId.get(id) : undefined;
-    if (dir > 0 && id && d && isOpen(d) && !state.favorites.includes(id)) {
-      update(() => { if (!state.favorites.includes(id)) state.favorites = [...state.favorites, id]; });
-      justSaved = id;
-      renderNav();
-    }
+    if (dir < 0 || justSaved !== id) justSaved = ''; // the heart button has saved it already
+    if (dir > 0 && id && d && isOpen(d) && !state.favorites.includes(id)) saveCard(id);
     queue = advance(queue);
     fillDeck();
   },
@@ -599,14 +602,22 @@ function renderDeck(): void {
 /** The heart and the arrow, as buttons and keys. A card still to win cannot be a favourite: the heart shows where to win it. */
 function turn(card: HTMLElement, dir: 1 | -1): void {
   const id = card.dataset.id!;
+  if (dir > 0 && card.classList.contains('saved')) return; // a second press on its way
   if (dir > 0 && card.classList.contains('locked')) wantMe(card);
   else if (dir > 0 && state.favorites.includes(id)) {
     // A filled heart is emptied, and the card stays: the child sees what happened and can change their mind.
     update(() => { state.favorites = state.favorites.filter((x) => x !== id); });
     showHeart();
-    renderNav();
+  } else if (dir > 0) {
+    // The heart fills, here and on the card, and is seen before the card goes.
+    saveCard(id);
+    showHeart();
+    card.inert = true;
+    card.classList.add('saved', 'pulled');
+    setTimeout(() => { if (card.isConnected) flyOff(card, 1, handlers); }, SAVED_MS);
   } else flyOff(card, dir, handlers);
 }
+const SAVED_MS = 900;
 
 /** The heart under the deck shows whether the top card is already a favourite. */
 function showHeart(): void {
@@ -810,13 +821,14 @@ function renderFavorites(): void {
   const draw = (): void => {
     clearTimeout(armed); // the button is drawn anew, so a waiting confirm goes with the old one
     armed = 0;
-    const shown = filterDinos(DINOS, filter, state.favorites, l);
+    const hits = filterDinos(DINOS, filter, state.favorites, l);
+    const shown = filter.q ? hits : mineFirst(hits, state.won, isOpen); // a search has the best answer first
     // A choice that would leave nothing is dimmed. Pressed all the same, it starts over from itself (below), so no choice is dead or empty.
     for (const b of view.querySelectorAll<HTMLElement>('[data-f]')) b.classList.toggle('none', b.getAttribute('aria-pressed') === 'false' && !filterDinos(DINOS, withChoice(b), state.favorites, l).length);
     view.querySelector('.collection .hint')!.textContent = `${shown.length} ${t(l, 'animals')}`;
     view.querySelector<HTMLElement>('.found-top')!.hidden = !filtering();
     found.innerHTML = shown.length
-      ? `<ul class="grid">${shown.map((d) => `<li>${tileHtml(d)}</li>`).join('')}</ul>
+      ? `<ul class="grid">${shown.map((d) => `<li>${tileHtml(d, isNew(d.id) ? `<b class="badge new">${t(l, 'newCard')}</b>` : '')}${isOpen(d) ? `<button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}: ${d.name}">${icon('sound')}</button>` : ''}</li>`).join('')}</ul>
         ${filter.fav ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
       : filter.fav && !state.favorites.length
         ? `<div class="empty-favorites"><div class="empty-tile">${icon('heart')}</div><p>${t(l, 'noFavorites')}</p><a class="chip" href="#/">${t(l, 'deck')}</a></div>`
@@ -882,10 +894,10 @@ function renderFavorites(): void {
   });
 }
 
-/** An animal as a tile that leads to its page, or to its challenge when it is not won yet. */
-const tileHtml = (d: Dino): string => `<a class="tile${isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}">${artHtml(d).replace('<img ', '<img loading="lazy" ')}<span lang="la">${softName(d.name)}</span></a>`;
+/** An animal as a tile that leads to its page, or to its challenge when it is not won yet. Decoded before it is drawn: otherwise a fast scroll shows empty tiles. */
+const tileHtml = (d: Dino, badge = ''): string => `<a class="tile${isOpen(d) ? '' : ' locked'}" href="#/dino/${d.id}">${artHtml(d).replace('<img ', '<img loading="lazy" ').replace('"async"', '"sync"').replace(/<\/div>$/, `${badge}</div>`)}<span lang="la">${softName(d.name)}</span></a>`;
 
-/** The open animal before or after this one, round and round in the collection's order. A locked one would be a challenge in the middle of a walk. */
+/** The open animal before or after this one, round and round in the catalogue's order. A locked one would be a challenge in the middle of a walk. */
 function neighbour(d: Dino, step: 1 | -1): Dino {
   const open = DINOS.filter(isOpen);
   return open[(open.indexOf(d) + step + open.length) % open.length]!;
@@ -973,6 +985,7 @@ function renderChallenge(id: string, level?: Level): void {
     wonCount: state.won.length,
     repeat,
     level,
+    rung: state.rung,
     begun: state.round?.id === prize.id ? state.round : null,
     artHtml,
     art: (id) => artSrc(id, state.cute),
@@ -982,9 +995,11 @@ function renderChallenge(id: string, level?: Level): void {
       renderChallenge('', lv);
     },
     onStar: (lv, right) => update(() => { state.round = { id: prize.id, level: lv, right }; }),
-    onWin(d) {
+    onAnswer: (skill, atOnce) => update(() => { state.practice = practise(state.practice, skill, atOnce); }),
+    onWin(d, rung) {
       update(() => {
         state.round = null;
+        state.rung = rung;
         if (repeat || state.won.includes(d.id)) return;
         state.won = [...state.won, d.id];
         state.wonOn = { ...state.wonOn, [d.id]: today() };
@@ -997,14 +1012,22 @@ function renderChallenge(id: string, level?: Level): void {
     roar(d) { if (!state.muted) play(roarSrc(d.id, state.cute)); },
     chime(kind, step) { if (!state.muted) chime(kind, step); },
     say,
-    hasClip: hasLine,
+    hasClip: (key) => (key.startsWith('read/') ? !!readUrl(key) : hasLine(key)),
     sayName(id) { if (!state.muted) play(`audio/${id}-say-${lang()}.mp3`); },
     speak(lines, alive, onPart, done) {
       if (state.muted) return false;
-      playLines(lines.map((line) => line.map((key) => (key.startsWith('name/') ? `audio/${key.slice(5)}-say-${lang()}.mp3` : `audio/prompt-${key}-${lang()}.mp3`))), alive, onPart, done);
+      playLines(lines.map((line) => line.map((key) => readUrl(key) ?? (key.startsWith('name/') ? `audio/${key.slice(5)}-say-${lang()}.mp3` : `audio/prompt-${key}-${lang()}.mp3`))), alive, onPart, done);
       return true;
     },
   });
+}
+
+/** `read/<id>-<part>`: that part of the animal's page, when its clip says what the page says now. */
+function readUrl(line: string): string | null {
+  const [, id, key] = /^read\/(.+)-(time|food|place|colour)$/.exec(line) ?? [];
+  const d = byId.get(id ?? '');
+  if (!d) return null;
+  return clipFor(lang(), d, key!, key === 'colour' ? colourNote(lang(), d) : pageText(lang(), d, key as PageKey)) && readSrc(clipName(lang(), d, key!));
 }
 
 function renderNav(): void {
@@ -1018,7 +1041,7 @@ function renderNav(): void {
     <a href="#/utmaning"${cur('play')} aria-label="${t(l, 'challenge')}, ${collected()} ${l === 'sv' ? 'av' : 'of'} ${DINOS.length}"><span class="ico">${icon('challenge')}${(h === '' || h === '#/') && !state.won.length && state.hatched.length ? `<span class="point" aria-hidden="true">${icon('hand')}</span>` : ''}</span><span>${t(l, 'challenge')}</span></a>
     <a href="#/scen"${cur('scene')}><span class="ico">${icon('scene')}</span><span>${t(l, 'scene')}</span></a>
     <a href="#/tidslinje"${cur('time')}><span class="ico">${icon('timeline')}</span><span>${t(l, 'timeline')}</span></a>
-    <a href="#/favoriter"${cur('fav')}><span class="ico">${icon('heart')}${state.favorites.length ? `<b class="badge">${state.favorites.length}<span class="visually-hidden"> ${t(l, 'favorites')}, </span></b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
+    <a href="#/favoriter"${cur('fav')}><span class="ico">${icon('album')}${isNew(state.won.at(-1)) ? `<b class="badge"><span class="visually-hidden">${t(l, 'newCard')}, </span></b>` : ''}</span><span>${t(l, 'collection')}</span></a>`;
 }
 
 /** What the whole page shows of the settings: its language, and no sound buttons when sound is off. */
@@ -1116,6 +1139,7 @@ function render(visit = true): void {
       restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played, sleptOn: state.sleptOn }); paintings.restore(raw); }),
     });
   } else if (dino && isOpen(dino)) {
+    if (isNew(dino.id)) update(() => { state.seen = markSeen(state.seen, dino.id); });
     renderDetail(dino);
     if (beenHere) view.scrollTop = pageTops.get(hash) ?? 0;
     document.title = `${dino.name} | Dinodeck`;
