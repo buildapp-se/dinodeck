@@ -557,8 +557,8 @@ export const WON: Dino[] = [
       en: 'One of the biggest animals ever to walk on land.',
     },
     long: {
-      sv: 'Av Argentinosaurus har man bara hittat några få ben, men de är enorma. Ett enda av benen i ryggraden är högre än ett barn. Därför är längden och vikten uppskattningar, och olika forskare får olika svar. Ungarna hos dess släktingar kläcktes ur ägg stora som grapefrukter och växte mycket fort. Det tog kanske 15 år att bli vuxen. Så länge fick de akta sig för rovdjur som Giganotosaurus.',
-      en: 'Only a few bones of Argentinosaurus have been found, but they are enormous. A single bone from its back is taller than a child. That is why its length and weight are estimates, and different scientists get different answers. Its relatives\' babies hatched from eggs the size of grapefruits and grew very fast. It may have taken 15 years to grow up. Until then they had to watch out for hunters such as Giganotosaurus.',
+      sv: 'Av Argentinosaurus har man bara hittat några få ben, men de är enorma. Ett enda av benen i ryggraden är högre än ett barn. Därför är längden och vikten uppskattningar, och olika forskare får olika svar. Ungarna hos dess släktingar kläcktes ur ägg stora som grapefrukter och växte mycket fort. Det tog kanske 15 år att bli vuxen. Så länge fick de nog akta sig för stora rovdjur.',
+      en: 'Only a few bones of Argentinosaurus have been found, but they are enormous. A single bone from its back is taller than a child. That is why its length and weight are estimates, and different scientists get different answers. Its relatives\' babies hatched from eggs the size of grapefruits and grew very fast. It may have taken 15 years to grow up. Until then they probably had to watch out for big hunters.',
     },
     facts: [
       { sv: 'Lårbenet var ungefär 2,5 meter långt. Så högt är det till taket i många rum.', en: 'Its thigh bone was about 2.5 metres long. That is as high as the ceiling in many rooms.' },

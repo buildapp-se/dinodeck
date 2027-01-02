@@ -51,7 +51,7 @@ export const MEALS: Record<string, Meal> = {
   microraptor: { pics: ['fish', 'lizard'], sv: 'Fiskar, fåglar och ödlor', en: 'Fish, birds and lizards' },
   argentinosaurus: { pics: ['conifer', 'leaves'], sv: 'Sega växter som den drog av från grenar', en: 'Tough plants that it stripped from branches' },
   apatosaurus: { pics: ['fern', 'horsetail'], sv: 'Kanske ormbunkar, alger och fräken, som ser ut som en hästsvans', en: 'Maybe ferns, algae and horsetails, which look like a horse\'s tail' },
-  iguanodon: { pics: ['horsetail', 'conifer'], sv: 'Kanske barr, växter som liknar palmer, och fräken, som liknar hästsvansar', en: 'Maybe conifers, plants that look like palms, and horsetails, which look like horses\' tails' },
+  iguanodon: { pics: ['horsetail', 'conifer'], sv: 'Kanske barr och fräken, som liknar hästsvansar', en: 'Maybe conifers and horsetails, which look like horses\' tails' },
   parasaurolophus: { pics: ['conifer', 'leaves'], sv: 'Barr, kvistar och blad', en: 'Conifer needles, twigs and leaves' },
   maiasaura: { pics: ['leaves', 'conifer'], sv: 'Blad, bark och till och med ruttet trä', en: 'Leaves, bark and even rotting wood' },
   pachycephalosaurus: { pics: ['leaves', 'fruit', 'nuts'], sv: 'Blad, frön och frukt', en: 'Leaves, seeds and fruit' },
