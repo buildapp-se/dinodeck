@@ -302,6 +302,9 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .empty-favorites .show-all svg { width: 32px; height: 32px; }
 /* Nothing found: no row of dimmed pictures, only the way back. */
 .collection:has(#found .show-all) :is(.filters, .found-top) { display: none; }
+.collection.meant .filters { display: none; }
+/* A word is typed on a phone: what it finds comes right under it. */
+@media (max-width: 699px) { .collection.typing .filters:not(:has([aria-pressed='true'])) { display: none; } }
 .nest .baby-fact { clear: both; margin: 4px 0 8px; padding: 12px 16px; border-radius: var(--r-m); background: var(--card); color: var(--ink); font-weight: 400; line-height: 1.5; }
 .nest [data-baby].on { box-shadow: 0 0 0 3px var(--forest); }
 /* While looking for something the rows above give their room to what is found. */
@@ -1728,31 +1731,35 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .dot-grid.split .b { background: var(--forest); }
 .dot-grid.split .b i { border-color: var(--forest); }
 /* Two steps: the eggs that have hatched are gone from the nests. */
-.dot-grid i.gone { background: none; border-style: dashed; opacity: .6; }
+.dot-grid i.gone { background: none; border: 2px dashed var(--card); }
+@media (min-width: 700px) and (min-height: 1000px) { .dot-grid { --s: min((100cqw - 20px) / var(--cols), ((100cqh - 4px * var(--rows)) / var(--rows) - 4px) / 1.15, 62px); } }
 /* A fact from the card, as the picture beside it there. */
 .fact-fig { display: grid; place-items: center; width: 100%; height: 100%; }
 .fact-fig svg { width: 100%; height: 100%; max-width: 520px; max-height: 340px; }
 .quiz[data-kind='find'] .options { grid-template-columns: 1fr; }
-.quiz[data-kind='find'] .options .big { min-height: 64px !important; padding: 8px 16px; font-size: clamp(.95rem, 1vw + .7rem, 1.25rem) !important; line-height: 1.25; font-weight: 700; text-align: left; text-wrap: pretty; }
+.quiz[data-kind='find'] .options .big { min-height: 64px !important; padding: 8px 16px; font-size: clamp(.95rem, 1vw + .7rem, 1.25rem) !important; line-height: 1.25; font-weight: 700; text-align: left; text-wrap: pretty; justify-items: start; }
+@media (max-height: 700px) { .quiz[data-kind='find'] h2 { font-size: 1.15rem; } .quiz[data-kind='find'] .options .big { min-height: 48px !important; padding: 4px 14px !important; border-radius: var(--r-m); } .rows-fig:has(.rail:nth-child(4)) { gap: 2px; } .rows-fig:has(.rail:nth-child(4)) p { font-size: .9rem; line-height: 1.15; } }
 /* Animals in order: where they land, and the number on each that has landed. */
 .slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 150px); justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .slots li { position: relative; display: grid; place-items: center; height: clamp(52px, 9vh, 96px); border: 2px dashed var(--muted); border-radius: var(--r-m); color: var(--muted); font-size: 1.5rem; font-weight: 800; }
 .slots li:has(img) { border: 2px solid var(--ok); background: #fff; font-size: 0; }
 .slots img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; animation: clue-in 320ms var(--ease-out); }
 .quiz .big.pic.placed { opacity: .55; box-shadow: inset 0 0 0 3px var(--ok); }
+.quiz .placed .pic-clue { display: none; } /* the number says it now */
 .quiz .big.pic .nr { position: absolute; z-index: 2; top: 8px; left: 8px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ok); color: var(--card); font-size: 1.3rem; line-height: 1; }
 /* Every card won: they all come walking. After that a golden frame for one animal at a time. */
 .parade { flex: none; display: flex; align-items: flex-end; justify-content: center; gap: 2%; width: 100%; height: clamp(54px, 11vh, 120px); overflow: hidden; }
-.parade img { flex: 0 1 13%; min-width: 0; height: 100%; object-fit: contain; object-position: 50% 100%; animation: parade 1.5s calc(1.1s + var(--i) * 170ms) var(--ease-out) backwards; }
+.parade img { flex: 0 1 18%; min-width: 0; height: 100%; object-fit: contain; object-position: 50% 100%; animation: parade 1.5s calc(1.1s + var(--i) * 170ms) var(--ease-out) backwards; }
 @keyframes parade { from { translate: 110vw 0; } 25% { rotate: -4deg; } 50% { rotate: 4deg; } 75% { rotate: -3deg; } }
 .finale h2 { font-size: clamp(1.6rem, 3vw + 1rem, 2.6rem); }
+.quiz.finale .win-actions { grid-template-columns: 1fr 1fr; } .quiz.finale .win-actions .big { grid-column: auto; } /* two choices: the picture gets the room of the third */
 .finale-next { font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .all-mine { display: grid; justify-items: center; gap: 8px; margin: 0 16px; padding: 14px; border-radius: var(--r-l); background: var(--card); box-shadow: inset 0 0 0 4px #e0a92e; text-align: center; }
 .all-mine h2, .all-mine p { margin: 0; } .all-mine p { display: flex; align-items: center; gap: 8px; font-weight: 700; } .all-mine p svg { width: 24px; height: 24px; }
 .all-mine .chip { background: var(--forest); color: var(--card); }
-.all-mine .parade img { animation: none; }
-.gold .tile, .prize.gilded .art { box-shadow: inset 0 0 0 7px #e0a92e, inset 0 0 0 9px #fff3c4, var(--shadow-btn); }
-.gold .tile { padding: 7px; } .gold .tile .art { border-radius: var(--r-m); }
+.all-mine .parade { height: auto; max-width: 620px; } .all-mine .parade img { height: auto; max-height: 110px; animation: none; }
+.framed .tile, .prize.gilded .art { box-shadow: inset 0 0 0 7px #e0a92e, inset 0 0 0 9px #fff3c4, var(--shadow-btn); }
+.framed .tile { padding: 7px; } .framed .tile .art { border-radius: var(--r-m); }
 .prize.to-gild .art { box-shadow: 0 0 0 3px #e0a92e; }
 @media (prefers-reduced-motion: reduce) { .parade img { animation: none; } }
 /* The explanation. */
@@ -1833,6 +1840,8 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .life.mid p { left: calc(50% + var(--half)); margin: 0; text-align: left; }
 }
 .together { position: absolute; top: 30px; bottom: 0; min-width: 12px; background: rgb(227 164 60 / .55); }
+/* Four in time on a low phone: no room for a picture over each. */
+@media (orientation: portrait) and (max-height: 760px) { .times-fig:has(.life ~ .life ~ .life ~ .life) .life img { display: none; } .times-fig:has(.life ~ .life ~ .life ~ .life) .life { justify-content: center; } }
 /* What we know, and what we guess. */
 .know-fig { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; height: 100%; max-height: 460px; }
 .know-fig > div { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 10px; border-radius: var(--r-l); background: #dcebd9; }

@@ -845,8 +845,10 @@ function renderFavorites(): void {
     const meant = shown.length ? [] : nearest(DINOS, filter.q, l);
     view.querySelector('.collection .hint')!.textContent = meant.length ? t(l, 'didYouMean') : `${shown.length} ${t(l, 'animals')}`;
     view.querySelector<HTMLElement>('.found-top')!.hidden = !filtering();
+    view.querySelector('.collection')!.classList.toggle('typing', !!filter.q.trim());
+    view.querySelector('.collection')!.classList.toggle('meant', !!meant.length);
     found.innerHTML = shown.length || meant.length
-      ? `<ul class="grid">${(shown.length ? shown : meant).map((d) => `<li${state.gold.includes(d.id) ? ' class="gold"' : ''}>${tileHtml(d, isNew(d.id) ? `<b class="badge new">${t(l, 'newCard')}</b>` : '')}${isOpen(d) ? `<button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}: ${d.name}">${icon('sound')}</button>` : ''}</li>`).join('')}</ul>
+      ? `<ul class="grid">${(shown.length ? shown : meant).map((d) => `<li${state.gold.includes(d.id) ? ' class="framed"' : ''}>${tileHtml(d, isNew(d.id) ? `<b class="badge new">${t(l, 'newCard')}</b>` : '')}${isOpen(d) ? `<button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}: ${d.name}">${icon('sound')}</button>` : ''}</li>`).join('')}</ul>
         ${filter.fav && shown.length ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
       : filter.fav && !state.favorites.length
         ? `<div class="empty-favorites"><div class="empty-tile">${icon('heart')}</div><p>${t(l, 'noFavorites')}</p><a class="chip" href="#/">${t(l, 'deck')}</a></div>`
@@ -1212,6 +1214,7 @@ attachHold(
   parentBtn,
   () => {
     parentOpen = true;
+    delete parentBtn.dataset.hint;
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';
   },

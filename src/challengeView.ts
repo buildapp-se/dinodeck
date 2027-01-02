@@ -186,9 +186,11 @@ export const burstHtml = (): string => `<div class="burst" aria-hidden="true">${
 
 // Counts pickers and games drawn: a game whose number has passed must not draw again.
 let latest = 0;
+/** The one listener for digits typed anywhere, of the latest sum. */
+let typing = (_: KeyboardEvent): void => {};
 /** The child's animals on a walk: when the last card is won, and over the whole collection after that. */
 export const paradeHtml = (animals: readonly Dino[], art: (id: string) => string): string =>
-  `<div class="parade" aria-hidden="true">${animals.filter((d) => d.group === 'dinosaur').slice(0, 7).map((d, i) => `<img src="${art(d.id)}" alt="" style="--i:${i}">`).join('')}</div>`;
+  `<div class="parade" aria-hidden="true">${animals.filter((d) => d.group === 'dinosaur').slice(0, 5).map((d, i) => `<img src="${art(d.id)}" alt="" style="--i:${i}">`).join('')}</div>`;
 
 
 export function renderLevelPicker(view: HTMLElement, ctx: ChallengeContext): void {
@@ -610,7 +612,8 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
     };
     view.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((btn) => btn.addEventListener('click', () => press(btn.dataset.key!)));
     // A digit is meant for the sum wherever the focus is: on Listen, say. From there the rest goes straight into the field.
-    const typing = (e: KeyboardEvent): void => {
+    document.removeEventListener('keydown', typing);
+    typing = (e: KeyboardEvent): void => {
       if (gone() || last !== q || field.disabled) return document.removeEventListener('keydown', typing);
       const key = e.key === 'Backspace' ? 'erase' : /^\d$/.test(e.key) ? e.key : '';
       if (!key || e.target === field || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
@@ -677,7 +680,7 @@ function play(view: HTMLElement, ctx: ChallengeContext, level: Level): void {
         <div class="levels win-actions" hidden>
           <a class="big primary" href="#/scen/${ctx.target.id}">${icon('scene')}${t(l, 'display')}</a>
           <button type="button" class="big again">${icon('challenge')}${t(l, finale ? 'winGold' : 'oneMore')}</button>
-          <a class="big secondary" href="#/">${icon('deck')}${l === 'sv' ? 'Till kortleken' : 'To the cards'}</a>
+          ${finale ? '' : `<a class="big secondary" href="#/">${icon('deck')}${l === 'sv' ? 'Till kortleken' : 'To the cards'}</a>`}
         </div>
       </section>`;
     view.querySelector('.again')!.addEventListener('click', () => ctx.oneMore(level));

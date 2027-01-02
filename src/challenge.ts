@@ -275,7 +275,7 @@ function missing({ rand, wrongs }: Deal): Question {
   return build(rand, {
     kind: 'missing', key: `times ${[a, b].sort().join(' ')}`, prompt: { sv: `${c} ägg ligger i bon, ${b} i varje. Hur många bon är det?`, en: `${c} eggs lie in nests, ${b} in each. How many nests are there?` },
     ask: [['something', 'times', ...spoken(b), 'is', ...spoken(c)], ['which-missing']], said: sumSaid(a, 'times', b, c), show: { sum: `? × ${b} = ${c}`, eggs: [1, b] }, proof: { grid: [a, b] },
-    second: { sv: `2 × ${b} = ${2 * b}. Hur många ${b} till behövs för att nå ${c}?`, en: `2 × ${b} = ${2 * b}. How many more ${b}s does it take to reach ${c}?` },
+    second: { sv: `Två bon är ${2 * b} ägg. Hur många bon till behövs för att nå ${c}?`, en: `Two nests make ${2 * b} eggs. How many more nests does it take to reach ${c}?` },
     why: { sv: `${a} × ${b} = ${c}. Det är ${a} bon.`, en: `${a} × ${b} = ${c}. There are ${a} nests.` },
   }, text(String(a)), wrongOnes(rand, a, [a - 1, a + 1, a + 2, a - 2], wrongs).map((w) => text(String(w), { sv: `Räkna ${b}, ${2 * b}, ${3 * b} och så vidare, tills du når ${c}.`, en: `Count ${b}, ${2 * b}, ${3 * b} and so on until you reach ${c}.` })));
 }
@@ -284,7 +284,8 @@ function missing({ rand, wrongs }: Deal): Question {
 function steps({ rand, open, wrongs }: Deal): Question {
   const pool = measurable(rand, open);
   const n = int(rand, 2, 4);
-  const [a, b] = one(rand, pool.flatMap((x) => pool.filter((y) => y !== x && n * x.lengthM + y.lengthM < 100).map((y) => [x, y] as const))) ?? [];
+  // Not too unlike each other: both have to be seen in the same picture, to scale.
+  const [a, b] = one(rand, pool.flatMap((x) => pool.filter((y) => y !== x && n * x.lengthM + y.lengthM < 100 && Math.max(x.lengthM / y.lengthM, y.lengthM / x.lengthM) <= 4).map((y) => [x, y] as const))) ?? [];
   if (a && b && rand() < 0.5) {
     const [x, y] = [a.lengthM, b.lengthM];
     const all = n * x + y;
@@ -309,8 +310,9 @@ function steps({ rand, open, wrongs }: Deal): Question {
 
 /** Three animals to put in order, four from rung 4: by length, or in time. Always with a clear gap between each. */
 function ordered({ rand, seen, rung }: Deal, kind: 'line' | 'sort'): Question | null {
+  const inRange = (times: number): boolean => times >= 1.25 && times <= 12; // the smallest is still seen beside the largest
   const line = kind === 'line';
-  const apart = (a: Dino, b: Dino): boolean => line ? Math.max(a.toMya - b.fromMya, b.toMya - a.fromMya) >= CLEAR_GAP : Math.max(a.lengthM / b.lengthM, b.lengthM / a.lengthM) >= 1.25;
+  const apart = (a: Dino, b: Dino): boolean => line ? Math.max(a.toMya - b.fromMya, b.toMya - a.fromMya) >= CLEAR_GAP : inRange(Math.max(a.lengthM / b.lengthM, b.lengthM / a.lengthM));
   const row: Dino[] = [];
   for (const d of shuffle(rand, line ? seen : seen.filter((x) => !x.wingspan))) if (row.length < (rung > 3 ? 4 : 3) && row.every((x) => apart(d, x))) row.push(d);
   if (row.length < 3) return null;
@@ -335,11 +337,14 @@ function ordered({ rand, seen, rung }: Deal, kind: 'line' | 'sort'): Question | 
   }, option(a), row.slice(1).map(option));
 }
 
+/** Two of the sentences on these cards are about the same thing, so a picture could go with either. Looked through by hand: do the same for a new animal. */
+const TWO_ALIKE: readonly string[] = ['oviraptor', 'cryolophosaurus', 'baryonyx', 'styracosaurus', 'miragaia', 'protoceratops', 'compsognathus', 'carnotaurus', 'plesiosaurus'];
+
 /** A picture from the card and the three sentences under "Did you know?": which one does it belong to? */
 function find({ rand, open }: Deal): Question | null {
   // Not where a sentence names an animal the child has yet to win.
   const locked = DINOS.filter((x) => !open.includes(x));
-  const d = one(rand, open.filter((x) => !locked.some((y) => x.facts.some((f) => f.sv.includes(y.name)))));
+  const d = one(rand, open.filter((x) => !TWO_ALIKE.includes(x.id) && !locked.some((y) => x.facts.some((f) => f.sv.includes(y.name)))));
   if (!d) return null;
   const at = int(rand, 0, d.facts.length - 1);
   return build(rand, {
