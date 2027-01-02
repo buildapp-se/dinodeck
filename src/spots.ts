@@ -16,8 +16,8 @@ export interface Area { left: number; top: number; width: number; height: number
 
 const shared = (a: Area, b: Area): number =>
   Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
-/** How much of the smaller box lies under or over the other one, 0 to 1. */
-export const overlap = (a: Area, b: Area): number => shared(a, b) / Math.min(a.width * a.height, b.width * b.height);
+/** How much of the smaller box lies under or over the other one, 0 to 1. Nothing when a box has no size: the stage has none while the page is printed. */
+export const overlap = (a: Area, b: Area): number => shared(a, b) / Math.min(a.width * a.height, b.width * b.height) || 0;
 /** How much they are in each other's way: what the one in front (it flies, or its feet are nearer) hides of the one behind, and a little for standing so close. Two half hidden are better than one that is not seen at all. */
 export function inTheWay(a: Area, b: Area): number {
   const near = (o: Area): number => (o.air ? Infinity : o.top + o.height);

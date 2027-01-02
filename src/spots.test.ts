@@ -146,3 +146,8 @@ test('toolSpot: never on the food, off the chosen animal and the others when it 
   for (const a of [high, low, foods]) assert.equal(overlap({ ...size, ...spot }, a), 0, JSON.stringify(spot));
   assert.deepEqual(at(box(100, 300, 120, 80), [], { left: 82, top: 200 }), { left: 82, top: 200 });
 });
+
+test('toolSpot: a stage without a size, as while the page is printed, leaves the tools at home', () => {
+  const none = { left: 0, top: 0, width: 0, height: 0 };
+  assert.deepEqual(toolSpot(0, 0, none, none, none, [none], [none]), none);
+});
