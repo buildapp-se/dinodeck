@@ -6,12 +6,12 @@ export const UI = {
   deck: { sv: 'Kort', en: 'Cards' },
   favorites: { sv: 'Favoriter', en: 'Favourites' },
   collection: { sv: 'Samling', en: 'Collection' },
-  collected: { sv: 'Öppna kort', en: 'Open cards' },
+  collected: { sv: 'Kort i samlingen', en: 'Cards in the collection' },
   find: { sv: 'Leta', en: 'Find' },
   search: { sv: 'Sök: namn, flyg, horn …', en: 'Search: name, flying, horn …' },
   searchLabel: { sv: 'Sök på namn eller på något djuret hade eller gjorde', en: 'Search by name, or by something the animal had or did' },
   animals: { sv: 'djur', en: 'animals' },
-  noMatch: { sv: 'Inga djur passar. Ta bort ett val eller ändra sökningen.', en: 'No animals match. Take away a choice or change the search.' },
+  noMatch: { sv: 'Inga djur här.', en: 'No animals here.' },
   noFavorites: {
     sv: 'Inga favoriter än. Svep ett kort åt höger eller tryck på hjärtat.',
     en: 'No favourites yet. Swipe a card right or tap the heart.',
@@ -147,7 +147,6 @@ export const UI = {
   babyOf: { sv: 'Det är en unge till', en: "It's a baby" },
   theBaby: { sv: 'Ungen', en: 'The baby' },
   baby: { sv: 'Unge', en: 'Baby' },
-  cardsWon: { sv: 'Vunna kort', en: 'Cards won' },
   babiesHatched: { sv: 'Kläckta ungar', en: 'Babies hatched' },
   latestWon: { sv: 'Senast vunna', en: 'Latest won' },
   noneYet: { sv: 'Inga än', en: 'None yet' },
@@ -185,7 +184,7 @@ export const UI = {
   saveFile: { sv: 'Spara samlingen som fil', en: 'Save the collection as a file' },
   loadFile: { sv: 'Läs in en sparad fil', en: 'Load a saved file' },
   loadSure: { sv: 'Tryck igen för att byta ut samlingen mot filens', en: "Tap again to replace the collection with the file's" },
-  fileCards: { sv: 'Vunna kort i filen', en: 'Cards won in the file' },
+  fileCards: { sv: 'Kort i filen', en: 'Cards in the file' },
   loadBad: {
     sv: 'Filen är ingen sparad Dinodeck-samling. Inget har ändrats.',
     en: 'That file is not a saved Dinodeck collection. Nothing was changed.',
@@ -243,6 +242,7 @@ export const UI = {
   tiny: { sv: 'En liten', en: 'A little' },
   paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
   visits: { sv: 'hälsar på igen', en: 'is back to visit' },
+  emptyReset: { sv: 'Visa alla djur', en: 'Show all animals' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
   // The challenge.
   scientist: { sv: 'Forskare', en: 'Scientist' },
@@ -356,8 +356,8 @@ export function when(lang: Lang, d: Pick<Dino, 'period' | 'fromMya' | 'toMya'>):
 /** What a child may type in the collection's search instead of a name: the kind of animal, what it ate, its time. */
 const WORDS: Record<Group | Diet, Record<Lang, string>> = {
   dinosaur: { sv: 'dinosaurie dinosaurier', en: 'dinosaurs' },
-  pterosaur: { sv: 'flygödla flygödlor flygreptiler', en: 'flying reptiles pterosaurs' },
-  marine: { sv: 'havsreptiler havsödlor', en: 'sea reptiles marine' },
+  pterosaur: { sv: 'flygödla flygödlor flygreptiler flyga flyger', en: 'flying reptiles pterosaurs fly flies' },
+  marine: { sv: 'havsreptiler havsödlor simma simmar', en: 'sea reptiles marine swim swims swimming' },
   carnivore: { sv: 'köttätare kött rovdjur', en: 'meat-eaters meateaters carnivores' },
   herbivore: { sv: 'växtätare växter gräsätare', en: 'plant-eaters planteaters plants herbivores' },
   piscivore: { sv: 'fiskätare fisk', en: 'fish-eaters fisheaters' },

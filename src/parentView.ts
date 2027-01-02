@@ -63,7 +63,7 @@ function summaryHtml(ctx: ParentContext): string {
   const p = ctx.progress;
   return `
     <dl class="summary">
-      <dt>${t(l, 'cardsWon')}</dt><dd>${meter(p.won, p.toWin)} ${p.won} / ${p.toWin}</dd>
+      <dt>${t(l, 'collected')}</dt><dd>${meter(p.won, p.toWin)} ${p.won} / ${p.toWin}</dd>
       <dt>${t(l, 'babiesHatched')}</dt><dd>${meter(p.hatched, p.babies)} ${p.hatched} / ${p.babies}</dd>
       <dt>${t(l, 'favorites')}</dt><dd>${ctx.state.favorites.length}</dd>
       <dt>${t(l, 'latestWon')}</dt><dd lang="la">${p.latest.length ? p.latest.join(', ') : `<span lang="${l}">${t(l, 'noneYet')}</span>`}</dd>

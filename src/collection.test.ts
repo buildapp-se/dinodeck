@@ -56,6 +56,20 @@ test('search also takes the words for a kind of animal, its food and its time, i
   assert.ok(ids({ q: 'kr' }).length < 5);
 });
 
+test('the words a child uses for what animals do and how big they are find the group first', () => {
+  const where = (f: (d: (typeof DINOS)[number]) => boolean): string[] => DINOS.filter(f).map((d) => d.id);
+  for (const q of ['flyga', 'flyger', 'flyg']) assert.deepEqual(ids({ q }), where((d) => d.group === 'pterosaur'), q);
+  for (const q of ['simma', 'simmar']) assert.deepEqual(ids({ q }), where((d) => d.group === 'marine'), q);
+  assert.deepEqual(ids({ q: 'fly' }, [], 'en'), where((d) => d.group === 'pterosaur'));
+  assert.deepEqual(ids({ q: 'swimming' }, [], 'en'), where((d) => d.group === 'marine'));
+  for (const q of ['störst', 'stor', 'Storst']) assert.equal(ids({ q })[0], 'argentinosaurus', q);
+  assert.equal(ids({ q: 'biggest' }, [], 'en')[0], 'argentinosaurus');
+  assert.equal(ids({ q: 'minst' })[0], 'anurognathus');
+  assert.equal(ids({ q: 'stor' }).length, 12);
+  assert.equal(ids({ q: 'störst', group: 'marine' })[0], 'shonisaurus');
+  assert.equal(ids({ q: 'stor köttätare' })[0], ids({ q: 'störst', diet: 'carnivore' })[0]);
+});
+
 test('search forgives a wrong, missing or extra letter in a name, the nearest name first', () => {
   for (const [q, id] of [['stegosarus', 'stegosaurus'], ['trisseratops', 'triceratops'], ['veloceraptor', 'velociraptor'], ['tyranosaurus', 'tyrannosaurus-rex'], ['pteradon', 'pteranodon'], ['ankylo saurus', 'ankylosaurus']] as const) assert.equal(ids({ q })[0], id, q);
   assert.deepEqual(ids({ q: 'stegosaurus' })[0], 'stegosaurus');
