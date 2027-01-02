@@ -1,7 +1,7 @@
 import type { Dino, Lang } from './dinos.ts';
 
 /** Which of the card's own texts says something, best first: 0 is the short text, 1 to 3 the facts, 4 the colour text, 5 the long text,
- *  and after the point which sentence of it when not all. They take turns, so the same one never comes twice in a row. */
+ *  6 the one about its sound, and after the point which sentence of it when not all. They take turns, so the same one never comes twice in a row. */
 type Facts = Readonly<Record<string, string>>;
 
 /** About what just came clean: skin, feathers, plates, claws. Never about the colour in the picture: the washed animal may be a toy or painted by the child. */
@@ -37,7 +37,7 @@ const sentences = (text: string): string[] => text.match(/.*?[^\s.]{2}[.!?](?=\s
 export function factOf(from: Facts, d: Dino, l: Lang, turn: number): string {
   const all = (from[d.id] ?? '0').split(' ');
   const [which, sentence] = all[turn % all.length]!.split('.').map(Number) as [number, number?];
-  const text = [d.short, ...d.facts, d.colourText, d.long][which]?.[l] ?? d.short[l];
+  const text = [d.short, ...d.facts, d.colourText, d.long, d.sound][which]?.[l] ?? d.short[l];
   return sentence === undefined ? text : sentences(text)[sentence] ?? text;
 }
 

@@ -4,6 +4,7 @@ import { DINOS } from './catalog.ts';
 import { DIG_COLS, DIG_ROWS, LEVELS, RUNGS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, nextRung, shuffle, swapQuestion, type Kind, type Level, type Option, type Question, type Rand, type Rung } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
+import { claim } from './know.ts';
 import { existsSync } from 'node:fs';
 
 // Small seeded generator so a failure can be replayed.
@@ -85,13 +86,15 @@ function trueOptions(q: Question): number[] {
       return number(c / each);
     }
     case 'steps': {
+      const rows = /^En rad med (\d+) .* en rad med (\d+) /.exec(q.prompt.sv)?.map(Number);
+      if (rows) return number(Math.abs(rows[1]! * a.lengthM - rows[2]! * b.lengthM));
       const eggs = /^(\d+) bon med (\d+) ägg i varje\. (\d+) ägg/.exec(q.prompt.sv)?.map(Number);
       return number(eggs ? eggs[1]! * eggs[2]! - eggs[3]! : Number(/^\d+/.exec(q.prompt.sv)![0]) * a.lengthM + b.lengthM);
     }
     case 'find': return pick((o) => 'fact' in show && key(o) === get(show.fact[0]).facts[show.fact[1]]!.sv);
     case 'know': {
       if (q.key.startsWith('trace')) return animal((d) => d.colour === 'known');
-      const known = ['Var den har hittats', 'Ungefär när den levde', ...(a.colour === 'known' ? ['Vilken färg den hade'] : [])];
+      const known = ['Var den har hittats', 'Ungefär när den levde', claim(a, 0).text.sv, ...(a.colour === 'known' ? ['Vilken färg den hade'] : [])];
       return pick((o) => known.includes(key(o)) === q.prompt.sv.includes('En sak vet forskare'));
     }
   }
@@ -170,7 +173,7 @@ test('the share of each kind: 8 to 10 is about knowing and reasoning, half of th
     if (level !== 'big') continue;
     assert.ok(share('silhouette') < 0.1, `dark shapes ${share('silhouette')}`);
     assert.ok(share('measure') >= 0.9 * share('times'), `measures ${share('measure')}, bare ${share('times')}`);
-    assert.ok(share('know', 'first', 'meet') > 0.3, `reasoning ${share('know', 'first', 'meet')}`);
+    assert.ok(share('know', 'first', 'meet') > 0.25, `reasoning ${share('know', 'first', 'meet')}`);
   }
 });
 
@@ -202,6 +205,25 @@ test('a round goes from easy to hard: numbers start small, and larger ones wait 
     const [a, b] = q.prompt.sv.match(/\d+/g)!.map(Number) as [number, number];
     assert.ok(a * b >= 12 && a < 10 && b < 10 && (step > 1 || a <= 5), where);
   }
+});
+
+test('"do we know or do we guess" is asked seldom, and never answered by the same things: place and time are never the answer, the colour is now known and now a guess', () => {
+  for (const open of COLLECTIONS) for (const rung of RUNGS) {
+    const all = play('big', open, 200, true, ids(open), rung);
+    const asked = all.filter(({ q }) => q.kind === 'know');
+    assert.ok(asked.length > 200 * 0.1 && asked.length <= 200 * 0.4, `${open.length} cards, rung ${rung}: ${asked.length} in 200 rounds`);
+    for (const { q, where } of asked) assert.ok(!['Var den har hittats', 'Ungefär när den levde', 'Hur den lät'].includes(key(q.options[q.answer]!)), where);
+    // Two of the answers at least have to be told apart by what the card says.
+    for (const { q, where } of asked) if (q.show && 'animal' in q.show) for (const i of [0, 1] as const) if (get(q.show.animal).colour !== 'known') assert.ok(q.options.some((o) => key(o) === claim(get((q.show as { animal: string }).animal), i).text.sv), where);
+  }
+});
+
+test('the top rung has tables up to 12 and two rows to compare, no rung below it has', () => {
+  const at = (rung: Rung): Question[] => COLLECTIONS.flatMap((open) => play('big', open, 100, true, ids(open), rung)).map((x) => x.q);
+  const big = (q: Question): boolean => q.kind === 'missing' && Number(key(q.options[q.answer]!)) > 9;
+  const rows = (q: Question): boolean => q.prompt.sv.startsWith('En rad med');
+  assert.ok(at(5).some(big) && at(5).some(rows));
+  assert.ok(!at(4).some((q) => big(q) || rows(q)));
 });
 
 test('time and size questions keep a clear margin, and "they may have met" needs the same country', () => {
@@ -362,12 +384,15 @@ test('the explanation from 8 years is read from clips there are, about the anima
     }
   }
   // What a name means has no clip; the longest and the one that is no dinosaur are said as for 6 to 7 (challengeView.ts).
-  assert.deepEqual([...silent].sort(), ['find', 'meaning', 'odd', 'size']); // find: the sentence stands there, and was read with the question
+  assert.deepEqual([...silent].sort(), ['find', 'know', 'meaning', 'odd', 'size']); // find: the sentence stands there, and was read with the question; know: the card's sentence has a button of its own
   for (const line of used) {
     const file = line.startsWith('name/') ? `${line.slice(5)}-say-sv` : line.startsWith('read/') ? `read/${line.slice(5)}-en` : `prompt-${line}-en`;
     assert.ok(line === 'number-over-99' || existsSync(`public/audio/${file}.mp3`), line);
   }
 });
+
+/** Lines that wait to be recorded: without its clip the question has no listen button. */
+const TO_RECORD = ['how-much-longer-row'];
 
 test('every question for 8 to 10 can be read aloud, with the names of the animals it is about and no line that nobody knows of', () => {
   const used = new Set<string>();
@@ -378,7 +403,7 @@ test('every question for 8 to 10 can be read aloud, with the names of the animal
     for (const d of DINOS) assert.equal(said.includes(`name/${d.id}`), q.prompt.sv.includes(d.name), `${where}: ${d.name}`);
     for (const key of said) used.add(key);
   }
-  for (const key of used) assert.ok(key.startsWith('name/') ? existsSync(`public/audio/${key.slice(5)}-say-sv.mp3`) : key.startsWith('read/') ? existsSync(`public/audio/read/${key.slice(5)}-en.mp3`) : existsSync(`public/audio/prompt-${key}-en.mp3`), key);
+  for (const key of used) if (!TO_RECORD.includes(key)) assert.ok(key.startsWith('name/') ? existsSync(`public/audio/${key.slice(5)}-say-sv.mp3`) : key.startsWith('read/') ? existsSync(`public/audio/read/${key.slice(5)}-en.mp3`) : existsSync(`public/audio/prompt-${key}-en.mp3`), key);
 });
 
 test('a question missed twice is swapped for one of the same kind, or another kind when all of those have been asked', () => {

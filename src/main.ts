@@ -236,7 +236,7 @@ function readable(l: Lang, d: Dino, key: string, text: string): string {
 
 /** One sentence of the card in a game: where a clip says just that, the same button plays just that stretch. The rest of its text may have changed since. */
 function readPart(l: Lang, d: Dino, sentence: string): string {
-  for (const key of ['short', 'facts', 'long', 'colour']) {
+  for (const key of ['short', 'facts', 'long', 'colour', 'sound']) {
     const said = READ[l][d.id]?.[key];
     const part = said && stretch(said, sentence);
     if (!part) continue;
@@ -328,6 +328,9 @@ function sourcesHtml(d: Dino): string {
   return `<details class="more source"><summary>${t(l, 'sources')} (${sources.length})</summary><ul>${sources.map(line).join('')}${note ? `<li>${note[l]}</li>` : ''}</ul></details>`;
 }
 
+/** What an animal has won beside its card: a golden frame, a silver edge (style.css). */
+const edges = (d: Dino): string => [state.gold.includes(d.id) && 'framed', state.silver.includes(d.id) && 'silvered'].filter(Boolean).join(' ');
+
 /** What the card will do if it is let go now (deck.ts). */
 const cue = (what: 'save' | 'skip'): string => `<span class="cue cue-${what}" aria-hidden="true">${icon(what === 'save' ? 'heart' : 'forward')}</span>`;
 
@@ -361,6 +364,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
     showFace(card, false);
     return card;
   }
+  card.className = `card ${edges(d)}`;
   // A card just won carries a NY badge until it has been turned over once.
   card.innerHTML = `
     <div class="face front">
@@ -843,12 +847,12 @@ function renderFavorites(): void {
     // A choice that would leave nothing is dimmed. Pressed all the same, it starts over from itself (below), so no choice is dead or empty.
     for (const b of view.querySelectorAll<HTMLElement>('[data-f]')) b.classList.toggle('none', b.getAttribute('aria-pressed') === 'false' && !filterDinos(DINOS, withChoice(b), state.favorites, l).length);
     const meant = shown.length ? [] : nearest(DINOS, filter.q, l);
-    view.querySelector('.collection .hint')!.textContent = meant.length ? t(l, 'didYouMean') : `${shown.length} ${t(l, 'animals')}`;
+    view.querySelector('.collection .hint')!.textContent = meant.length ? t(l, 'didYouMean') : `${shown.length} ${t(l, shown.length === 1 ? 'animal' : 'animals')}`;
     view.querySelector<HTMLElement>('.found-top')!.hidden = !filtering();
     view.querySelector('.collection')!.classList.toggle('typing', !!filter.q.trim());
     view.querySelector('.collection')!.classList.toggle('meant', !!meant.length);
     found.innerHTML = shown.length || meant.length
-      ? `<ul class="grid">${(shown.length ? shown : meant).map((d) => `<li${state.gold.includes(d.id) ? ' class="framed"' : ''}>${tileHtml(d, isNew(d.id) ? `<b class="badge new">${t(l, 'newCard')}</b>` : '')}${isOpen(d) ? `<button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}: ${d.name}">${icon('sound')}</button>` : ''}</li>`).join('')}</ul>
+      ? `<ul class="grid">${(shown.length ? shown : meant).map((d) => `<li class="${edges(d)}">${tileHtml(d, isNew(d.id) ? `<b class="badge new">${t(l, 'newCard')}</b>` : '')}${isOpen(d) ? `<button type="button" class="say-btn" data-sound="${d.id}-say-${l}" aria-label="${t(l, 'sayName')}: ${d.name}">${icon('sound')}</button>` : ''}</li>`).join('')}</ul>
         ${filter.fav && shown.length ? `<button type="button" id="clear-favs" class="row danger clear-favs">${t(l, 'clearFavs')}</button>` : ''}`
       : filter.fav && !state.favorites.length
         ? `<div class="empty-favorites"><div class="empty-tile">${icon('heart')}</div><p>${t(l, 'noFavorites')}</p><a class="chip" href="#/">${t(l, 'deck')}</a></div>`
@@ -996,16 +1000,19 @@ function readPage(btn: HTMLButtonElement): void {
   }, stop, stop);
 }
 
-/** `id` is the card asked for with "Vinn mig"; without it the card of a round already begun is the prize, or else the next one to win. */
+/** `id` is the card asked for with "Vinn mig", or `silver/<id>` for one of the child's own; without it the card of a round already begun is the prize, or else the next one to win. */
 function renderChallenge(id: string, level?: Level): void {
   const l = lang();
   const asked = byId.get(id) ?? byId.get(state.round?.id ?? '');
-  const target = asked && notWon(asked) ? asked : toWin()[0];
+  const own = byId.get(/^silver\/(.+)/.exec(id)?.[1] ?? '');
+  const dull = (d: Dino): boolean => !state.silver.includes(d.id);
+  const polish = !!toWin().length && !!own && isOpen(own) && !notWon(own) && dull(own);
+  const target = polish ? own : asked && notWon(asked) ? asked : toWin()[0];
   const repeat = !target;
   const open = DINOS.filter(isOpen);
-  // With every card won: a golden frame for one that has none, and when all have one, for any of them.
-  const plain = open.filter((d) => !state.gold.includes(d.id));
-  const prize = target ?? open.find((d) => d.id === state.round?.id) ?? shuffle(Math.random, plain.length ? plain : open)[0]!;
+  // With every card won: a golden frame for one that has none, then a silver edge for one without, and when all have both, any of them.
+  const plain = [open.filter((d) => !state.gold.includes(d.id)), open.filter(dull), open].find((some) => some.length)!;
+  const prize = target ?? open.find((d) => d.id === state.round?.id) ?? shuffle(Math.random, plain)[0]!;
   const lately = [...state.asked];
   renderLevelPicker(view, {
     lang: l,
@@ -1015,23 +1022,29 @@ function renderChallenge(id: string, level?: Level): void {
     wonCount: state.won.length,
     repeat,
     gold: state.gold,
+    polish,
+    silver: state.silver,
+    // The cards won last first. Not before the first card is won: that one is the thing to do then.
+    toSilver: repeat || polish || !state.won.length ? [] : mineFirst(open, state.won, (d) => !notWon(d)).filter((d) => !notWon(d) && dull(d)).slice(0, 3),
     asked: lately,
     level,
     rung: state.rung,
     begun: state.round?.id === prize.id ? state.round : null,
     artHtml,
+    cardText: (id, sentence) => readPart(l, byId.get(id)!, sentence),
     art: (id) => artSrc(id, state.cute),
     baby: (id) => babySrc(id, state.cute),
     oneMore(lv) {
       history.replaceState(null, '', '#/utmaning');
       renderChallenge('', lv);
     },
-    onStar: (lv, right) => update(() => { state.round = { id: prize.id, level: lv, right }; }),
+    onStar: (lv, right, slips) => update(() => { state.round = { id: prize.id, level: lv, right, slips }; }),
     onAnswer: (skill, atOnce) => update(() => { state.practice = practise(state.practice, skill, atOnce); state.asked = [...lately]; }),
-    onWin(d, rung) {
+    onWin(d, rung, silver) {
       update(() => {
         state.round = null;
         state.rung = rung;
+        if (silver && dull(d)) state.silver = [...state.silver, d.id];
         if (repeat && !state.gold.includes(d.id)) state.gold = [...state.gold, d.id];
         if (repeat || state.won.includes(d.id)) return;
         state.won = [...state.won, d.id];
@@ -1330,14 +1343,14 @@ document.addEventListener('click', (e) => {
 
 let gate = newGate(Math.random);
 /** A multiplication between a child and what only a grown-up should do (src/gate.ts). */
-function parentGate(ask: UiKey, ok: UiKey, then: () => void): void {
+function parentGate(ask: UiKey, ok: UiKey, then: () => void, more = ''): void {
   const l = lang();
   const { a, b } = gate;
   const dialog = document.createElement('dialog');
   dialog.className = 'gate';
   dialog.innerHTML = `
     <form method="dialog" novalidate>
-      <p>${t(l, ask)}</p>
+      <p>${t(l, ask)} ${more}</p>
       <label>${a} × ${b} = <input name="answer" inputmode="numeric" autocomplete="off" size="3"></label>
       <p class="hint" aria-live="polite"></p>
       <div class="gate-actions">

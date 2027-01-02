@@ -4,15 +4,15 @@ import { DINOS } from './catalog.ts';
 import { addPlay, advance, bedtime, deckOrder, enter, givesMore, howItGoes, KEY, loadState, markSeen, MAX_SCENE_ITEMS, parseState, isBackup, minutesLeft, onlyPlayed, practise, resetCollection, restoreInto, sameDay, saveState, timeUp, type SceneItem, type State, toggleFavorite, updateState, wonThisWeek } from './state.ts';
 
 const ids = DINOS.map((d) => d.id);
-const noLater = { favorites: [], won: [], seen: [], hatched: [], gold: [], wonOn: {} };
+const noLater = { favorites: [], won: [], seen: [], hatched: [], gold: [], silver: [], wonOn: {} };
 
 test('parseState survives junk and sets unknown ids aside', () => {
-  assert.deepEqual(parseState(null, ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater });
-  assert.deepEqual(parseState('{nope', ids, 'en'), { v: 1, lang: 'en', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater });
-  assert.deepEqual(parseState('null', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater });
-  assert.deepEqual(parseState('123', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater });
-  assert.deepEqual(parseState('"junk"', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater });
-  assert.deepEqual(parseState('true', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater });
+  assert.deepEqual(parseState(null, ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater });
+  assert.deepEqual(parseState('{nope', ids, 'en'), { v: 1, lang: 'en', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater });
+  assert.deepEqual(parseState('null', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater });
+  assert.deepEqual(parseState('123', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater });
+  assert.deepEqual(parseState('"junk"', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater });
+  assert.deepEqual(parseState('true', ids, 'sv'), { v: 1, lang: 'sv', favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], silver: [], games: {}, later: noLater });
   assert.deepEqual(parseState('[]', ids, 'sv').favorites, []);
   const s = parseState(JSON.stringify({ lang: 'en', favorites: ['triceratops', 'dragon', 7, 'triceratops'], won: ['spinosaurus', 'x'], seen: ['spinosaurus', 'dragon', 7, 'spinosaurus'], scene: { bg: 'mars', items: [{ id: 'triceratops', x: 7, y: 'a', size: 0, flip: 1 }, { id: 'dragon' }, 5] }, unlockAll: 'yes', muted: true, hatched: ['triceratops', 'dragon'], eggDay: 'igår' }), ids, 'sv');
   assert.deepEqual(s, {
@@ -37,6 +37,7 @@ test('parseState survives junk and sets unknown ids aside', () => {
     practice: {},
     asked: [],
     gold: [],
+    silver: [],
     games: {},
     later: { ...noLater, favorites: ['dragon'], won: ['x'], seen: ['dragon'], hatched: ['dragon'] },
   });
@@ -312,8 +313,9 @@ test('enter: a full scene sends out the animal placed first, whatever the drawin
 
 test('a round is read back with its stars, junk is not, and a reset empties it', () => {
   const read = (round: unknown): State => parseState(JSON.stringify({ round }), ids, 'sv');
-  const round = { id: 'spinosaurus', level: 'mid', right: 3 };
+  const round = { id: 'spinosaurus', level: 'mid', right: 3, slips: 1 };
   assert.deepEqual(read(round).round, round);
+  assert.equal(read({ ...round, slips: undefined }).round?.slips, 2, 'a round begun before the misses were kept is not taken for a good one');
   for (const bad of [null, 3, { ...round, id: 'dragon' }, { ...round, level: 'huge' }, { ...round, right: 0 }, { ...round, right: 5 }, { ...round, right: 2.5 }]) assert.equal(read(bad).round, null, JSON.stringify(bad));
   assert.equal(resetCollection(read(round)).round, null);
 });
@@ -392,7 +394,7 @@ test('a clock set back a day gives no new play time, a new day does', () => {
 });
 
 test('the last questions and the golden frames are kept, junk is not, and a reset empties both', () => {
-  const s = parseState(JSON.stringify({ won: [], asked: ['measure a b', 7, '<b>', ...Array(60).fill('times 3 4')], gold: ['spinosaurus', 'dragon'], rung: 5 }), ids, 'sv');
-  assert.deepEqual([s.asked.length, s.gold, s.rung], [40, ['spinosaurus'], 5]);
-  assert.deepEqual([resetCollection(s).asked, resetCollection(s).gold], [[], []]);
+  const s = parseState(JSON.stringify({ won: [], asked: ['measure a b', 7, '<b>', ...Array(60).fill('times 3 4')], gold: ['spinosaurus', 'dragon'], silver: ['spinosaurus', 'dragon'], rung: 5 }), ids, 'sv');
+  assert.deepEqual([s.asked.length, s.gold, s.silver, s.later.silver, s.rung], [40, ['spinosaurus'], ['spinosaurus'], ['dragon'], 5]);
+  assert.deepEqual([resetCollection(s).asked, resetCollection(s).gold, resetCollection(s).silver], [[], [], []]);
 });

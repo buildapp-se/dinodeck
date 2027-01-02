@@ -14,6 +14,21 @@ export const midMya = (d: Dino): number => (d.fromMya + d.toMya) / 2;
 /** Distance from the left edge on an even scale. The strip folds its empty stretches afterwards (foldGaps); the overview above it stays even. */
 export const xOf = (mya: number, pxPerMya: number): number => (START_MYA - mya) * pxPerMya;
 
+/**
+ * The left edge of an animal's label `w` px wide, for the explanation of an answer: inside its own period wherever it fits there, or it would say
+ * that the animal lived in another. `beside`: on one side of the picture, this far from the dot; without it under the dot. `end`: where the last period ends.
+ */
+export function labelAt(dot: number, w: number, [from, to]: readonly [number, number], end: number, beside?: number): number {
+  const [lo, hi] = to - from >= w ? [from, to - w] : [0, end - w];
+  const under = Math.max(lo, Math.min(hi, dot - w / 2));
+  if (beside === undefined) return under;
+  // Up to 30 px over the picture's edge is better than in another period: that is a tail or a snout, above the label.
+  const into = (x: number): number => (Math.abs(Math.max(lo, Math.min(hi, x)) - x) <= 30 ? Math.max(lo, Math.min(hi, x)) : x);
+  const outside = (x: number): number => Math.max(0, from - x, x + w - to) + (x < 0 || x + w > end ? 1e4 : 0);
+  const [left, right] = [into(dot - beside - w), into(dot + beside)];
+  return outside(left) <= outside(right) ? left : right;
+}
+
 export interface Placed {
   id: string;
   /** Centre of the item, in px from the start of the strip. */

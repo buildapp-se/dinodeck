@@ -23,8 +23,8 @@ export interface ParentContext {
   setTimer(minutes: Timer): void;
   /** The play time is used up and the dinosaurs sleep. */
   asleep: boolean;
-  /** Asks a multiplication, and goes on when the answer is right. */
-  gate(ask: UiKey, ok: UiKey, then: () => void): void;
+  /** Asks a multiplication, and goes on when the answer is right. `more` is said after the question. */
+  gate(ask: UiKey, ok: UiKey, then: () => void, more?: string): void;
   /** The whole saved state as text, for the save file. */
   backup(): string;
   /** How many won cards a save file holds, for the question before it replaces the collection. */
@@ -130,7 +130,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
           <span class="seg">${TIMERS.map((m) => `<button type="button" data-timer="${m}" aria-pressed="${state.timer === m}">${m ? `${m} min` : t(l, 'timerOff')}</button>`).join('')}</span>
           ${state.timer ? `<p>${t(l, 'leftToday')}: ${Math.ceil(ctx.left)} ${t(l, 'ofMinutes')} ${state.timer} min</p>` : ''}
         </div>
-        <p class="source">${t(l, 'playTimeHint')}</p>
+        <ul class="source">${t(l, 'playTimeHint').split('|').map((line) => `<li>${line}</li>`).join('')}</ul>
       </details>
       ${part('soFar')}
         ${summaryHtml(ctx)}
@@ -165,23 +165,12 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
 
   const hint = view.querySelector<HTMLElement>('.hint')!;
   const file = view.querySelector<HTMLInputElement>('input[type="file"]')!;
-  const load = view.querySelector<HTMLButtonElement>('[data-act="load"]')!;
-  // A save file read and checked, waiting for the second tap: it replaces everything on this device.
-  let pending = '';
-  let loadTimer = 0;
-  const disarm = (): void => { pending = ''; load.textContent = t(l, 'loadFile'); load.classList.remove('confirm'); };
   file.addEventListener('change', async () => {
     const raw = await file.files?.[0]?.text().catch(() => '') ?? '';
     file.value = ''; // the same file can be picked again
-    // A new pick replaces an earlier one still waiting for its second tap, and its timer.
-    clearTimeout(loadTimer);
-    disarm();
-    if (!isBackup(raw)) { hint.textContent = t(l, 'loadBad'); return; }
-    pending = raw;
-    hint.textContent = `${t(l, 'fileCards')}: ${ctx.wonIn(raw)}`;
-    load.textContent = t(l, 'loadSure');
-    load.classList.add('confirm');
-    loadTimer = window.setTimeout(() => { disarm(); hint.textContent = ''; }, 8000);
+    hint.textContent = isBackup(raw) ? '' : t(l, 'loadBad');
+    // It replaces everything on this device, so it takes the same sum as a reset.
+    if (isBackup(raw)) ctx.gate('gateLoad', 'loadOk', () => { ctx.restore(raw); redraw('[data-act="load"]', t(state.lang, 'loadDone')); }, `${t(l, 'fileCards')}: ${ctx.wonIn(raw)}.`);
   });
   const boxes = [...view.querySelectorAll<HTMLInputElement>('.pick-list input')];
   const go = view.querySelector<HTMLButtonElement>('[data-act="print"]')!;
@@ -233,10 +222,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       return;
     }
     if (act === 'load') {
-      if (!pending) { file.click(); return; }
-      clearTimeout(loadTimer);
-      ctx.restore(pending);
-      redraw('[data-act="load"]', t(state.lang, 'loadDone'));
+      file.click();
       return;
     }
     if (act === 'reset') {

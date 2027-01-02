@@ -11,6 +11,7 @@ export const UI = {
   search: { sv: 'Sök: namn, flyg, horn …', en: 'Search: name, flying, horn …' },
   searchLabel: { sv: 'Sök på namn eller på något djuret hade eller gjorde', en: 'Search by name, or by something the animal had or did' },
   animals: { sv: 'djur', en: 'animals' },
+  animal: { sv: 'djur', en: 'animal' },
   didYouMean: { sv: 'Menade du …?', en: 'Did you mean …?' },
   noMatch: { sv: 'Inga djur här.', en: 'No animals here.' },
   noFavorites: {
@@ -207,14 +208,18 @@ export const UI = {
   playTime: { sv: 'Speltid', en: 'Play time' },
   timerOff: { sv: 'Av', en: 'Off' },
   playTimeHint: {
-    sv: 'Tiden räknas bara när någon spelar. Den sista minuten visas en måne. När tiden är slut får barnet göra klart det som är påbörjat, högst fem minuter, och sedan sover dinosaurierna resten av dagen. Tryck på en tid för att börja om från den. Vill du väcka dem: öppna den här sidan igen och tryck på Väck dinosaurierna.',
-    en: 'Time counts only while someone is playing. The last minute shows a moon. When the time is up your child may finish what has been started, for at most five minutes, and then the dinosaurs sleep for the rest of the day. Tap a time to start over from it. To wake them, open this page again and tap Wake the dinosaurs.',
+    sv: 'Tiden räknas bara när någon spelar. Tryck på en tid för att börja om.|En måne visar den sista minuten. Det som är påbörjat får göras klart, högst fem minuter.|Sedan sover dinosaurierna resten av dagen. Du kan väcka dem här.',
+    en: 'Time counts only while someone is playing. Tap a time to start over.|A moon shows the last minute. What has been started may be finished, for at most five minutes.|Then the dinosaurs sleep for the rest of the day. You can wake them here.',
   },
   asleep: { sv: 'Nu sover dinosaurierna', en: 'The dinosaurs are asleep now' },
   seeYou: { sv: 'Vi ses snart igen!', en: 'See you again soon!' },
   saveFile: { sv: 'Spara samlingen som fil', en: 'Save the collection as a file' },
   loadFile: { sv: 'Läs in en sparad fil', en: 'Load a saved file' },
-  loadSure: { sv: 'Tryck igen för att byta ut samlingen mot filens', en: "Tap again to replace the collection with the file's" },
+  gateLoad: {
+    sv: 'För vuxna: svara för att byta ut samlingen på den här enheten mot filens. Det går inte att ångra.',
+    en: "For grown-ups: answer to replace the collection on this device with the file's. This cannot be undone.",
+  },
+  loadOk: { sv: 'Byt ut', en: 'Replace' },
   fileCards: { sv: 'Kort i filen', en: 'Cards in the file' },
   loadBad: {
     sv: 'Filen är ingen sparad Dinodeck-samling. Inget har ändrats.',
@@ -282,7 +287,7 @@ export const UI = {
   to: { sv: 'till', en: 'to' },
   trainSmall: { sv: 'Räkna till 5, lägga ihop två grupper, känna igen djur på formen och para ihop djur med mat och ungar.', en: 'Counting to 5, putting two groups together, knowing an animal by its shape, and matching animals with food and babies.' },
   trainMid: { sv: 'Plus och minus upp till 20, känna igen former och jämföra längd.', en: 'Adding and subtracting up to 20, recognising shapes and comparing lengths.' },
-  trainBig: { sv: 'Gångertabellerna upp till 10, skilja på djur som liknar varandra, jämföra längd och läsa om när djuren levde, vad de åt och vad namnen betyder. När det går bra blir det svårare: tal som fattas, uträkningar i två steg, ställa djur i ordning och hitta svaret i en text.', en: 'Times tables up to 10, telling similar animals apart, comparing lengths, and reading about when the animals lived, what they ate and what their names mean. When it goes well it gets harder: missing numbers, sums in two steps, putting animals in order and finding the answer in a text.' },
+  trainBig: { sv: 'Gångertabellerna upp till 12, skilja på djur som liknar varandra, jämföra längd och läsa om när djuren levde, vad de åt och vad namnen betyder. När det går bra blir det svårare: tal som fattas, uträkningar i två steg, ställa djur i ordning och hitta svaret i en text.', en: 'Times tables up to 12, telling similar animals apart, comparing lengths, and reading about when the animals lived, what they ate and what their names mean. When it goes well it gets harder: missing numbers, sums in two steps, putting animals in order and finding the answer in a text.' },
   onPaper: { sv: 'Skriv ut', en: 'Print' },
   forPreschool: { sv: 'Gratis målarbilder på djuren som är öppna, för hemmet och förskolan. Slå på "Alla kort öppna" för att välja bland alla.', en: 'Free colouring pages of the animals that are open, for home and preschool. Turn on "All cards open" to choose from every animal.' },
   // The five games.
@@ -299,6 +304,11 @@ export const UI = {
   goldShines: { sv: 'glänser i guld!', en: 'shines in gold!' },
   goldFrames: { sv: 'Guldramar', en: 'Golden frames' },
   winGold: { sv: 'Vinn en guldram', en: 'Win a golden frame' },
+  silverFor: { sv: 'Vinn en silverkant till', en: 'Win a silver edge for' },
+  silverHow: { sv: 'Rätt svar direkt ger silverkant.', en: 'Right the first time earns a silver edge.' },
+  silverWon: { sv: 'Kortet fick en silverkant!', en: 'The card got a silver edge!' },
+  silverShines: { sv: 'glänser i silver!', en: 'shines in silver!' },
+  fiveStars: { sv: 'Fem stjärnor!', en: 'Five stars!' },
   // The challenge.
   scientist: { sv: 'Forskare', en: 'Scientist' },
   flawless: { sv: 'Alla rätt på första försöket!', en: 'Every one right the first time!' },
@@ -310,10 +320,6 @@ export const UI = {
   anotherComes: { sv: 'Du får en annan fråga i stället.', en: 'You will get another question instead.' },
   weKnow: { sv: 'Det vet vi', en: 'We know' },
   weGuess: { sv: 'Det gissar vi', en: 'We guess' },
-  knowWhere: { sv: 'Var den har hittats', en: 'Where it was found' },
-  knowWhen: { sv: 'Ungefär när den levde', en: 'Roughly when it lived' },
-  knowColour: { sv: 'Färgen', en: 'The colour' },
-  knowSound: { sv: 'Hur den lät', en: 'What it sounded like' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type UiKey = keyof typeof UI;

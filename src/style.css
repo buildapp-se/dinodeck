@@ -1041,6 +1041,7 @@ li.beside { margin: 10px 0 10px -20px; }
 .more summary h3 { margin: 0; }
 .more > :last-child { padding-bottom: 14px; }
 .more ul { margin: 0; padding: 0; list-style: none; }
+.parent ul.source { padding-left: 1.1em; }
 .source li { padding: 6px 0; overflow-wrap: anywhere; } .more.source .link { margin-inline: 0; padding-inline: 0; }
 
 /* On to the next animal. */
@@ -1604,7 +1605,7 @@ li.beside { margin: 10px 0 10px -20px; }
 .shape.asked { justify-content: center; }
 .shape.asked img { height: 100%; max-width: 100%; object-fit: contain; }
 .food-asked { flex-basis: min(22vh, 200px); }
-@media (min-width: 700px) and (min-height: 600px) { .flawless { font-size: 1.3rem; } }
+@media (min-width: 700px) and (min-height: 600px) { .seal { font-size: 1.3rem; } }
 /* A large card: the small lines grow with it. */
 @media (min-width: 700px) and (min-height: 900px) { .scroll { font-size: 1.2rem; } .front .tag, .scroll .say { font-size: 1.35rem; } .scroll .lead { font-size: 1.45rem; } .scroll h2 { font-size: 2.1rem; } .front h2 { font-size: 3rem; } }
 /* A tablet on its side: the card lies open, picture on the left and the facts on the right. */
@@ -1760,6 +1761,20 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 .all-mine .parade { height: auto; max-width: 620px; } .all-mine .parade img { height: auto; max-height: 110px; animation: none; }
 .framed .tile, .prize.gilded .art { box-shadow: inset 0 0 0 7px #e0a92e, inset 0 0 0 9px #fff3c4, var(--shadow-btn); }
 .framed .tile { padding: 7px; } .framed .tile .art { border-radius: var(--r-m); }
+.card.framed .front::before { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 7px #e0a92e, inset 0 0 0 9px #fff3c4; }
+/* A silver edge, for a round with hardly a miss: metal laid over the picture's rim. Inside the gold where there is both. */
+.silvered .tile { padding: 7px; } .silvered .tile .art { border-radius: var(--r-m); }
+.silvered .tile, .silvered .art { position: relative; }
+:is(.card.silvered .front, .silvered .tile, .prize.silvered .art)::after { content: ''; position: absolute; inset: 0; z-index: 2; padding: 7px; border-radius: inherit; pointer-events: none; background: linear-gradient(135deg, #8797a5, #f7fbff 20%, #9fafbd 40%, #fff 58%, #8797a5 78%, #e8eff5); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.card.framed.silvered .front::after, .framed.silvered .tile::after, .prize.gilded.silvered .art::after { inset: 7px; padding: 5px; border-radius: var(--r-m); } .framed.silvered .tile { padding: 12px; }
+.prize.silvered .art::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(110deg, transparent 40%, rgb(255 255 255 / .85) 50%, transparent 60%) 0 0 / 300% 100% no-repeat; animation: shine 900ms 900ms ease-in-out both; }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.prize.to-silver .art { box-shadow: 0 0 0 4px #a3b2bf; }
+.silver-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
+.silver-row p { flex: 0 1 220px; text-align: left; font-weight: 700; line-height: 1.25; }
+.silver-row .prize { flex: none; width: 68px; height: 60px; min-height: 0; }
+.silver-row a:nth-of-type(3) { display: none; } @media (min-width: 600px) { .silver-row a:nth-of-type(3) { display: flex; } }
+.silver-row .prize .art { border-radius: var(--r-s); } .silver-row .prize .art img:not(.baby) { padding: 4px; }
 .prize.to-gild .art { box-shadow: 0 0 0 3px #e0a92e; }
 @media (prefers-reduced-motion: reduce) { .parade img { animation: none; } }
 /* The explanation. */
@@ -1827,19 +1842,20 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 @media (orientation: portrait) { .life { --half: 20%; } }
 .life img { position: relative; flex: 1 1 0; min-height: 0; width: calc(2 * var(--half)); margin-left: max(0%, var(--at) - var(--half)); object-fit: contain; }
 .life i { position: relative; flex: none; height: 12px; min-width: 12px; border-radius: 6px; background: var(--forest); box-shadow: 0 0 0 2px var(--card); }
-.life p { position: relative; margin-left: max(0%, var(--at) - var(--half)); padding: 3px 8px 0; font-size: clamp(.85rem, 1.2vh + .3rem, 1.05rem); line-height: 1.2; white-space: nowrap; text-align: left; }
+/* The label is a card of its own, set by fitTimes in challengeView.ts: in its period where there is room, else with a line to its dot. */
+.life p { position: relative; z-index: 1; margin: 2px 0 0 var(--x, 0); padding: 2px 8px; border-radius: 10px; background: var(--card); font-size: clamp(.85rem, 1.2vh + .3rem, 1.05rem); line-height: 1.2; white-space: nowrap; text-align: left; }
 .life.late img { margin: 0 max(var(--after, 0%), 100% - var(--half) - var(--at)) 0 auto; } /* never over the asteroid's name */
-.life.late p { margin: 0 max(var(--after, 0%), 100% - var(--half) - var(--at)) 0 auto; text-align: right; }
 .life.mid img { margin: 0 auto; }
-.life.mid p { margin: 0 auto; text-align: center; }
+.life.mid p { margin: 2px auto 0; text-align: center; }
 .life p span { font-weight: 700; }
 /* Wide and low: the name stands beside the animal, which gets the height. */
 @media (orientation: landscape) {
-  .life p { position: absolute; bottom: 18px; left: calc(max(0%, var(--at) - var(--half)) + 2 * var(--half)); margin: 0; }
-  .life.late p { left: auto; right: calc(max(var(--after, 0%), 100% - var(--half) - var(--at)) + 2 * var(--half)); margin: 0; }
+  .life p { position: absolute; bottom: 2px; left: var(--x, 0); margin: 0; }
+  .life:not(.mid)::after { content: ''; position: absolute; bottom: 8px; left: var(--from, 0); width: var(--len, 0); height: 4px; background: var(--forest); }
   .life.mid p { left: calc(50% + var(--half)); margin: 0; text-align: left; }
 }
 .together { position: absolute; top: 30px; bottom: 0; min-width: 12px; background: rgb(227 164 60 / .55); }
+@media (orientation: landscape) and (max-height: 540px) { .life p br { display: none; } }
 /* Four in time on a low phone: no room for a picture over each. */
 @media (orientation: portrait) and (max-height: 760px) { .times-fig:has(.life ~ .life ~ .life ~ .life) .life img { display: none; } .times-fig:has(.life ~ .life ~ .life ~ .life) .life { justify-content: center; } }
 /* What we know, and what we guess. */
@@ -1896,9 +1912,10 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
   .pad [data-key] { grid-row: 2; }
   .pad :is([data-key='erase'], [data-key='ok']) { grid-row: 1; grid-column: span 2; }
 }
-/* A round without a miss: a seal on the win, kept nowhere. */
-.flawless { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
-.flawless svg { flex: none; width: 36px; height: 36px; padding: 7px; border-radius: 50%; background: var(--ochre); color: var(--ink); stroke-width: 3.5; animation: star-in 500ms 900ms var(--ease-out) backwards; }
+/* A round without a miss, or with a silver edge: a seal on the win. */
+.seal { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.seal.silver svg { background: linear-gradient(135deg, #9fafbd, #f7fbff 45%, #8797a5); stroke-width: 2.5; }
+.seal svg { flex: none; width: 36px; height: 36px; padding: 7px; border-radius: 50%; background: var(--ochre); color: var(--ink); stroke-width: 3.5; animation: star-in 500ms 900ms var(--ease-out) backwards; }
 /* A phone held upright: what is asked about on the left, the three animals under each other on the right, so they are as large as it. */
 @media (orientation: portrait) and (max-width: 699px) {
   .quiz:has(.ask-show):has(.options:not(.waiting) .pic) { display: grid; grid-template: auto auto auto minmax(0, 1fr) / 5fr 6fr; column-gap: 10px; }
