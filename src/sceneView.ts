@@ -714,6 +714,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     selected && selected !== treated && among.includes(selected) && !busy.has(selected) && eats(dinoOf(selected), food) ? selected
     : pickEater(among, busy, food, at, ctx.open, (i) => poses.get(i) ?? i, (i) => fed.get(i) ?? 0);
 
+  /** A sea animal eats where it swims: its food rolls into the water. */
+  const intoWater = (m: Meal, f: StageFrame): void => {
+    const from = m.el.style.translate;
+    Object.assign(m, { x: inWater(f, scene.bg, m.x, 0), y: LANDS[scene.bg].swim[1], wet: true });
+    placeFood(m, f);
+    if (!calm()) m.el.animate([{ translate: from }, { translate: m.el.style.translate }], { duration: 450, easing: 'ease-in' });
+  };
+
   /** Finds the food an eater: one that is here, or else one of the child's own animals from outside the picture. */
   const seat = (m: Meal, f: StageFrame, now: number): void => {
     const here = shownItems(scene.items, ctx.open).filter((i) => els.get(i)?.isConnected);
@@ -721,7 +729,10 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const wanted = m.wanted && here.includes(m.wanted) ? m.wanted : undefined;
     if (wanted && busy.has(wanted)) return; // given to that one: nobody else takes it meanwhile
     const eater = wanted ?? nextEater(m.food, m, here, busy);
-    if (eater) return send(m, eater, f);
+    if (eater) {
+      if (homeOf(dinoOf(eater)) === 'water' && !m.wet) intoWater(m, f);
+      return send(m, eater, f);
+    }
     if (here.some((i) => eats(dinoOf(i), m.food))) return; // busy: the food waits for one of them
     const far = (i: SceneItem): number => Math.hypot(i.x - m.x, i.y - m.y);
     const near = here.filter((i) => !busy.has(i)).sort((a, b) => far(a) - far(b))[0];
@@ -730,8 +741,7 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     const d = pickNewcomer(ctx.open.filter((x) => view.querySelector(`[data-add="${x.id}"]`)), m.food, scene.bg, Math.random);
     if (d) {
       const item: SceneItem = { id: d.id, x: m.x, y: 0.7, size: scaled(f, ownSize(f, d.lengthM), depthAt(f, scene.bg, f.top + m.y * f.worldHeight)), flip: false, unfitted: true, ...(ctx.painted.has(d.id) && { mine: true as const }) };
-      if (homeOf(d) === 'water') 
-        Object.assign(m, { x: inWater(f, scene.bg, m.x, 0), y: LANDS[scene.bg].swim[1], wet: true }); // it eats where it swims
+      if (homeOf(d) === 'water') intoWater(m, f);
       come(item);
       settled.add(item);
       add(item);
@@ -1264,7 +1274,29 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     let from: PointerEvent | undefined;
     let ghost: HTMLElement | undefined;
     let dragged = false;
-    const end = (): void => { ghost?.remove(); from = ghost = undefined; };
+    let scrolls = false; // the browser took the finger to scroll the tray, and sends only touches from then on
+    const end = (): void => { ghost?.remove(); from = ghost = undefined; scrolls = false; };
+    const within = (r: DOMRect, x: number, y: number): boolean => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const move = (x: number, y: number): void => {
+      if (!from) return;
+      if (!ghost) {
+        // Along the tray is scrolling, out of it is taking an animal.
+        const [dx, dy] = [Math.abs(x - from.clientX), Math.abs(y - from.clientY)];
+        const [out, on] = tray.scrollWidth > tray.clientWidth + 1 ? [dy, dx] : [dx, dy];
+        if (within(tray.getBoundingClientRect(), x, y) && (scrolls || out < 10 || out < on)) return;
+        ghost = ghostOf(b.querySelector('img')!, scaled(frame(), ownSize(frame(), d.lengthM), 0.9 * crowded(here().length + 1)) * frame().worldWidth);
+        view.querySelector('.scene')!.append(ghost);
+        dragged = true;
+        if (!scrolls) try { b.setPointerCapture(from.pointerId); } catch { /* capture is nice-to-have */ }
+      }
+      ghost.style.translate = `${x}px ${y}px`;
+    };
+    const drop = (x: number, y: number): void => {
+      const r = stage.getBoundingClientRect();
+      const f = frame();
+      if (ghost && within(r, x, y)) bring(keepInView(f, (x - r.left - f.left) / f.worldWidth, (y - r.top - f.top) / f.worldHeight));
+      end();
+    };
     b.addEventListener('pointerdown', (e) => {
       end();
       dragged = false;
@@ -1275,30 +1307,14 @@ export function renderScene(view: HTMLElement, ctx: SceneContext): void {
     });
     b.addEventListener('pointermove', (e) => {
       if (e.pointerId !== from?.pointerId) return;
-      if (!ghost) {
-        // Along the tray is scrolling, out of it is taking an animal.
-        const [dx, dy] = [Math.abs(e.clientX - from.clientX), Math.abs(e.clientY - from.clientY)];
-        const [out, on] = tray.scrollWidth > tray.clientWidth + 1 ? [dy, dx] : [dx, dy];
-        const r = tray.getBoundingClientRect();
-        const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-        if (!outside && (out < 10 || out < on)) return;
-        ghost = ghostOf(b.querySelector('img')!, scaled(frame(), ownSize(frame(), d.lengthM), 0.9 * crowded(here().length + 1)) * frame().worldWidth);
-        view.querySelector('.scene')!.append(ghost);
-        dragged = true;
-        try { b.setPointerCapture(e.pointerId); } catch { /* capture is nice-to-have */ }
-      }
-      e.stopPropagation(); // the tray lies still meanwhile
-      ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
+      move(e.clientX, e.clientY);
+      if (ghost) e.stopPropagation(); // the tray lies still meanwhile
     });
-    b.addEventListener('pointerup', (e) => {
-      if (e.pointerId !== from?.pointerId) return;
-      const r = stage.getBoundingClientRect();
-      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      const f = frame();
-      if (ghost && inside) bring(keepInView(f, (e.clientX - r.left - f.left) / f.worldWidth, (e.clientY - r.top - f.top) / f.worldHeight));
-      end();
-    });
-    b.addEventListener('pointercancel', end);
+    b.addEventListener('pointerup', (e) => { if (e.pointerId === from?.pointerId) drop(e.clientX, e.clientY); });
+    b.addEventListener('pointercancel', (e) => { if (e.pointerType === 'touch' && from && !ghost) scrolls = true; else end(); });
+    b.addEventListener('touchmove', (e) => { if (scrolls) move(e.targetTouches[0]!.clientX, e.targetTouches[0]!.clientY); }, { passive: true });
+    b.addEventListener('touchend', (e) => { if (scrolls) drop(e.changedTouches[0]!.clientX, e.changedTouches[0]!.clientY); });
+    b.addEventListener('touchcancel', () => { if (scrolls) end(); });
     b.addEventListener('click', (e) => { if (!dragged || e.detail === 0) bring(); }); // 0: the keyboard
   });
 
