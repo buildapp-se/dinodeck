@@ -424,7 +424,7 @@ function meet({ rand, open }: Deal): Question | null {
     const span = (l: Lang, d: Dino): string => (d.fromMya === d.toMya ? num(l, d.fromMya) : `${num(l, d.fromMya)} ${l === 'sv' ? 'till' : 'to'} ${num(l, d.toMya)}`);
     const clue: L = both((l) => l === 'sv' ? `${a.name} levde för ${span(l, a)} miljoner år sedan, ${b.name} för ${span(l, b)}.` : `${a.name} lived ${span(l, a)} million years ago, ${b.name} ${span(l, b)}.`);
     const at = Math.floor(from) >= to ? Math.floor(from) : from;
-    const gap = Math.round(older.toMya - younger.fromMya);
+    const gap = Math.floor(older.toMya - younger.fromMya);
     const met: Option = { text: { sv: 'Ja, de levde samtidigt', en: 'Yes, they lived at the same time' }, clue };
     const no = (d: Dino): Option => ({ text: { sv: `Nej, ${d.name} levde tidigare`, en: `No, ${d.name} lived earlier` }, clue });
     return build(rand, {
@@ -432,7 +432,7 @@ function meet({ rand, open }: Deal): Question | null {
       prompt: { sv: `Kunde ${a.name} och ${b.name} ha träffats?`, en: `Could ${a.name} and ${b.name} have met?` },
       why: yes
         ? both((l) => l === 'sv' ? `Ja, kanske! Båda levde för ${num(l, at)} miljoner år sedan och har hittats i ${place![l]}.` : `Yes, maybe! Both lived ${num(l, at)} million years ago and were found in ${place![l]}.`)
-        : both((l) => l === 'sv' ? `Nej, det gick ungefär ${num(l, gap)} miljoner år mellan dem.` : `No, there were about ${num(l, gap)} million years between them.`),
+        : both((l) => l === 'sv' ? `Nej, det gick minst ${num(l, gap)} miljoner år mellan dem.` : `No, there were at least ${num(l, gap)} million years between them.`),
       proof: { times: [older.id, younger.id] },
     }, yes ? met : no(older), yes ? [no(a), no(b)] : [met, no(younger)]);
   }
