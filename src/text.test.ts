@@ -6,9 +6,9 @@ import { PAGE_KEYS, buildTime, colourNote, dietName, groupName, groupNote, heavy
 import type { Dino } from './dinos.ts';
 import { BABIES } from './babies.ts';
 import { CLOSER } from './closer.ts';
-import { FACT_PICS } from './factPics.ts';
+import { FACT_PICS, MORE_PICS } from './factPics.ts';
 import { mealOf } from './meals.ts';
-import { SOUND_KIND } from './soundPics.ts';
+import { SOUND_KIND, soundPic } from './soundPics.ts';
 import { sourcesOf } from './sources.ts';
 import { SWATCHES } from './swatches.ts';
 
@@ -59,6 +59,8 @@ test('every animal has a picture for its first fact and for its sound, and four 
   const ids = DINOS.map((d) => d.id).sort();
   assert.deepEqual(Object.keys(FACT_PICS).sort(), ids);
   assert.deepEqual(Object.keys(SOUND_KIND).sort(), ids);
+  for (const [id, [fact, word]] of Object.entries(MORE_PICS)) assert.ok(DINOS.find((d) => d.id === id)?.facts[fact]?.sv.includes(word), `${id}: the second picture shows "${word}", fact ${fact + 1} does not say it`);
+  for (const d of DINOS) assert.doesNotThrow(() => [false, true].map((cute) => soundPic(d.id, '', cute, '')), d.id);
   assert.deepEqual(Object.keys(SWATCHES).sort(), ids);
 });
 
@@ -188,6 +190,7 @@ test('a colour note without a dispute is the evidence sentence alone', () => {
 test('long names get one soft hyphen before the last part, other texts stay as they are', () => {
   assert.equal(softName('Compsognathus'), 'Compso\u00adgnathus');
   assert.equal(softName('Parasaurolophus'), 'Parasauro\u00adlophus');
+  assert.equal(softName('Tanystropheus'), 'Tany\u00adstropheus');
   assert.equal(softName('Tyrannosaurus rex'), 'Tyranno\u00adsaurus rex');
   for (const s of ['Yi qi', 'Växter och smådjur', '12']) assert.equal(softName(s), s);
 });

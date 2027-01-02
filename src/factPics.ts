@@ -1,7 +1,9 @@
+import { onMap } from './places.ts';
+import { drawMeal } from './meals.ts';
 import { HEAVY, LONG, PERSON } from './compare.ts';
 import { SIDES, sideSrc } from './side.ts';
 
-// One small picture for the first "Did you know?" on each page, so a child who cannot read gets that fact too.
+// One small picture for the first "Did you know?" on each page, and on most pages one more, so a child who cannot read gets those facts too.
 // Lengths set side by side in a picture are to scale with each other.
 
 const INK = '#4a4438';
@@ -123,4 +125,87 @@ export const FACT_PICS: Record<string, string> = {
   mononykus: pic(`${at(20, 10, `<path d="M4 30C-2 14 8 0 20 2c10 4 14 20 14 34 0 20-4 32-10 46C20 62 16 48 4 30z" fill="#6d6253" ${LINE}/>`)}${at(84, 10, `<path d="M2 84V14C2-4 26-4 26 14v70z" fill="#e8b98f" ${LINE}/><path d="M7 14c0-10 14-10 14 0v8H7z" fill="#f8dfca" ${LINE}/><path d="M6 46h16M6 52h16" ${LINE}/>`)}`),
   hesperornis: pic(`<rect width="140" height="100" rx="8" fill="#bcd9de"/>${side('hesperornis', 4, 54, 112)}${at(84, 46, `<path d="M0 0l8 20" stroke="#c99a3c" stroke-width="5" stroke-linecap="round"/><path d="M8 18l-10 20 12-3 8 8 2-12 12-1z" fill="#e5a93c" ${LINE}/>`)}${arrow('M70 82c-14 6-28 4-36-4', 'M44 74l-11 3 2 11')}`),
   jakapil: pic(many(42, (i) => at(5 + (i % 7) * 19, 6 + Math.floor(i / 7) * 15.5, `<path d="M8 0c5 1 8 5 8 7 0 3-4 5-8 5S0 10 0 7c0-2 3-6 8-7z" fill="${['#b98a5a', '#a87848', '#c79c6c'][i % 3]}" stroke="${INK}" stroke-width="1.400"/><path d="M8 1v9" stroke="${INK}" stroke-width="1"/>`))),
+};
+
+/** Part of an animal's shape, from `a` to `b` of its length, w wide with its top left corner at x, y. `deep`: only that share of its height, for a head. */
+const part = (id: string, a: number, b: number, x: number, y: number, w: number, deep = 1, faint = false): string => {
+  const [full, h] = [w / (b - a), (w / (b - a)) * SIDES[id]!.h];
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h * deep}"${faint ? ' opacity=".22"' : ''}><image href="${sideSrc(id)}" x="${-a * full}" width="${full}" height="${h}"/></svg>`;
+};
+const grid = (id: string, n: number, cols: number): string => {
+  const w = 136 / cols;
+  return many(n, (i) => side(id, 2 + (i % cols) * w, (Math.floor(i / cols) + 1) * (96 / Math.ceil(n / cols)), w * 0.9));
+};
+/** Something it ate or met, out of the meals. */
+const food = (name: Parameters<typeof drawMeal>[0]['pics'][number], x: number, y: number, w: number): string => drawMeal({ pics: [name] }).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${(w * 50) / 60}" `);
+/** A piece of the world map around a place, `wide` % of the world across, with a dot on each find. */
+const mapOf = (wide: number, lat: number, lon: number, ...dots: readonly (readonly [number, number])[]): string => {
+  const [w, h] = [14000 / wide, (14000 / wide) * (174 / 295)];
+  const c = onMap(lat, lon);
+  const [x, y] = [70 - (c.x / 100) * w, Math.max(100 - h, 50 - (c.y / 100) * h)];
+  return `<rect width="140" height="100" fill="#bcd9dc"/><image href="img/world.svg" x="${x}" y="${y}" width="${w}" height="${h}"/>${dots.map(([a, o]) => { const p = onMap(a, o); return `<circle cx="${x + (p.x / 100) * w}" cy="${Math.min(91, y + (p.y / 100) * h)}" r="6" fill="${HOT}" stroke="#fff" stroke-width="2.500"/>`; }).join('')}`;
+};
+const feather = (fill: string, h = 60): string => `<path d="M0 0C-8-${h * 0.3}-8-${h * 0.7} 0-${h} 8-${h * 0.7} 8-${h * 0.3} 0 0z" fill="${fill}" ${LINE}/><path d="M0 6V-${h * 0.9}" stroke="#f2dcae" stroke-width="1.800"/>`;
+const ring = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${HOT}" stroke-width="4"/>`;
+const skeletons = (...art: string[]): string => slab(art.join(''));
+
+/**
+ * A second picture, for fact two (1) or three (2), where one can be put together from what is here already and shows just that.
+ * The word has to be in the Swedish fact (text.test.ts): a fact that is rewritten or moved must not keep the wrong picture.
+ */
+export const MORE_PICS: Record<string, readonly [fact: 1 | 2, word: string, art: string]> = {
+  'tyrannosaurus-rex': [1, 'Stegosaurus', pic(`${side('stegosaurus', 0, 56, 40)}${side('tyrannosaurus-rex', 56, 56, 48)}${person(122, 56, 40)}<path d="M20 66v12M79 66v12M126 66v12" stroke="${INK}" stroke-width="3"/><path d="M20 72h59" stroke="#c9b98f" stroke-width="5"/><path d="M79 72h47" stroke="${HOT}" stroke-width="5"/>`)],
+  triceratops: [1, 'två meter', pic(`${side('triceratops', 2, 74, 136)}<path d="M3 84V78h34v6" fill="none" stroke="${HOT}" stroke-width="3.500" stroke-linecap="round"/>${bedOf(5, 98, 30)}`)],
+  stegosaurus: [2, 'halv meter', pic(`<path d="M70 2c16 14 30 30 26 44-4 10-16 14-20 18H64c-4-4-16-8-20-18C40 32 54 16 70 2z" fill="#c7541a" ${LINE}/>${thing('en kudde', 40, 94, 60)}`)],
+  brachiosaurus: [2, 'tugga', pic(`${side('brachiosaurus', 24, 96, 114)}${food('leaves', -2, 30, 32)}${arrow('M24 30C40 34 44 48 62 62', 'M50 62l13 1-2-12')}`)],
+  velociraptor: [1, 'öken', pic(`<image href="img/bg-desert.webp" width="140" height="100" preserveAspectRatio="xMidYMid slice"/>${side('velociraptor', 20, 92, 100)}`)],
+  diplodocus: [1, '80 ben', pic(many(80, (i) => { const r = 4.5 - i * 0.045; const row = Math.floor(i / 20); const c = row % 2 ? 19 - (i % 20) : i % 20; return `<rect x="${8 + c * 6.4 - r / 2}" y="${18 + row * 21 - r}" width="${r * 1.2}" height="${r * 2}" rx="1.500" fill="${BONE}" stroke="${INK}" stroke-width="1.200"/>`; }))],
+  ankylosaurus: [2, 'ett barn', pic(`<path d="M16 62h108M70 62v28M50 92h40" stroke="#8a5a2c" stroke-width="5" stroke-linecap="round"/>${person(22, 60, 54)}<path d="M84 44c-2-16 12-24 24-20 14-6 26 6 24 18 2 12-10 20-22 16-12 4-24-2-26-14z" fill="#a87848" ${LINE}/>`)],
+  pteranodon: [2, 'USA', pic(mapOf(38, 40, -98, [38.9, -100.5]))],
+  spinosaurus: [2, 'Svansen', pic(`${side('spinosaurus', 2, 82, 136)}${arrow('M116 92V76', 'M109 82l7-8 7 8')}`)],
+  allosaurus: [1, 'över 40', pic(grid('allosaurus', 42, 6))],
+  giganotosaurus: [2, '70 procent', pic(many(10, (i) => at(8 + (i % 5) * 26, i < 5 ? 48 : 96, bone(38, i < 7 ? HOT : BONE), 1, -90)))],
+  carnotaurus: [1, 'underbenen', pic(`${side('carnotaurus', 2, 88, 136)}<rect x="30" y="64" width="66" height="28" rx="8" fill="#f6eedc"/>${query(70, 90, 30)}`)],
+  dilophosaurus: [1, 'åtta ben', pic(many(8, (i) => `${at(6 + (i % 2) * 68, 6 + Math.floor(i / 2) * 24, bone(60))}${at(30 + (i % 2) * 68, 8 + Math.floor(i / 2) * 24, bite, 0.8)}`))],
+  deinonychus: [2, 'balans', pic(`${side('deinonychus', 2, 78, 136)}<path d="M70 74l16 22H54z" fill="#c9b98f"/><path d="M76 34l62 6" stroke="${HOT}" stroke-width="4" stroke-linecap="round"/>`)],
+  compsognathus: [2, 'Archaeopteryx', pic(`${side('compsognathus', 2, 46, 88)}${side('archaeopteryx', 2, 96, 88)}${query(116, 64, 44)}`)],
+  gallimimus: [1, 'rygg', pic(`${floor(90)}<g transform="translate(0 92) scale(1 -1)">${side('gallimimus', 4, 66, 132)}</g>`)],
+  oviraptor: [2, 'två ägg', pic(`${at(6, 30, egg('#5fa39b'))}${at(42, 30, egg('#5fa39b'))}<path d="M88 14v76" stroke="#c9b98f" stroke-width="3"/>${at(101, 42, egg('#fff'), 0.8)}`)],
+  therizinosaurus: [2, 'huvud', pic(`${side('therizinosaurus', 4, 92, 134)}<circle cx="17" cy="27" r="15" fill="#f6eedc" stroke="${HOT}" stroke-width="4"/>${query(17, 36, 26)}`)],
+  archaeopteryx: [2, 'ängel', pic(`${skeletons(side('archaeopteryx', 24, 84, 92))}<ellipse cx="36" cy="34" rx="15" ry="5" fill="none" stroke="#e3a43c" stroke-width="4"/>`)],
+  microraptor: [2, 'vingfjädrar', pic(`${many(7, (i) => (i === 3 ? '' : at(16 + i * 18, 66, feather('#4b5c78'))))}${at(54, 92, feather('#8fa3c4', 54), 1, 70)}`)],
+  argentinosaurus: [1, 'joggar', pic(`${floor(92)}${side('argentinosaurus', 30, 92, 108)}${person(4, 92, 20, '#2d6ca8')}<path d="M18 74h10M20 82h10" stroke="${HOT}" stroke-width="3" stroke-linecap="round"/>`)],
+  iguanodon: [2, 'Över 30', pic(grid('iguanodon', 35, 7))],
+  parasaurolophus: [2, 'hundratals', pic(many(112, (i) => `<path d="M${6 + (i % 14) * 9.4 + (Math.floor(i / 14) % 2) * 3} ${6 + Math.floor(i / 14) * 11.500}l3.500 5-3.500 6-3.500-6z" fill="#fff" stroke="${INK}" stroke-width="1.200"/>`))],
+  maiasaura: [2, 'flock', pic(many(30, (i) => side('maiasaura', -12 + (i % 6) * 26 + (Math.floor(i / 6) % 2) * 10, 24 + Math.floor(i / 6) * 18, 24)))],
+  protoceratops: [2, 'fotspår', pic(`${skeletons(side('protoceratops', 20, 62, 100))}<path d="M58 88c0-8 4-12 10-12s10 4 10 12zM58 76l-4-8M65 73l-2-9M72 73l2-9M79 76l5-7" fill="#a78f5f" stroke="#a78f5f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`)],
+  plateosaurus: [1, 'Nordsjön', pic(mapOf(18, 57, 6, [61, 2]))],
+  plesiosaurus: [2, 'ungar', pic(`<rect width="140" height="100" fill="#bcd9de"/>${side('plesiosaurus', 2, 54, 132)}${side('plesiosaurus', 52, 86, 44)}`)],
+  coelophysis: [1, 'hundratals', pic(many(40, (i) => at(((i * 53) % 100) + 2, 22 + ((i * 29) % 66), side('coelophysis', 0, 10, 44), 1, ((i * 47) % 50) - 25)))],
+  herrerasaurus: [2, 'bitmärken', pic(`${part('herrerasaurus', 0, 0.2, 14, 24, 112, 0.42)}${at(40, 32, bite, 1.3)}${at(64, 40, bite, 1.3)}`)],
+  eoraptor: [1, 'sticka upp', pic(`${at(58, 84, bone(56), 1, -60)}<path d="M0 64c30-8 50 4 80 0s40-6 60-2v38H0z" fill="#c9a877"/>`)],
+  ceratosaurus: [2, 'benknölar', pic(`${side('ceratosaurus', 2, 84, 136)}${[[38, 47], [46, 45], [54, 43], [62, 42], [70, 42], [78, 43], [86, 45], [94, 47], [102, 49], [110, 51], [118, 53]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${HOT}"/>`).join('')}`)],
+  kentrosaurus: [1, '50 djur', pic(grid('kentrosaurus', 50, 7))],
+  baryonyx: [2, 'Spetsen', pic(at(8, 24, `<path d="M4 2C34-5 66 0 92 16L80 30C56 21 32 23 8 32-2 26-4 10 4 2z" fill="#6d6253" ${LINE}/><path d="M92 16c12 7 22 16 28 26-12-6-26-10-40-12" fill="none" stroke="${HOT}" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/>`))],
+  edmontosaurus: [1, 'Alaska', pic(mapOf(46, 54, -120, [40, -105], [69, -150]))],
+  quetzalcoatlus: [2, 'Texas', pic(mapOf(34, 34, -98, [29.3, -103.2]))],
+  shonisaurus: [1, 'ungar', pic(`<rect width="140" height="100" fill="#bcd9de"/>${side('shonisaurus', 4, 46, 130)}${many(3, (i) => side('shonisaurus', 22 + i * 32, 68 + (i % 2) * 18, 26))}`)],
+  cryolophosaurus: [1, 'Antarktis', pic(mapOf(60, -70, 120, [-84, 165]))],
+  liopleurodon: [1, 'fjärdedel', pic(`${side('liopleurodon', 2, 66, 136)}${many(4, (i) => `<rect x="${2 + i * 34}" y="76" width="34" height="14" fill="${i ? BONE : HOT}" ${LINE}/>`)}`)],
+  ouranosaurus: [2, 'Venedig', pic(mapOf(30, 30, 10, [13.5, 2.1], [45.4, 12.3]))],
+  deinocheirus: [1, 'taket', pic(`<path d="M6 4h128v90H6z" fill="#efe3c6"/><path d="M6 4h128" stroke="${INK}" stroke-width="4"/>${floor(94)}${person(24, 94, 45)}${at(82, 94, bone(60), 1, -90)}${[-10, 0, 10].map((x) => at(92 + x, 34, tooth, 0.45, 180)).join('')}`)],
+  psittacosaurus: [2, 'ungar', pic(`${floor(92)}${side('psittacosaurus', 2, 92, 16)}${side('psittacosaurus', 20, 92, 36)}${side('psittacosaurus', 54, 92, 84)}`)],
+  tanystropheus: [1, 'avbiten', pic(`${part('tanystropheus', 0, 0.3, 0, 46, 42)}<g transform="translate(6 6)">${part('tanystropheus', 0.3, 1, 42, 46, 92)}</g>${at(38, 34, bite, 1.1)}`)],
+  cartorhynchus: [1, 'enda skelett', pic(skeletons(side('cartorhynchus', 22, 66, 96)))],
+  shunosaurus: [1, 'flera hela', pic(`${side('shunosaurus', 2, 30, 100)}${side('shunosaurus', 20, 62, 100)}${side('shunosaurus', 38, 94, 100)}`)],
+  miragaia: [1, 'främre halvan', pic(`${part('miragaia', 0, 0.5, 2, 28, 68)}${part('miragaia', 0.5, 1, 70, 28, 68, 1, true)}`)],
+  'yi-qi': [2, 'penslar', pic(`${at(40, 88, feather('#8a744a', 76))}<path d="M92 92l4-46h8l4 46z" fill="#e3a43c" ${LINE}/><path d="M93 36h14v10H93z" fill="#b9c4c8" ${LINE}/><path d="M93 36c-2-12 4-18 7-28 3 10 9 16 7 28z" fill="#6b4f2a" ${LINE}/>`)],
+  archelon: [1, 'Wien', pic(mapOf(18, 48, 14, [48.2, 16.4]))],
+  einiosaurus: [2, 'framåt', pic(`${part('einiosaurus', 0, 0.3, 34, -38, 106, 0.8)}${arrow('M58 24C40 16 22 20 14 36', 'M9 24l4 13 12-5')}`)],
+  kosmoceratops: [1, '15 horn', pic(many(15, (i) => at(8 + (i % 5) * 27, 6 + Math.floor(i / 5) * 31, tooth, 0.42)))],
+  pterodaustro: [2, 'små stenar', pic([[24, 30], [58, 22], [96, 32], [40, 58], [78, 60], [114, 64], [58, 86], [22, 82], [96, 88]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="${11 + (i % 3) * 2}" ry="${8 + (i % 2) * 2}" fill="${['#a8a29a', '#c4b8a4', '#8d8a86'][i % 3]}" ${LINE}/>`).join(''))],
+  nyctosaurus: [1, 'tre gånger', pic(`${at(6, 22, bone(42, '#e5bd6c'))}${many(3, (i) => at(6 + i * 43, 62, bone(42)))}`)],
+  caudipteryx: [1, 'penna', pic(`${at(8, 34, feather('#5d4c2a', 124), 1, 90)}${thing('en blyertspenna', 8, 82, 124)}`)],
+  mononykus: [1, 'skalbagge', pic(food('beetle', 22, 8, 96))],
+  hesperornis: [1, 'Benen', pic(`<path d="M0 84h140v16H0z" fill="#d9c7a0"/>${side('hesperornis', 4, 76, 130)}${ring(116, 68, 20)}`)],
 };
