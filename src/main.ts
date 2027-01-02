@@ -3,7 +3,7 @@ import { attachDrag, flyOff, keyMove, type DragHandlers } from './deck.ts';
 import { onAnimal } from './picture.ts';
 import { icon } from './icons.ts';
 import { CHILD_ASPECT, CHILD_M, pxPerMetre, scaleH } from './scale.ts';
-import { FACT_PICS, MORE_PICS } from './factPics.ts';
+import { factPic } from './factPics.ts';
 import { PERSON, drawRow, lengthRow } from './compare.ts';
 import { CLOSER } from './closer.ts';
 import { drawMeal, mealOf } from './meals.ts';
@@ -113,8 +113,7 @@ function scaleHtml(d: Dino): string {
           <div class="scale-row">${drawRow(lengthRow(d.lengthM))}</div>
         </div>
       </div>
-      <p>${own(d, 'size')}</p>
-      <p class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}.${borrowed}</p>
+      <p>${own(d, 'size')} <span class="small">${t(l, 'childIs')} ${metres(l, CHILD_M)}.${borrowed}</span></p>
     </section>`;
 }
 /** A text the page puts together itself, with its read-aloud button when there is a clip. */
@@ -151,7 +150,20 @@ function fitScale(root: ParentNode, d: Dino): void {
   watch.observe(box);
 }
 
-/** The other facts as pictures, each with its words: time, place, food and weight. */
+/** What to do with the animal. After how big and how long ago: seen on the way down, without standing between the name and the facts. */
+const doHtml = (d: Dino): string => {
+  const l = lang();
+  return `
+    <div class="detail-do">
+      <a class="paint-link" href="#/mala/${d.id}"><i>${icon('brush')}</i>${t(l, 'paint')}</a>
+      <a class="scene-link" href="${sceneLink(d)}"><i>${icon('scene')}</i>${t(l, 'display')}</a>
+      ${canRun(d) ? `<a class="run-link" href="#/spring/${d.id}"><i>${icon('run')}</i>${t(l, 'run')}</a>` : ''}
+      <a class="bath-link" href="#/bada/${d.id}"><i>${icon('shower')}</i>${t(l, 'bath')}</a>
+      <button type="button" id="print-dino" aria-label="${t(l, 'printColour')}"><i>${icon('print')}</i>${t(l, 'print')}</button>
+    </div>`;
+};
+
+/** The other facts as pictures, each with its words: time, place, food and weight, and what to do in between. */
 function picsHtml(d: Dino): string {
   const l = lang();
   const pct = (mya: number): number => ((START_MYA - mya) / START_MYA) * 100;
@@ -167,6 +179,7 @@ function picsHtml(d: Dino): string {
       </div>
       <p>${own(d, 'time')}</p>
     </section>
+    ${doHtml(d)}
     <section class="pic-place">
       <h3>${t(l, 'whereFound')}</h3>
       <div class="map" aria-hidden="true"><img src="img/world.svg" alt="" width="295" height="174">${l === 'sv' ? pin('home', 61, 15.5) : ''}${PLACES[d.id]!.map(([, lat, lon]) => pin('dig', lat, lon)).join('')}</div>
@@ -218,16 +231,14 @@ function readable(l: Lang, d: Dino, key: string, text: string): string {
   return `${words.slice(0, last)}<span class="last">${words.slice(last)}${readBtn(l, clipName(l, d, key))}</span>`;
 }
 
-/** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. The first has a picture, often one more. */
+/** "Did you know?": one clip reads every point, with a pause between them; one button by the heading. Each has its picture. */
 function didYouKnow(l: Lang, d: Dino): string {
   const facts = d.facts.map((f) => f[l]);
   const times = clipFor(l, d, 'facts', facts.join(' '));
   let at = 0;
   const items = facts.map((f, i) => {
     const words = times ? spans(clipName(l, d, 'facts'), f, times.slice(at, (at += f.split(' ').length))) : f;
-    const more = MORE_PICS[d.id];
-    const picture = i ? more?.[0] === i && more[2] : FACT_PICS[d.id];
-    return picture ? `<li class="beside"><span class="sound-pic" aria-hidden="true">${picture}</span><span>${words}</span></li>` : `<li>${words}</li>`;
+    return `<li class="beside"><span class="sound-pic" aria-hidden="true">${factPic(d.id, i)}</span><span>${words}</span></li>`;
   });
   return `<h3>${t(l, 'didYouKnow')}${times ? readBtn(l, clipName(l, d, 'facts')) : ''}</h3><ul>${items.join('')}</ul>`;
 }
@@ -270,7 +281,7 @@ function readHtml(d: Dino): string {
     ${soundHtml(d)}
     <section class="pic-colour">
       <h3>${t(l, 'colour')}</h3>
-      <p class="paints"><span aria-hidden="true">${SWATCHES[d.id]!.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b data-sure="${d.colour}">${t(l, SURE[d.colour])}</b></p>
+      <p class="paints">${state.cute ? `<img src="${artSrc(d.id, false)}" alt="" loading="lazy">` : ''}<span aria-hidden="true">${SWATCHES[d.id]!.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b data-sure="${d.colour}">${t(l, SURE[d.colour])}</b></p>
       <p class="colour-note">${readable(l, d, 'colour', colourNote(l, d))}</p>
     </section>
 `;
@@ -888,13 +899,6 @@ function renderDetail(d: Dino): void {
         ${artHtml(d, true)}
         ${introHtml(d)}
         <div class="read-all"><button type="button" class="chip" aria-pressed="false">${icon('sound')}<span>${t(l, 'readAll')}</span></button></div>
-        <div class="detail-do">
-          <a class="paint-link" href="#/mala/${d.id}"><i>${icon('brush')}</i>${t(l, 'paint')}</a>
-          <a class="scene-link" href="${sceneLink(d)}"><i>${icon('scene')}</i>${t(l, 'display')}</a>
-          ${canRun(d) ? `<a class="run-link" href="#/spring/${d.id}"><i>${icon('run')}</i>${t(l, 'run')}</a>` : ''}
-          <a class="bath-link" href="#/bada/${d.id}"><i>${icon('shower')}</i>${t(l, 'bath')}</a>
-          <button type="button" id="print-dino" aria-label="${t(l, 'printColour')}"><i>${icon('print')}</i>${t(l, 'print')}</button>
-        </div>
       </div>
       <div class="pics">${scaleHtml(d)}${picsHtml(d)}${closerHtml(d)}</div>
       <div class="detail-read">${readHtml(d)}</div>

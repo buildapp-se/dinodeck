@@ -333,7 +333,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .detail .art img { cursor: pointer; }
 .detail .chip, .detail .say-btn { background-color: var(--page-2); color: var(--ink); }
 /* What to do with the animal, in one row: the same colours as on the card. */
-.detail-do { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 440px; margin: 18px 0 0; }
+.detail-do { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-column: 1 / -1; width: 100%; max-width: 440px; margin: 20px auto 0; }
 .detail-do > * { --do: var(--forest); display: grid; justify-items: center; align-content: start; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .88rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; transition: transform var(--t-tap) var(--ease-out); }
 .detail-do > :active { transform: scale(.94); }
 .detail-do i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--do); color: #fff; box-shadow: inset 0 -4px 0 rgb(0 0 0 / .18); }
@@ -950,7 +950,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .amount[data-of='slim'][data-n='few'] svg { height: 92px; }
 
 /* Look closer: the animal's most special part under a magnifying glass. */
-.closer { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: center; column-gap: 24px; max-width: 460px; }
+.closer { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: center; align-content: start; column-gap: 24px; max-width: 460px; }
 .closer h3 { grid-column: 1 / -1; margin-bottom: 12px; }
 .detail .closer p { margin: 0; font-size: 1.15rem; line-height: 1.4; hyphens: auto; hyphenate-limit-chars: 12; }
 .loupe { --glass: #e6ecd3; position: relative; z-index: 0; aspect-ratio: 1; border: 9px solid #7a4a22; border-radius: 50%; background: var(--glass); box-shadow: inset 0 0 0 3px #f6eedc, 0 6px 14px -4px rgb(46 42 32 / .45); }
@@ -978,6 +978,7 @@ li.beside { margin: 10px 0 10px -20px; }
 /* The colours of the painting, dabbed out like paint, and how sure they are. */
 .paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 8px; }
 .paints span { display: flex; }
+.paints img { width: 84px; height: 56px; object-fit: contain; } /* with the cute pictures: the painting the colours and the words are about */
 .paints i { width: 42px; height: 42px; border: 3px solid var(--card); border-radius: 50% 46% 54% 48%; }
 .paints i + i { margin-left: -9px; }
 .paints b { padding: 3px 12px; border-radius: var(--r-pill); background: var(--page-2); font-size: .95rem; }
@@ -1018,14 +1019,17 @@ li.beside { margin: 10px 0 10px -20px; }
   .detail .pics > :not(.pic-food, .pic-weight) { grid-column: 1 / -1; }
   .detail .plate-of { gap: 6px; padding: 10px 8px; background: #f6eedc; }
   .detail :is(.pic-food, .pic-weight) h3 { font-size: clamp(.98rem, 4.5vw, 1.1rem); white-space: nowrap; }
-  .related .tile .art { aspect-ratio: 9 / 4; }
+  .related .tile .art { aspect-ratio: 5 / 2; }
   .detail { margin: 4px auto 12px; padding: 12px 18px 18px; }
   .detail .art { aspect-ratio: 900 / 560; margin-block: 10px 10px; }
-  .detail h3 { margin-top: 20px; }
+  .detail h3 { margin-top: 17px; }
+  .detail-do { margin-top: 16px; }
+  .paints i { width: 36px; height: 36px; } /* room for how sure they are on the same line */
+  .paints { column-gap: 10px; }
   .detail-long .more { margin-top: 16px; }
   .pager { margin-top: 18px; }
   .detail .beside { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
-  .closer { padding-bottom: 12px; } /* the handle stays clear of the next heading's button */
+  .closer { grid-template-columns: minmax(0, 9fr) minmax(0, 10fr); padding-bottom: 12px; } /* the handle stays clear of the next heading's button */
   .detail .amount { height: 116px; margin-top: 10px; padding: 8px; justify-content: center; align-content: center; gap: 6px 4px; border-radius: var(--r-m); background: #f6eedc; }
   .detail .amount[data-of='slim'] svg { height: 54px; }
   .detail .amount[data-of='slim']:has(svg:nth-child(4)) svg { height: 44px; }
@@ -1035,10 +1039,11 @@ li.beside { margin: 10px 0 10px -20px; }
 }
 @media (min-width: 700px) {
   .detail .pics { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
-  .detail :is(.pic-size, .pic-time, .pic-weight, .closer) { grid-column: 1 / -1; }
+  .detail :is(.pic-size, .pic-time) { grid-column: 1 / -1; }
   .detail .plate-of { height: auto; aspect-ratio: 295 / 174; }
-  .detail .amount { max-width: none; }
-  .detail .amount[data-of='wide'] svg { width: 22.5%; }
+  .detail .amount { align-content: center; justify-content: center; min-height: 128px; max-width: none; margin-top: 10px; padding: 14px 12px; border-radius: var(--r-m); background: #f6eedc; }
+  .detail .amount[data-of='wide'] svg { width: 22%; }
+  .detail .amount[data-of='wide'][data-n='few'] svg { width: 36%; max-height: 100px; }
   .detail .related { display: flex; gap: 28px; }
   .related section { flex: 1; }
   .related section:only-child { flex: 0 1 calc(50% - 14px); }
@@ -1052,8 +1057,10 @@ li.beside { margin: 10px 0 10px -20px; }
   .detail > :is(.related, .pager) { clear: both; }
   .detail-sources { padding-top: 40px; } /* clear of the magnifying glass's handle */
   .detail > .detail-sources.left { float: left; clear: left; width: calc(47% - 20px); padding-top: 0; }
+  .detail :is(.pic-weight, .closer) { grid-column: 1 / -1; }
+  .detail-do { order: -1; margin: 6px 0 14px; } /* in sight from the start, over the facts */
   .related { padding-top: 24px; }
-  .detail .art { aspect-ratio: 900 / 500; /* the row of buttons above the fold at 1280x800 */ }
+  .detail .art { aspect-ratio: 900 / 500; }
   .related .tile { font-size: .9rem; }
   .detail .pic-size h3 { margin-top: 10px; }
 }

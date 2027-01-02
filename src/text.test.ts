@@ -55,11 +55,12 @@ test('every animal has sources that say what they back, never Wikipedia alone, a
   }
 });
 
-test('every animal has a picture for its first fact and for its sound, and four colours out of its painting', () => {
+test('every animal has a picture for each fact and for its sound, and four colours out of its painting', () => {
   const ids = DINOS.map((d) => d.id).sort();
   assert.deepEqual(Object.keys(FACT_PICS).sort(), ids);
   assert.deepEqual(Object.keys(SOUND_KIND).sort(), ids);
-  for (const [id, [fact, word]] of Object.entries(MORE_PICS)) assert.ok(DINOS.find((d) => d.id === id)?.facts[fact]?.sv.includes(word), `${id}: the second picture shows "${word}", fact ${fact + 1} does not say it`);
+  assert.deepEqual(MORE_PICS.map(([id, fact]) => `${id} ${fact}`).sort(), ids.flatMap((id) => [`${id} 1`, `${id} 2`]).sort());
+  for (const [id, fact, word] of MORE_PICS) assert.ok(DINOS.find((d) => d.id === id)?.facts[fact]?.sv.includes(word), `${id}: the picture shows "${word}", fact ${fact + 1} does not say it`);
   for (const d of DINOS) assert.doesNotThrow(() => [false, true].map((cute) => soundPic(d.id, '', cute, '')), d.id);
   assert.deepEqual(Object.keys(SWATCHES).sort(), ids);
 });
