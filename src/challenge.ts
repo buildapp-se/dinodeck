@@ -290,7 +290,7 @@ function size({ rand, seen, step }: Deal, big: boolean): Question | null {
       kind: 'size', key: `longest ${[a.id, b.id, c.id].sort().join(' ')}`, prompt: { sv: 'Vilken var längst?', en: 'Which one was longest?' }, say: 'longest',
       why: both((l) => l === 'sv' ? `${a.name} var längst, ungefär ${long(l, a.lengthM)}.` : `${a.name} was longest, about ${long(l, a.lengthM)}.`),
       proof: { rows: [a, b, c].map((d) => ({ id: d.id, n: 1 })) },
-    }, { dino: a.id }, [b, c].map((d) => ({ dino: d.id, badge: metres(d.lengthM), clue: both((l) => l === 'sv' ? `${d.name} var ungefär ${long(l, d.lengthM)}. En av de andra var längre.` : `${d.name} was about ${long(l, d.lengthM)}. One of the others was longer.`) })));
+    }, { dino: a.id }, [b, c].map((d) => ({ dino: d.id, badge: metres(d.lengthM), clue: both((l) => l === 'sv' ? `${d.name} var ungefär ${long(l, d.lengthM)}. En av de andra var längre.` : `${d.name} was about ${long(l, d.lengthM)}. Another was longer.`) })));
   }
   return null;
 }
@@ -310,7 +310,7 @@ function odd({ rand, seen }: Deal): Question | null {
     kind: 'odd', key: `odd ${right.id}`, prompt: { sv: 'Vilken är inte en dinosaurie?', en: 'Which one is not a dinosaur?' }, say: 'odd',
     why: { sv: flew ? `${right.name} var en flygödla, en släkting till dinosaurierna. Vingen var av hud och satt på ett enda långt finger.` : `${right.name} var en havsreptil. Den hade fenor och måste upp till ytan för att andas.`, en: flew ? `${right.name} was a flying reptile, a relative of the dinosaurs. Its wing was skin held out by one long finger.` : `${right.name} was a sea reptile. It had flippers and had to come up for air.` },
     proof: { trio: [{ id: right.id, note: is, points: true }, ...wrong.map((d) => ({ id: d.id, note }))] },
-  }, { dino: right.id }, wrong.map((d) => ({ dino: d.id, badge: note, clue: { sv: `${d.name} är en dinosaurie. Titta på benen: de står rakt under kroppen.`, en: `${d.name} is a dinosaur. Look at its legs: they stand straight under the body.` } })));
+  }, { dino: right.id }, wrong.map((d) => ({ dino: d.id, badge: note, clue: { sv: `${d.name} är en dinosaurie. Benen står rakt under kroppen.`, en: `${d.name} is a dinosaur. Its legs stand straight under the body.` } })));
 }
 
 const DIETS: readonly Diet[] = ['carnivore', 'herbivore', 'piscivore', 'omnivore'];
@@ -325,7 +325,8 @@ function diet({ rand, open }: Deal): Question | null {
   return build(rand, {
     kind: 'diet', key: `diet ${d.id}`, prompt: { sv: `Vad åt ${d.name}?`, en: `What did ${d.name} eat?` }, show: { animal: d.id },
     why: both((l) => `${d.name} ${l === 'sv' ? 'åt' : 'ate'} ${dietName(l, d.diet).toLowerCase()}.`), proof: { trio: [{ id: d.id, food: d.diet }] },
-    second: { sv: 'Spetsiga tänder håller fast byten. Näbbar och platta tänder klipper och mal växter.', en: 'Pointed teeth hold on to prey. Beaks and flat teeth snip and grind plants.' },
+    // A flying reptile's beak was for fish, so the line about beaks would mislead there.
+    second: d.diet === 'piscivore' ? { sv: 'Vad kan man fånga i vattnet?', en: 'What can you catch in the water?' } : { sv: 'Spetsiga tänder håller fast byten. Näbbar och platta tänder klipper och mal växter.', en: 'Pointed teeth hold on to prey. Beaks and flat teeth snip and grind plants.' },
   }, { text: both((l) => dietName(l, d.diet)) }, wrong.map((x) => ({
     text: both((l) => dietName(l, x)),
     clue: FOOD_SIGNS[d.id],

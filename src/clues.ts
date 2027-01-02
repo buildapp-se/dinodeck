@@ -51,7 +51,7 @@ export const FOOD_SIGNS: Record<string, L> = {
  */
 export const SHOWS: Record<string, readonly (readonly [number, number])[]> = {
   pteranodon: [[0.63, 0.22], [0.8, 0.08], [0.99, 0.01]],
-  anurognathus: [[0.63, 0.24], [0.86, 0.24], [0.99, 0.47]],
+  anurognathus: [[0.63, 0.24], [0.86, 0.3], [0.99, 0.47]],
   kunpengopterus: [[0.57, 0.27], [0.75, 0.09], [0.98, 0.01]],
   nyctosaurus: [[0.63, 0.48], [0.77, 0.27], [0.98, 0.17]],
   mosasaurus: [[0.5, 0.77]],

@@ -1303,10 +1303,10 @@ span.pic-clue { padding: 3px 9px; font-size: 1rem; }
 /* Counting: the figures are as large as the room allows, in the same number of columns on every screen of a kind. */
 .ask-show.count { display: flex; align-items: center; justify-content: center; margin: 0; container-type: size; }
 .figures { --cols: var(--wide); --rows: var(--wide-rows); --under: 8px; --w: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; }
-@media (orientation: portrait) { .figures { --cols: var(--up); --rows: var(--up-rows); --groups: 1 !important; flex-direction: column; gap: 4px; } .figures:has(> b) { --plus: 48px; } }
+@media (orientation: portrait) { .figures { --cols: var(--up); --rows: var(--up-rows); --groups: 1 !important; --side: 4px; flex-direction: column; gap: 4px; } .figures:has(> b) { --plus: 48px; } }
 @media (orientation: portrait) and (min-height: 760px) { .figures.three { --cols: 1; --rows: 3; } }
 .figures.numbered { --under: 52px; }
-@supports (width: 1cqw) { .figures { --w: min((100cqw - 52px) / var(--groups) / var(--cols) - 8px, ((100cqh - var(--plus, 0px)) / var(--rows) - var(--under)) * 1.6, 300px); } }
+@supports (width: 1cqw) { .figures { --w: min((100cqw - var(--side, 52px)) / var(--groups) / var(--cols) - 8px, ((100cqh - var(--plus, 0px)) / var(--rows) - var(--under)) * 1.6, 300px); } }
 .figures > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: calc(var(--cols) * (var(--w) + 8px)); }
 .figures > b { font-size: 3rem; line-height: 1; }
 .figures i { display: grid; justify-items: center; width: var(--w); font-style: normal; }
