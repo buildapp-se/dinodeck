@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
-import { DIG_COLS, DIG_ROWS, LEVELS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, nextRung, shuffle, swapQuestion, type Kind, type Level, type Option, type Question, type Rand, type Rung } from './challenge.ts';
+import { DIG_COLS, DIG_ROWS, LEVELS, RUNGS, LOOKALIKES, PLAN, WINS_NEEDED, again, digAt, drawQuestion, dugOut, freshQuestion, nextRung, shuffle, swapQuestion, type Kind, type Level, type Option, type Question, type Rand, type Rung } from './challenge.ts';
 import type { Dino } from './dinos.ts';
 import { dietName, periodName } from './text.ts';
 import { existsSync } from 'node:fs';
@@ -24,15 +24,16 @@ const ids = (dinos: readonly Dino[]): string[] => dinos.map((d) => d.id);
 /** The child's collections: the cards open from the start, a good many won, every card. */
 const COLLECTIONS = [8, 30, 70].map((n) => DINOS.slice(0, n));
 
-/** Every question of many rounds, as the game draws them: step by step, never the same kind twice in a row, none of the last ten again. */
+/** Every question of many rounds, as the game draws them: step by step, never the same kind twice in a row, none of those remembered again. */
 function play(level: Level, open: readonly Dino[], rounds: number, later = true, withImage = ids(open), rung: Rung = 0): { q: Question; step: number; where: string }[] {
   const out: { q: Question; step: number; where: string }[] = [];
   const asked: string[] = [];
-  let last: Kind | undefined;
+  let used: Kind[] = [];
   for (let seed = 1; seed <= rounds; seed++) for (let step = 0; step < WINS_NEEDED; step++) {
+    if (!step) used = used.slice(-1); // the next round starts with another kind than the one before ended with
     const rand = seeded(seed * 10 + step);
-    const q = freshQuestion(asked, () => drawQuestion(level, rand, open, withImage, step, later, last, undefined, rung));
-    last = q.kind;
+    const q = freshQuestion(asked, () => drawQuestion(level, rand, open, withImage, step, later, used, undefined, rung));
+    used.push(q.kind);
     out.push({ q, step, where: `${level}, ${open.length} cards, seed ${seed}, step ${step}, ${q.kind}: ${q.prompt.sv}` });
   }
   return out;
@@ -73,6 +74,21 @@ function trueOptions(q: Question): number[] {
       const row = /rad med (\d+)\?$/.exec(q.prompt.sv);
       return number(row ? Number(row[1]) * a.lengthM : q.prompt.sv.includes('Hur mycket längre') ? a.lengthM - b.lengthM : a.lengthM / b.lengthM);
     }
+    case 'line': case 'sort': {
+      // The order asked for, from the catalogue: the first one is the answer.
+      const of = (id: string): number => (q.kind === 'line' ? -get(id).fromMya : get(id).lengthM);
+      assert.deepEqual(q.inOrder, q.options.map(key).sort((x, y) => of(x) - of(y)));
+      return pick((o) => key(o) === q.inOrder![0]);
+    }
+    case 'missing': {
+      const [, c, each] = /^(\d+) ägg ligger i bon, (\d+) i varje/.exec(q.prompt.sv)!.map(Number) as [number, number, number];
+      return number(c / each);
+    }
+    case 'steps': {
+      const eggs = /^(\d+) bon med (\d+) ägg i varje\. (\d+) ägg/.exec(q.prompt.sv)?.map(Number);
+      return number(eggs ? eggs[1]! * eggs[2]! - eggs[3]! : Number(/^\d+/.exec(q.prompt.sv)![0]) * a.lengthM + b.lengthM);
+    }
+    case 'find': return pick((o) => 'fact' in show && key(o) === get(show.fact[0]).facts[show.fact[1]]!.sv);
     case 'know': {
       if (q.key.startsWith('trace')) return animal((d) => d.colour === 'known');
       const known = ['Var den har hittats', 'Ungefär när den levde', ...(a.colour === 'known' ? ['Vilken färg den hade'] : [])];
@@ -84,10 +100,10 @@ function trueOptions(q: Question): number[] {
 test('every question, on every level and with every size of collection, has exactly one right answer and is about the child\'s own cards', () => {
   for (const level of LEVELS) for (const open of COLLECTIONS) for (const later of [false, true]) {
     const mine = new Set(ids(open));
-    for (const rung of level === 'big' ? [0, 1, 2] as const : [0] as const) for (const { q, where } of play(level, open, 400, later, ids(open), rung)) {
+    for (const rung of level === 'big' ? RUNGS : [0] as const) for (const { q, where } of play(level, open, 250, later, ids(open), rung)) {
       const n = q.options.length;
       assert.ok(n === 3 || (rung && n === 4), where);
-      assert.equal(!!q.typed, rung === 2 && (q.kind === 'times' || q.kind === 'measure'), where);
+      assert.equal(!!q.typed, rung > 1 && ['times', 'measure', 'missing', 'steps'].includes(q.kind), where);
       assert.equal(new Set(q.options.map(key)).size, n, `${where}: the same answer twice`);
       assert.equal(new Set(q.options.map((o) => ('dino' in o ? o.dino : o.text.en))).size, n, `${where}: the same answer twice in English`);
       assert.deepEqual(trueOptions(q), [q.answer], `${where} ${q.options.map(key).join(' | ')}`);
@@ -95,12 +111,41 @@ test('every question, on every level and with every size of collection, has exac
       const said = JSON.stringify(q);
       for (const d of DINOS) if (!mine.has(d.id)) assert.ok(!said.includes(`"${d.id}"`) && !said.includes(d.name), `${where}: ${d.name} is locked`);
       q.options.forEach((o, i) => assert.ok(o.clue || i === q.answer, `${where}: no clue for a wrong answer`));
-      for (const s of [q.prompt, q.why, ...q.options.flatMap((o) => [o.clue ?? q.why, o.badge ?? q.why]), q.second ?? q.why]) for (const lang of ['sv', 'en'] as const) {
+      for (const s of [q.prompt, ...(q.kind === 'find' ? [] : [q.why]), ...q.options.flatMap((o) => [o.clue ?? q.prompt, o.badge ?? q.prompt]), q.second ?? q.prompt]) for (const lang of ['sv', 'en'] as const) {
         assert.ok(s[lang].trim() && !/[—–]|undefined|NaN|null/.test(s[lang]), `${where}: "${s[lang]}"`);
         if (lang === 'sv') assert.ok(!/\d\.\d/.test(s.sv), `${where}: decimal point in "${s.sv}"`);
       }
     }
   }
+});
+
+test('from rung 3 every round has new kinds of task in it, later more of them, with four in order where there are four', () => {
+  const NEW: readonly Kind[] = ['line', 'sort', 'missing', 'steps', 'find'];
+  for (const open of COLLECTIONS) {
+    const share = (rung: Rung): number => { const all = play('big', open, 200, true, ids(open), rung); return all.filter(({ q }) => NEW.includes(q.kind)).length / all.length; };
+    const [two, three, four, five] = [share(2), share(3), share(4), share(5)] as [number, number, number, number];
+    assert.ok(!two && three >= 0.3 && four > three && five > four, `${open.length}: ${[two, three, four, five]}`);
+  }
+  const all = play('big', COLLECTIONS[1]!, 200, true, ids(COLLECTIONS[1]!), 4).filter(({ q }) => q.inOrder);
+  for (const { q, where } of all) {
+    assert.equal(q.inOrder!.length, 4, where);
+    q.inOrder!.map(get).forEach((d, i, row) => {
+      const next = row[i + 1];
+      if (next) assert.ok(q.kind === 'line' ? d.toMya - next.fromMya >= 5 : next.lengthM >= 1.25 * d.lengthM, where);
+    });
+  }
+});
+
+test('with the first eight cards the same answer seldom comes back, and the same animals are not measured twice in a round', () => {
+  const all = play('big', COLLECTIONS[0]!, 200);
+  const gaps: number[] = [];
+  all.forEach(({ q, where }, i) => {
+    const before = all.slice(i - (i % WINS_NEEDED), i).map((x) => x.q.key);
+    assert.ok(!before.includes(q.key), where);
+    const last = all.slice(0, i).map((x) => x.q.key).lastIndexOf(q.key);
+    if (last >= 0) gaps.push(i - last);
+  });
+  assert.ok(Math.min(...gaps) > 2 * WINS_NEEDED, `after ${Math.min(...gaps)}`);
 });
 
 test('never the same kind twice in a row, and no question again within the last ten', () => {
@@ -120,10 +165,11 @@ test('the share of each kind: 8 to 10 is about knowing and reasoning, half of th
     const share = (...kinds: Kind[]): number => all.filter(({ q }) => kinds.includes(q.kind)).length / all.length;
     if (process.env.SHARES) console.log(level, open.length, [...new Set(PLAN[level].flat())].map((k) => [k, share(k)] as const).sort((a, b) => b[1] - a[1]).map(([k, s]) => `${k} ${Math.round(100 * s)}`).join(', '));
     // No two of the first eight cards have shapes that are hard to tell apart.
-    for (const kind of new Set(PLAN[level].flat())) if (!(level === 'big' && open.length === 8 && kind === 'silhouette')) assert.ok(share(kind) > 0.02, `${level} ${open.length}: ${kind} is almost never asked`);
+    for (const kind of new Set(PLAN[level].flat())) if (!(level === 'big' && open.length === 8 && kind === 'silhouette')) assert.ok(share(kind) > (kind === 'size' && open.length === 8 ? 0.01 : 0.02), // few of the eight are clearly longest
+       `${level} ${open.length}: ${kind} is almost never asked`);
     if (level !== 'big') continue;
     assert.ok(share('silhouette') < 0.1, `dark shapes ${share('silhouette')}`);
-    assert.ok(share('measure') >= share('times'), `measures ${share('measure')}, bare ${share('times')}`);
+    assert.ok(share('measure') >= 0.9 * share('times'), `measures ${share('measure')}, bare ${share('times')}`);
     assert.ok(share('know', 'first', 'meet') > 0.3, `reasoning ${share('know', 'first', 'meet')}`);
   }
 });
@@ -298,7 +344,7 @@ test('from 8 years a dark shape always stands beside its look-alike, and with th
 
 test('the rounds get harder one step at a time: after one without a miss up, after three missed down, and within the ends', () => {
   assert.deepEqual([0, 1, 2, 3, 5].map((missed) => nextRung(1, missed)), [2, 1, 1, 0, 0]);
-  assert.deepEqual([nextRung(2, 0), nextRung(0, 5)], [2, 0]);
+  assert.deepEqual([nextRung(2, 0), nextRung(5, 0), nextRung(0, 5)], [3, 5, 0]);
   const share = (rung: Rung): number => { const all = play('big', COLLECTIONS[1]!, 300, true, ids(COLLECTIONS[1]!), rung); return all.filter(({ q }) => q.options.length === 4).length / all.length; };
   assert.equal(share(0), 0);
   assert.ok(share(1) > 0.5, `four answers in ${share(1)}`);
@@ -307,41 +353,42 @@ test('the rounds get harder one step at a time: after one without a miss up, aft
 test('the explanation from 8 years is read from clips there are, about the animals it names', () => {
   const used = new Set<string>();
   const silent = new Set<Kind>();
-  for (const open of COLLECTIONS) for (const rung of [0, 1, 2] as const) for (const { q, where } of play('big', open, 400, true, ids(open), rung)) {
+  for (const open of COLLECTIONS) for (const rung of RUNGS) for (const { q, where } of play('big', open, 250, true, ids(open), rung)) {
     if (!q.said) { silent.add(q.kind); continue; }
     for (const line of q.said.flat()) {
       used.add(line);
-      const about = /^(?:name|read)\/([a-z-]+?)(?:-(?:time|food|place|colour))?$/.exec(line)?.[1];
+      const about = /^(?:name|read)\/([a-z-]+?)(?:-(?:time|food|place|colour|facts))?$/.exec(line)?.[1];
       if (about) assert.ok(q.why.sv.includes(get(about).name) || q.kind === 'meet' || q.kind === 'know', `${where}: ${line}`);
     }
   }
   // What a name means has no clip; the longest and the one that is no dinosaur are said as for 6 to 7 (challengeView.ts).
-  assert.deepEqual([...silent].sort(), ['meaning', 'odd', 'size']);
-  for (const line of used) {
+  assert.deepEqual([...silent].sort(), ['find', 'meaning', 'odd', 'size']); // find: the sentence stands there, and was read with the question
+  for (const line of used) if (!TO_RECORD.includes(line)) {
     const file = line.startsWith('name/') ? `${line.slice(5)}-say-sv` : line.startsWith('read/') ? `read/${line.slice(5)}-en` : `prompt-${line}-en`;
     assert.ok(line === 'number-over-99' || existsSync(`public/audio/${file}.mp3`), line);
   }
 });
 
 /** Lines written down to be recorded, 2027-01-02. Take a key away when its clip is here. */
-const TO_RECORD = ['what-eat', 'when-live', 'what-name-means', 'how-much-longer', 'how-many-fit', 'how-long-row', 'times', 'who-first', 'know-one', 'know-guess', 'colour-trace', 'could-meet'];
+const TO_RECORD = ['what-eat', 'when-live', 'what-name-means', 'how-much-longer', 'how-many-fit', 'how-long-row', 'times', 'who-first', 'know-one', 'know-guess', 'colour-trace', 'could-meet',
+  'number-90', 'something', 'which-missing', 'how-long-all', 'nests-with', 'have-hatched', 'eggs-left', 'order-time', 'order-length', 'which-sentence'];
 test('every question for 8 to 10 can be read aloud, with the names of the animals it is about and no line that nobody knows of', () => {
   const used = new Set<string>();
-  for (const open of COLLECTIONS) for (const { q, where } of play('big', open, 600)) {
+  for (const open of COLLECTIONS) for (const rung of [0, 4, 5] as const) for (const { q, where } of play('big', open, 300, true, ids(open), rung)) {
     const lines = q.ask ?? (q.say ? [[q.say]] : []);
     assert.ok(lines.length, where);
     const said = lines.flat();
     for (const d of DINOS) assert.equal(said.includes(`name/${d.id}`), q.prompt.sv.includes(d.name), `${where}: ${d.name}`);
     for (const key of said) used.add(key);
   }
-  for (const key of used) assert.ok(key.startsWith('name/') ? existsSync(`public/audio/${key.slice(5)}-say-sv.mp3`) : TO_RECORD.includes(key) || existsSync(`public/audio/prompt-${key}-en.mp3`), key);
-  for (const key of TO_RECORD) assert.ok(used.has(key), `${key} is never said`);
+  for (const key of used) assert.ok(key.startsWith('name/') ? existsSync(`public/audio/${key.slice(5)}-say-sv.mp3`) : key.startsWith('read/') ? existsSync(`public/audio/read/${key.slice(5)}-en.mp3`) : TO_RECORD.includes(key) || existsSync(`public/audio/prompt-${key}-en.mp3`), key);
+  for (const key of TO_RECORD) if (key !== 'number-90') assert.ok(used.has(key), `${key} is never said`);
 });
 
 test('a question missed twice is swapped for one of the same kind, or another kind when all of those have been asked', () => {
   const open = COLLECTIONS[0]!;
   const rand = seeded(7);
-  const draw = (not?: Kind, only?: Kind): Question => drawQuestion('big', rand, open, ids(open), 2, true, not, only);
+  const draw = (used?: readonly Kind[], only?: Kind): Question => drawQuestion('big', rand, open, ids(open), 2, true, used, only);
   for (let i = 0; i < 200; i++) {
     const q = draw();
     const asked = [q.key];

@@ -1,5 +1,6 @@
 import type { Diet, Dino, Group, Lang, Period } from './dinos.ts';
 import { mealOf } from './meals.ts';
+import { PLACES, type Country } from './places.ts';
 import { searchWords } from './text.ts';
 import { traitWords } from './traits.ts';
 
@@ -19,8 +20,30 @@ export const GROUPS: readonly Group[] = ['dinosaur', 'pterosaur', 'marine'];
 /** Letters and digits only, lower case, without dots and rings: "T. rex", "t-rex" and "trex" are the same search, and so are "flygödla" and "flygodla". */
 const plain = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
 
-/** Everything a child may type for this animal besides its name: its kind, food and time, and what it had or did (src/traits.ts). */
-const kinds = (lang: Lang, d: Dino): string[] => [...searchWords(lang, d), ...traitWords(lang, d.id)].map(plain);
+/** The countries are on the card. These are the larger places they lie in, and other names for them. */
+const LANDS: readonly (readonly [Country[], Record<Lang, string>])[] = [
+  [['US'], { sv: 'amerika nordamerika', en: 'america north america united states' }],
+  [['CA'], { sv: 'nordamerika', en: 'north america' }],
+  [['AR'], { sv: 'sydamerika', en: 'south america' }],
+  [['GB', 'FR', 'BE', 'NL', 'DE', 'CH', 'IT', 'ES', 'PT'], { sv: 'europa', en: 'europe' }],
+  [['GB'], { sv: 'storbritannien', en: 'britain uk' }],
+  [['EG', 'MA', 'NE', 'TZ', 'ZA'], { sv: 'afrika', en: 'africa' }],
+  [['MN', 'CN', 'RU'], { sv: 'asien', en: 'asia' }],
+  [['AQ'], { sv: 'sydpolen', en: 'south pole' }],
+];
+const placeWords = (lang: Lang, d: Dino): string[] =>
+  [d.found[lang], ...LANDS.flatMap(([where, words]) => (PLACES[d.id]!.some(([c]) => where.includes(c)) ? [words[lang]] : []))].join(' ').split(/[\s,]+/).filter((w) => w !== 'och' && w !== 'and' && w !== 'The');
+
+/** Everything a child may type for this animal besides its name: its kind, food and time, where it was found, and what it had or did (src/traits.ts). */
+const kinds = (lang: Lang, d: Dino): string[] => [...searchWords(lang, d), ...traitWords(lang, d.id), ...placeWords(lang, d)].map(plain);
+
+/** Words around what is meant: "som äter kött", "dinosaurs from China". Looked for only when nothing else is typed. */
+const FILLER: Record<Lang, readonly string[]> = {
+  sv: 'i på av en ett den det de som med och från har hade äter åt ätit äta levde lever bodde bor fanns var är vem vilka vilken alla djur kan kunde'.split(' ').map(plain),
+  en: 'a an the in on of and or with from that which who what has had have is was were eat eats ate eating eater eaters lived live living found all animal can could'.split(' '),
+};
+/** As it sounds: "teresinosaurus" and "tyranosorus" are near the names they stand for. */
+const sound = (s: string): string => s.replace(/au/g, 'o').replace(/ph/g, 'f').replace(/h/g, '').replace(/y/g, 'i').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/w/g, 'v').replace(/(.)\1+/g, '$1');
 
 /** "Störst" is not written on a card: these words put the heaviest, or the lightest, first. */
 const SIZES: readonly (readonly [1 | -1, Record<Lang, string>])[] = [
@@ -47,17 +70,31 @@ function slips(typed: string, name: string): number {
   return Math.min(...row);
 }
 /** One wrong letter in a short word, two in a long one. Under five letters nearly everything is near something. */
-const near = (typed: string, name: string): boolean => typed.length > 4 && slips(typed, name) <= (typed.length < 8 ? 1 : 2);
+const near = (typed: string, name: string): boolean => [[typed, name], [sound(typed), sound(name)]].some(([a, b]) => a!.length > 4 && slips(a!, b!) <= (a!.length < 8 ? 1 : 2));
+
+/** For a search that found nothing: the three animals whose names, or words, are least unlike what was typed. None when it is like nothing at all. */
+export function nearest(dinos: readonly Dino[], q: string, lang: Lang): Dino[] {
+  const typed = q.split(/[\s,-]+/).map(plain).filter((w) => w.length > 3 && !FILLER[lang].includes(w)).map(sound);
+  const off = (d: Dino): number => {
+    const words = [d.name, ...d.name.split(' '), ...kinds(lang, d)].map((x) => sound(plain(x)));
+    const named = Math.min(1, ...typed.flatMap((w) => d.name.split(' ').map((x) => slips(w, sound(plain(x))) / w.length))); // a name says more than the rest
+    return Math.min(named, typed.reduce((sum, w) => sum + Math.min(1, ...words.map((x) => slips(w, x) / w.length)), 0) / typed.length);
+  };
+  return dinos.map((d) => ({ d, off: off(d) })).filter((x) => x.off <= 0.45).sort((a, b) => a.off - b.off).slice(0, 3).map((x) => x.d);
+}
 
 /**
  * The animals that pass every chosen filter. Without a search in catalogue order. With one, the best answers first:
  * the name itself, or its short form with the first word cut to a letter ("T. rex"); then names a slip or two away;
  * then animals where every word is in the name or begins a word for its kind, food, time or traits ("flygödla krita", "horn");
  * then those that also took such food. The cards' texts are never searched: they mention other animals, and what this one did not have.
- * A word for size sorts what the other words find: "störst", "stor flygödla".
+ * Words nobody has are passed over when others are left. A word for size sorts what the other words find: "störst", "stor flygödla".
  */
 export function filterDinos(dinos: readonly Dino[], f: Filter, favorites: readonly string[], lang: Lang): Dino[] {
-  const words = f.q.split(/[\s,-]+/);
+  const all = f.q.split(/[\s,-]+/);
+  const told = all.filter((w) => !FILLER[lang].includes(plain(w)));
+  const words = told.some((w) => plain(w)) ? told : all;
+  if (words.length < all.length) f = { ...f, q: words.join(' ') };
   const size = SIZES.find(([, own]) => words.some((w) => own[lang].split(' ').map(plain).includes(plain(w))));
   if (!size) return find(dinos, f, favorites, lang);
   const own = size[1][lang].split(' ').map(plain);
@@ -77,13 +114,14 @@ function find(dinos: readonly Dino[], f: Filter, favorites: readonly string[], l
   // What it ate is looked up as well: "fisk" is the fish-eaters, and then the others that took fish. Not a name or a trait: "långhals" is not the one that ate them.
   const noFood = new Set(typed.filter((w) => dinos.some((d) => plain(d.name).includes(w) || traitWords(lang, d.id).some((x) => plain(x).startsWith(w)))));
   const ate = (d: Dino, w: string): boolean => w.length > 2 && !noFood.has(w) && mealOf(d)[lang].split(' ').some((x) => plain(x).startsWith(w));
+  const left = typed.filter((w) => known.has(w) || meant.get(w) || w.length < 3);
   const rank = (d: Dino): number => {
     const name = plain(d.name);
     if (name.includes(q) || plain(d.name.replace(/^(\p{L})\p{L}+ /u, '$1 ')).includes(q)) return 0;
     if (typed.some((w) => !known.has(w)) && near(q, name)) return 1 + slips(q, name) / 10;
     if (!typed.length) return Infinity;
     if (typed.every((w) => name.includes(w) || begins(d, w))) return 2;
-    return typed.every((w) => name.includes(w) || begins(d, meant.get(w) ?? w) || ate(d, w)) ? 3 : Infinity;
+    return typed.every((w) => name.includes(w) || begins(d, meant.get(w) ?? w) || ate(d, w)) ? 3 : left.length && left.length < typed.length && left.every((w) => name.includes(w) || begins(d, meant.get(w) ?? w)) ? 4 : Infinity;
   };
   return dinos
     .filter(

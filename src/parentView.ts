@@ -17,7 +17,7 @@ export interface ParentContext {
   toggleMute(): void;
   toggleCute(): void;
   toggleLang(): void;
-  /** Minutes of play left today. */
+  /** Minutes of play left today, not rounded. */
   left: number;
   /** Also wakes the dinosaurs. */
   setTimer(minutes: Timer): void;
@@ -113,44 +113,51 @@ function printPickHtml(ctx: ParentContext): string {
 export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): void {
   const { state } = ctx;
   const l = state.lang;
+  // Play time first, and on a phone only that one open: what is opened stays open when a switch draws the view anew.
+  const was = [...view.querySelectorAll<HTMLDetailsElement>('.groups > details')];
+  const wide = matchMedia('(min-width: 760px)').matches;
+  const part = (key: UiKey): string => {
+    const before = was.find((d) => d.dataset.part === key);
+    return `<details data-part="${key}"${(before ? before.open : wide || key === 'playTime') ? ' open' : ''}${key === 'forAdults' ? ' class="adults"' : ''}><summary><h3>${t(l, key)}</h3></summary>`;
+  };
   view.innerHTML = `
     <section class="challenge parent">
       <header class="parent-top"><h2>${t(l, 'parent')}</h2><a class="big" href="#/">${t(l, 'done')}</a></header>
       <div class="groups">
-      <section><h3>${t(l, 'soFar')}</h3>
-        ${summaryHtml(ctx)}
-        ${skillsHtml(ctx)}
-      </section>
-      <section><h3>${t(l, 'playTime')}</h3>
+      ${part('playTime')}
         ${ctx.asleep ? `<button type="button" class="row" data-timer="${state.timer}">${t(l, 'wake')} <span class="zz" aria-hidden="true">z z z</span></button>` : ''}
         <div class="row timer" role="group" aria-label="${t(l, 'playTime')}">
           <span class="seg">${TIMERS.map((m) => `<button type="button" data-timer="${m}" aria-pressed="${state.timer === m}">${m ? `${m} min` : t(l, 'timerOff')}</button>`).join('')}</span>
-          ${state.timer ? `<p>${t(l, 'leftToday')}: ${ctx.left} ${t(l, 'ofMinutes')} ${state.timer} min</p>` : ''}
+          ${state.timer ? `<p>${t(l, 'leftToday')}: ${Math.ceil(ctx.left)} ${t(l, 'ofMinutes')} ${state.timer} min</p>` : ''}
         </div>
         <p class="source">${t(l, 'playTimeHint')}</p>
-      </section>
-      <section><h3>${t(l, 'settings')}</h3>
+      </details>
+      ${part('soFar')}
+        ${summaryHtml(ctx)}
+        ${skillsHtml(ctx)}
+      </details>
+      ${part('settings')}
         <button type="button" class="row" data-act="unlock" role="switch" aria-checked="${state.unlockAll}">${t(l, 'unlockAll')} <span class="switch" aria-hidden="true"></span></button>
         <button type="button" class="row" data-act="mute" role="switch" aria-checked="${!state.muted}">${t(l, 'soundOn')} <span class="switch" aria-hidden="true"></span></button>
         <button type="button" class="row" data-act="cute" role="switch" aria-checked="${state.cute}">${t(l, 'cute')} <span class="switch" aria-hidden="true"></span></button>
         <button type="button" class="row" data-act="lang">${t(l, 'language')} <b>${t(l, 'thisLang')}</b></button>
-      </section>
-      <section class="adults"><h3>${t(l, 'forAdults')}</h3>
+      </details>
+      ${part('forAdults')}
         <p>${t(l, 'noCatch')}</p>
         <dl>${([['3', '5', 'trainSmall'], ['6', '7', 'trainMid'], ['8', '10', 'trainBig']] as const).map(([from, to, key]) => `<dt>${from} ${t(l, 'to')} ${to} ${t(l, 'years')}</dt><dd>${t(l, key)}</dd>`).join('')}</dl>
-      </section>
-      <section><h3>${t(l, 'onPaper')}</h3>
+      </details>
+      ${part('onPaper')}
         <p class="source">${t(l, 'forPreschool')}</p>
         ${printPickHtml(ctx)}
-      </section>
-      <section><h3>${t(l, 'collection')}</h3>
+      </details>
+      ${part('collection')}
         <button type="button" class="row" data-act="save">${t(l, 'saveFile')}</button>
         <button type="button" class="row" data-act="load">${t(l, 'loadFile')}</button>
         <input type="file" accept="application/json,.json" hidden>
         <p class="hint" role="status">${note}</p>
         ${matchMedia('(display-mode: standalone)').matches ? '' : `<p class="source">${t(l, 'homeScreen')}</p>`}
         <button type="button" class="row danger" data-act="reset">${t(l, 'reset')}</button>
-      </section>
+      </details>
       </div>
       <p class="source">${t(l, 'roarCredit')}</p>
       <p class="source"><a href="integritet.html">${t(l, 'privacy')}</a> · <a href="licenser.txt">${t(l, 'licences')}</a> · ${t(l, 'version')} ${buildTime(l, ctx.build)}</p>
@@ -235,6 +242,10 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     if (act === 'reset') {
       // The only thing in here that cannot be undone.
       ctx.gate('gateReset', 'resetOk', () => { ctx.reset(); redraw('[data-act="reset"]', t(l, 'resetDone')); });
+      return;
+    }
+    if (act === 'unlock' && !state.unlockAll) {
+      ctx.gate('gateUnlock', 'unlockAll', () => { ctx.toggleUnlock(); redraw('[data-act="unlock"]'); });
       return;
     }
     if (act === 'unlock') ctx.toggleUnlock();

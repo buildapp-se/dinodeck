@@ -15,6 +15,9 @@ const ROWS: readonly (readonly [sv: string, en: string, ids: string])[] = [
   ['långhals långhalsar långhalsad långhalsade lång hals halsar', 'longneck longnecks longnecked long neck necks', 'plateosaurus shunosaurus diplodocus apatosaurus amargasaurus brachiosaurus argentinosaurus miragaia plesiosaurus tanystropheus'],
   ['fjäder fjädrar fjädern fjädrarna fjäderdräkt befjädrad fjun fjuniga fjeder fjedrar dun', 'feathers feathered feathery fethers fluffy', 'velociraptor deinonychus microraptor archaeopteryx hesperornis oviraptor caudipteryx epidexipteryx yi-qi mononykus gallimimus deinocheirus therizinosaurus'],
   ['horn hornen noshorn hårn', 'horns horned hornes', `${HORNED} carnotaurus ceratosaurus allosaurus scelidosaurus`],
+  // Names children know for an animal of another name: T. rex as it is said, and the nearest relative of Brontosaurus.
+  ['tyrex tirex', 'tyrex tirex', 'tyrannosaurus-rex'],
+  ['brontosaurus brontosaurie', 'brontosaurus', 'apatosaurus'],
   ['tre trehorning', 'three', 'triceratops'],
   ['krage kragar halskrage nackkrage', 'frills collar', `${HORNED} protoceratops`],
   ['pansar bepansrad pansardinosaurie pansardinosaurier rustning sköld sköldar', 'armoured armored armour armor shield shields', ARMOUR],

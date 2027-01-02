@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { DINOS } from './catalog.ts';
 import { TRAITS, traitWords } from './traits.ts';
 import type { Lang } from './dinos.ts';
-import { DIETS, GROUPS, PERIODS, filterDinos, mineFirst, type Filter } from './collection.ts';
+import { DIETS, GROUPS, PERIODS, filterDinos, mineFirst, nearest, type Filter } from './collection.ts';
 
 const none: Filter = { q: '', fav: false, period: '', diet: '', group: '' };
 const ids = (f: Partial<Filter>, favs: string[] = [], lang: Lang = 'sv'): string[] => filterDinos(DINOS, { ...none, ...f }, favs, lang).map((d) => d.id);
@@ -106,4 +106,34 @@ test('search knows what an animal had or did, set by hand, and not what its card
   assert.ok(!ids({ q: 'horn' }).includes('diplodocus'));
   assert.ok(ids({ q: 'ägg' }).includes('maiasaura') && !ids({ q: 'ägg' }).includes('allosaurus'));
   assert.deepEqual(ids({ q: 'horn', period: 'jurassic' }).filter((id) => DINOS.find((d) => d.id === id)!.period !== 'jurassic'), []);
+});
+
+/** What a child or a parent types, and an animal that must come first or how many are found. */
+const ASKED: [Lang, string, string | number][] = [
+  ['sv', 'pterodaktyl', 'pteranodon'], ['sv', 'pterodactyl', 'pteranodon'], ['sv', 'brontosaurus', 'apatosaurus'], ['sv', 'kina', 'velociraptor'],
+  ['sv', 'äter kött', 'tyrannosaurus-rex'], ['sv', 'som åt växter', 'triceratops'], ['sv', 'teresinosaurus', 'therizinosaurus'], ['sv', 'tyranosorus', 'tyrannosaurus-rex'],
+  ['sv', 'tirex', 'tyrannosaurus-rex'], ['sv', 'velosiraptor', 'velociraptor'], ['sv', 'diplodokus', 'diplodocus'], ['sv', 'steggosaurus', 'stegosaurus'],
+  ['sv', 'triseratops', 'triceratops'], ['sv', 'arkeopterix', 'archaeopteryx'], ['sv', 'parasarolofus', 'parasaurolophus'], ['sv', 'dinosaurier i Kina', 'velociraptor'],
+  ['sv', 'flygödla från USA', 'pteranodon'], ['sv', 'argentina', 'giganotosaurus'], ['sv', 'sydamerika', 'giganotosaurus'], ['sv', 'afrika', 'spinosaurus'],
+  ['sv', 'långhals', 10], ['sv', 'lång hals', 10], ['sv', 'långhalls', 10], ['sv', 'störst i kina', 'shunosaurus'], ['sv', 'hund', 0], ['sv', 'xyzxyz', 0],
+  ['en', 'pterodactyl', 'pteranodon'], ['en', 'brontosaurus', 'apatosaurus'], ['en', 'china', 'velociraptor'], ['en', 'eats meat', 'tyrannosaurus-rex'],
+  ['en', 'dinosaurs from China', 'velociraptor'], ['en', 'teresinosaurus', 'therizinosaurus'], ['en', 'tyranosorus', 'tyrannosaurus-rex'], ['en', 'trex', 'tyrannosaurus-rex'],
+  ['en', 'long neck', 10], ['en', 'horns from canada', 'triceratops'], ['en', 'lived in germany', 'compsognathus'], ['en', 'africa', 'spinosaurus'],
+  ['en', 'ankylosorus', 'ankylosaurus'], ['en', 'plant eater', 'triceratops'], ['en', 'dog', 0],
+];
+test('ordinary words find the animals meant: other names, as it sounds, countries, several words', () => {
+  for (const [lang, q, want] of ASKED) {
+    const found = ids({ q }, [], lang);
+    if (typeof want === 'number') assert.equal(found.length, want, `${lang} ${q}: ${found}`);
+    else assert.equal(found[0], want, `${lang} ${q}: ${found.slice(0, 4)}`);
+  }
+  const china = DINOS.filter((d) => d.found.sv.includes('Kina')).map((d) => d.id);
+  assert.deepEqual(ids({ q: 'kina' }).sort(), china.sort());
+});
+
+test('a search that finds nothing has the nearest animals to offer, and none for what is like nothing', () => {
+  const near = (q: string, lang: Lang = 'sv'): string[] => nearest(DINOS, q, lang).map((d) => d.id);
+  assert.equal(near('stegosaurus krita')[0], 'stegosaurus');
+  assert.ok(near('megalodon').length > 0 && near('megalodon').length <= 3);
+  for (const q of ['xyzxyz', 'hund', '.', '']) assert.deepEqual(near(q), [], q);
 });

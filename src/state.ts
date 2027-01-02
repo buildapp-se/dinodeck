@@ -1,4 +1,4 @@
-import { LEVELS, SKILLS, WINS_NEEDED, type Level, type Rung, type Skill } from './challenge.ts';
+import { LEVELS, REMEMBERED, RUNGS, SKILLS, WINS_NEEDED, type Level, type Rung, type Skill } from './challenge.ts';
 import type { Lang, Period } from './dinos.ts';
 
 /** One animal placed in the scene. x and y are the centre, as fractions of the scene's width and height. */
@@ -60,8 +60,8 @@ function parseScene(raw: unknown, knownIds: readonly string[]): Scene {
 }
 
 /** Animals this version does not know, saved by a newer one with more of them: kept as they are and read back once they are known. */
-export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched', string[]> & { wonOn: Record<string, string> };
-const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], wonOn: {} });
+export type Later = Record<'favorites' | 'won' | 'seen' | 'hatched' | 'gold', string[]> & { wonOn: Record<string, string> };
+const noLater = (): Later => ({ favorites: [], won: [], seen: [], hatched: [], gold: [], wonOn: {} });
 
 /** How far an animal has come in the games: runs and baths finished, each new one has something new in it, and the flowers it keeps. */
 export interface Games { runs: number; baths: number; charms: number }
@@ -129,6 +129,10 @@ export interface State {
   /** How hard the rounds for 8 to 10 are now. */
   rung: Rung;
   practice: Practice;
+  /** The last questions asked, oldest first, by their key (src/challenge.ts): they wait before they come again. */
+  asked: string[];
+  /** With every card won a round gives one of the animals a golden frame: those that have one. */
+  gold: string[];
   games: Record<string, Games>;
   later: Later;
 }
@@ -150,11 +154,18 @@ export const bedtime = (playedMs: number, timer: Timer, busy: boolean): 'play' |
   return !timeUp(playedMs, timer) || (busy && playedMs < timer * 60_000 + GRACE_MS) ? 'soon' : 'sleep';
 };
 
+/** Is a day that was saved still the one it is now? Also when it lies a day or two ahead: then the clock has been set back, and that gives no new play time.
+ *  shortcut: a clock set forward and left there is a new day, only a server could tell. */
+export const sameDay = (saved: string, today: string): boolean => {
+  const ahead = Date.parse(saved) - Date.parse(today);
+  return ahead >= 0 && ahead <= 2 * 86_400_000;
+};
+
 /** Play time counted on one local day (YYYY-MM-DD). */
 export interface Played { day: string; ms: number }
 
 /** Adds play time. A new day starts from zero: an installed app is resumed day after day without a reload. */
-export const addPlay = (p: Played, day: string, ms: number): Played => ({ day, ms: (p.day === day ? p.ms : 0) + ms });
+export const addPlay = (p: Played, day: string, ms: number): Played => (sameDay(p.day, day) ? { day: p.day, ms: p.ms + ms } : { day, ms });
 
 /** Shaped like an animal's id. Anything else in a save file is junk, not an animal of a newer version. */
 export const isId = (v: unknown): v is string => typeof v === 'string' && v.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
@@ -166,9 +177,9 @@ function parsePlayed(raw: unknown): Played {
   return isDay(p.day) ? { day: p.day, ms: clamp(p.ms, 0, 24 * 3_600_000, 0) } : { day: '', ms: 0 };
 }
 
-/** Whole minutes left today, rounded up: a minute begun is still there to play. */
+/** Minutes left today. Not rounded: a minute begun and chosen again would be a minute more. */
 export const minutesLeft = (p: Played, day: string, timer: Timer): number =>
-  Math.max(0, Math.ceil(timer - (p.day === day ? p.ms : 0) / 60_000));
+  Math.max(0, timer - (sameDay(p.day, day) ? p.ms : 0) / 60_000);
 
 /** Nobody has touched the screen for this long: the tablet lies on a table, and that is not play. Longer than any text takes to hear. */
 export const IDLE_MS = 2 * 60_000;
@@ -183,7 +194,7 @@ export const KEY = 'dinodeck';
 
 /** Parses whatever localStorage held. Anything unusable falls back to the default, never throws. */
 export function parseState(raw: string | null, knownIds: readonly string[], fallbackLang: Lang): State {
-  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, games: {}, later: noLater() };
+  const fresh: State = { v: 1, lang: fallbackLang, favorites: [], won: [], seen: [], scene: parseScene(null, knownIds), unlockAll: false, muted: false, cute: false, onboarded: false, hatched: [], eggDay: '', wonOn: {}, timer: 0, sleptOn: '', played: { day: '', ms: 0 }, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater() };
   if (!raw) return fresh;
   let data: unknown;
   try {
@@ -222,8 +233,10 @@ export function parseState(raw: string | null, knownIds: readonly string[], fall
     sleptOn: isDay(d.sleptOn) ? d.sleptOn : '',
     played: parsePlayed(d.played),
     round: parseRound(d.round, knownIds),
-    rung: d.rung === 1 || d.rung === 2 ? d.rung : 0,
+    rung: RUNGS.find((r) => r === d.rung) ?? 0,
     practice: parsePractice(d.practice),
+    asked: (Array.isArray(d.asked) ? d.asked : []).filter((k): k is string => typeof k === 'string' && /^[\w ×+−-]{1,200}$/.test(k)).slice(-REMEMBERED),
+    gold: idList('gold'),
     games: parseGames(d.games),
     later,
   };
@@ -241,8 +254,12 @@ export function isBackup(raw: string): boolean {
 
 /** Parent mode's reset: the collection starts over, the device's settings (language, sound, style, play time) stay. */
 export function resetCollection(state: State): State {
-  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, games: {}, later: noLater() };
+  return { v: 1, lang: state.lang, muted: state.muted, cute: state.cute, onboarded: state.onboarded, unlockAll: false, favorites: [], won: [], seen: [], scene: { bg: 'jurassic', items: [] }, hatched: [], eggDay: '', wonOn: {}, timer: state.timer, sleptOn: state.sleptOn, played: state.played, round: null, rung: 0, practice: {}, asked: [], gold: [], games: {}, later: noLater() };
 }
+
+/** A save file takes the place of the collection. What only a grown-up may change stays as it is on this device: play time and "all cards open". */
+export const restoreInto = (state: State, file: State): State =>
+  ({ ...file, timer: state.timer, sleptOn: state.sleptOn, played: state.played, unlockAll: state.unlockAll });
 
 /** Cards won in the seven days up to and including `today` (YYYY-MM-DD), newest first. */
 export function wonThisWeek(wonOn: Readonly<Record<string, string>>, today: string): string[] {

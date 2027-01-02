@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mock, test, type TestContext } from 'node:test';
 import { DINOS } from './catalog.ts';
+import { RUNGS } from './challenge.ts';
 import { renderLevelPicker, type ChallengeContext } from './challengeView.ts';
 
 const g = globalThis as unknown as Record<string, unknown>;
@@ -10,7 +11,8 @@ function page() {
   let html = '';
   let buttons: (EventTarget & { dataset: Record<string, string>; disabled: boolean })[] = [];
   const stub = () => ({ textContent: '', innerHTML: '', classList: { add() {}, remove() {}, contains: () => false }, focus() {}, insertAdjacentHTML() {}, addEventListener() {} });
-  const make = (dataset: Record<string, string>) => Object.assign(new EventTarget(), { textContent: '', innerHTML: '', classList: { add() {} }, focus() {}, insertAdjacentHTML() {} }, { dataset, disabled: false });
+  const classes = () => { const on = new Set<string>(); return { add: (c: string) => void on.add(c), remove: (c: string) => void on.delete(c), contains: (c: string) => on.has(c) }; };
+  const make = (dataset: Record<string, string>) => Object.assign(new EventTarget(), { textContent: '', innerHTML: '', classList: classes(), focus() {}, insertAdjacentHTML() {} }, { dataset, disabled: false });
   const answers = { set innerHTML(v: string) { view.innerHTML = v; } };
   let field = Object.assign(new EventTarget(), { value: '', disabled: false, focus() {}, select() {} });
   const view = {
@@ -20,18 +22,21 @@ function page() {
       if (v.includes('class="pad"')) field = Object.assign(new EventTarget(), { value: '', disabled: false, focus() {}, select() {} });
       buttons = [...[...v.matchAll(/<button[^>]*data-(level|i|key)="(\w+)"/g)].map((m) => make({ [m[1]!]: m[2]! })), ...(v.includes('go-on') ? [make({ go: '1' })] : [])];
     },
-    querySelectorAll: (s: string) => buttons.filter((b) => s.slice(6, -1) in b.dataset),
+    querySelectorAll: (s: string) => buttons.filter((b) => /^\[data-(\w+)/.exec(s)?.[1]! in b.dataset && !(s.endsWith(':not(:disabled)') && b.disabled)),
     querySelector: (s: string) => (s === '[data-dig]' || s === '.rows-fig' ? null : s === '.go-on' ? buttons.find((b) => 'go' in b.dataset) : s === '.answers' ? answers : s === '.typed input' ? field : stub()),
   };
   const press = (key: string, value: string): void => void buttons.find((b) => b.dataset[key] === value)!.dispatchEvent(new Event('click'));
-  return { view: view as unknown as HTMLElement, press, html: () => html };
+  /** The leftmost answer not yet tried. */
+  const next = (): string | undefined => buttons.find((b) => 'i' in b.dataset && !b.disabled)?.dataset.i;
+  return { view: view as unknown as HTMLElement, press, next, html: () => html };
 }
 
 const target = DINOS.find((m) => m.id === 'spinosaurus')!;
 const starters = DINOS.filter((d) => d.starter);
 /** A game with no picture loaded, so 6 to 7 years gets a sum every time and the test can work it out. */
 function game(t: TestContext) {
-  const before = { Image: g.Image, location: g.location, matchMedia: g.matchMedia };
+  const before = { document: g.document, Image: g.Image, location: g.location, matchMedia: g.matchMedia };
+  g.document = Object.assign(new EventTarget(), { querySelector: () => null });
   g.matchMedia = () => ({ matches: true });
   g.Image = class { src = ''; }; // never loads, never fails
   g.location = { hash: '#/utmaning' };
@@ -43,7 +48,7 @@ function game(t: TestContext) {
   const rungs: number[] = [];
   const told: string[] = [];
   const ctx = {
-    lang: 'sv', dinos: DINOS, matchPool: starters, target, wonCount: 0, rung: 0, artHtml: () => '', art: (id) => id, baby: (id) => id,
+    lang: 'sv', dinos: DINOS, matchPool: starters, target, wonCount: 0, rung: 0, gold: [], asked: [], artHtml: () => '', art: (id) => id, baby: (id) => id,
     oneMore() {}, onStar: (level, right) => kept.push([level, right]), onWin: (d, rung) => { won.push(d.id); rungs.push(rung); }, onAnswer: (skill, atOnce) => told.push(`${skill} ${atOnce}`), roar() {}, chime() {}, say() {}, sayName() {}, speak: () => false, hasClip: () => false,
   } satisfies ChallengeContext;
   /** Presses the right answer, or a wrong one. */
@@ -119,22 +124,23 @@ test('a question answered after a miss comes back as a waiting star, nothing is 
 /** Answers one question from 8 years: types or picks the right answer, or with `guess` types two wrong numbers and picks from the left. Returns the misses. */
 function big(p: ReturnType<typeof game>, guess: boolean): number {
   const sum = /(\d+) × (\d+) = \?/.exec(p.html());
+  const needed = (/<ol class="slots".*?<\/ol>/.exec(p.html())?.[0].match(/<li>/g) ?? [0]).length; // animals to put in order, each pressed once
   let misses = 0;
   if (p.html().includes('class="pad"')) {
     if (!guess) { for (const n of String(Number(sum![1]) * Number(sum![2]))) p.press('key', n); p.press('key', 'ok'); mock.timers.tick(700); return 0; }
     for (; misses < 2; misses++) { p.press('key', '0'); p.press('key', 'ok'); }
     mock.timers.tick(700);
   }
-  for (let i = 0; !p.html().includes('go-on'); i++) { assert.ok(i < 4); p.press('i', String(i)); mock.timers.tick(700); misses++; }
-  return misses - 1;
+  for (let i = 0; !p.html().includes('go-on'); i++) { assert.ok(i < 10); p.press('i', p.next()!); mock.timers.tick(700); misses++; }
+  return misses - needed;
 }
 
 test('8 to 10: a child who only guesses meets no question more than twice, gets another instead, and the round ends, later the harder the rounds are', (t) => {
   const p = game(t);
   const { view, press, html, ctx, won, rungs } = p;
   let swapped = false;
-  const tries = [0, 0, 0];
-  for (const rung of [0, 1, 2] as const) for (let round = 1; round <= 40; round++) {
+  const tries = [0, 0, 0, 0, 0, 0];
+  for (const rung of RUNGS) for (let round = 1; round <= 40; round++) {
     const before = won.length;
     renderLevelPicker(view, { ...ctx, rung });
     press('level', 'big');
@@ -142,7 +148,7 @@ test('8 to 10: a child who only guesses meets no question more than twice, gets 
     let questions = 0;
     while (won.length === before) {
       assert.ok(++questions <= 13, 'five questions and at most eight that come back');
-      const q = /<h2[^>]*>(.*?)<\/h2>/.exec(html())![1]!;
+      const q = /<h2[^>]*>(.*?)<\/h2>/.exec(html())![1]! + (html().includes('class="slots"') ? [...html().matchAll(/data-i[^]*?<\/button>/g)].map((m) => m[0].replace(/^[^>]*>/, '')).sort().join() : ''); // in order: which animals
       met.set(q, (met.get(q) ?? 0) + 1);
       tries[rung]! += 1 + big(p, true);
       swapped ||= html().includes('en annan fråga');
@@ -151,14 +157,15 @@ test('8 to 10: a child who only guesses meets no question more than twice, gets 
     assert.ok(Math.max(...met.values()) <= 2, [...met].join(' | '));
     if (questions > 7) assert.equal(rungs.at(-1), Math.max(0, rung - 1), 'after a hard round the next is easier');
   }
+  if (process.env.SHARES) console.log(tries);
   assert.ok(swapped);
-  assert.ok(tries[0]! < tries[1]! && tries[1]! < tries[2]!, `guessing wins no faster higher up: ${tries}`);
+  assert.ok(tries[0]! < tries[1]! && tries[1]! < tries[2]! && tries.slice(3).every((n) => n > tries[1]!), `guessing wins no faster higher up: ${tries}`);
 });
 
 test('8 to 10: a round without a miss is told on the win and makes the next one harder, a round gone on with is not', (t) => {
   const p = game(t);
   const { view, press, html, ctx, rungs, won } = p;
-  for (const [begun, rung, next, mark] of [[null, 2, 2, true], [{ level: 'big', right: 4 }, 2, 2, false]] as const) {
+  for (const [begun, rung, next, mark] of [[null, 2, 3, true], [{ level: 'big', right: 4 }, 2, 2, false]] as const) {
     // Sums only: everything else would have to be looked up.
     for (let tries = 0; ; tries++) {
       assert.ok(tries < 3000);
