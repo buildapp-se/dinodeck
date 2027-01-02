@@ -266,7 +266,7 @@ function buildCard(d: Dino, depth: number): HTMLElement {
       <div class="face back hint-back">
         <h3>${t(l, 'aHint')}</h3>
         <div class="loupe" data-land="${d.group === 'marine' ? 'sea' : d.period}"><img src="img/close/${d.id}.webp" alt=""></div>
-        <p>${t(l, 'winToSee')}</p>
+        <p>${t(l, 'winToSee')}${hasLine('clue') ? ` ${readLine('clue')}` : ''}</p>
         <a class="chip win" href="#/utmaning/${d.id}">${icon('challenge')} ${t(l, 'winMe')}</a>
       </div>`;
     showFace(card, false);
@@ -311,6 +311,7 @@ function showFace(card: HTMLElement, back: boolean): void {
 
 /** Reads a question or an instruction aloud (public/audio/prompt-<key>-<lang>.mp3). Silent for a line that is not recorded yet. */
 const say = (key: string): void => { if (!state.muted && hasLine(key)) play(`audio/prompt-${key}-${lang()}.mp3`); };
+const readLine = (key: string): string => `<button type="button" class="say-btn" data-sound="prompt-${key}-${lang()}" aria-label="${t(lang(), 'listen')}">${icon('sound')}</button>`;
 const hasLine = (key: string): boolean => __PROMPTS__.includes(`${key}-${lang()}`);
 
 const NAME_MS = 1500;
@@ -335,6 +336,12 @@ function hop(id: string, baby: HTMLElement): void {
     { transform: 'scale(1.15, .84)', offset: 0.8 }, // land
     { transform: 'none' },
   ], 600);
+}
+
+/** The hop, and then whose baby it is. */
+function hello(id: string, baby: HTMLElement): void {
+  hop(id, baby);
+  setTimeout(() => { if (baby.isConnected) sayName(id); }, 700);
 }
 
 /** A dark shape pressed: it shakes, and the star under it jumps. That is where it is won. */
@@ -369,6 +376,7 @@ const handlers: DragHandlers = {
     if (wide.matches) return;
     const flipped = card.classList.toggle('flipped');
     showFace(card, flipped);
+    if (flipped && card.classList.contains('locked') && card.dataset.id) { if (hasLine('clue')) say('clue'); else sayName(card.dataset.id); }
     if (flipped && card.dataset.id && state.won.includes(card.dataset.id)) {
       const { id } = card.dataset;
       update(() => { state.seen = markSeen(state.seen, id); });
@@ -413,11 +421,7 @@ function fillDeck(): void {
     });
   }
   const top = topCard();
-  // The heart under the deck shows whether the top card is already a favourite.
-  const saved = !!top?.dataset.id && state.favorites.includes(top.dataset.id);
-  const save = view.querySelector('#save');
-  save?.classList.toggle('on', saved);
-  save?.setAttribute('aria-pressed', String(saved));
+  showHeart();
   if (top) {
     deck.append(top); // the top card paints last, above the rest and above a leaving card's shadow
     if (keyboardOnDeck) top.focus({ preventScroll: true }); // the card that had focus just flew off
@@ -486,7 +490,25 @@ function renderDeck(): void {
 }
 
 /** The heart and the arrow, as buttons and keys. A card still to win cannot be a favourite: the heart shows where to win it. */
-const turn = (card: HTMLElement, dir: 1 | -1): void => (dir > 0 && card.classList.contains('locked') ? wantMe(card) : flyOff(card, dir, handlers));
+function turn(card: HTMLElement, dir: 1 | -1): void {
+  const id = card.dataset.id!;
+  if (dir > 0 && card.classList.contains('locked')) wantMe(card);
+  else if (dir > 0 && state.favorites.includes(id)) {
+    // A filled heart is emptied, and the card stays: the child sees what happened and can change their mind.
+    update(() => { state.favorites = state.favorites.filter((x) => x !== id); });
+    showHeart();
+    renderNav();
+  } else flyOff(card, dir, handlers);
+}
+
+/** The heart under the deck shows whether the top card is already a favourite. */
+function showHeart(): void {
+  const id = topCard()?.dataset.id;
+  const saved = !!id && state.favorites.includes(id);
+  const save = view.querySelector('#save');
+  save?.classList.toggle('on', saved);
+  save?.setAttribute('aria-pressed', String(saved));
+}
 
 /** A card that is swiped away goes last, so the one before is the last of the deck. It comes back in from the left. */
 function previous(): void {
@@ -538,12 +560,13 @@ function hatch(): void {
   const id = choices[Math.floor(Math.random() * choices.length)];
   const d = id ? byId.get(id) : undefined;
   if (!id || !d) return;
+  const visit = state.hatched.includes(id);
   const dialog = document.createElement('dialog');
   dialog.className = 'hatch';
   dialog.innerHTML = `
     <button type="button" class="chip shut" aria-label="${t(l, 'close')}">${icon('close')}</button>
     <p class="hint">${t(l, 'tapEgg')}</p>
-    <button type="button" class="egg" aria-label="${t(l, 'tapEgg')}">
+    <button type="button" class="egg" autofocus aria-label="${t(l, 'tapEgg')}">
       <img class="baby-big" src="${babySrc(id, state.cute)}" alt="">
       <img class="half upper" src="img/baby/egg.webp" alt="">
       <img class="half lower" src="img/baby/egg.webp" alt="">
@@ -551,7 +574,7 @@ function hatch(): void {
       ${burstHtml()}
     </button>
     <div class="hatched" hidden>
-      <h2>${t(l, 'babyOf')} <span lang="la">${d.name}</span>!</h2>
+      <h2>${visit ? '' : `${t(l, 'babyOf')} `}<span lang="la">${d.name}</span>${visit ? ` ${t(l, 'visits')}` : ''}!</h2>
       <p>${readable(l, d, 'baby', BABIES[id]![l])}</p>
       ${state.won.length ? '' : `<a class="big first-win" href="#/utmaning">${icon('challenge')}${t(l, 'winFirst')}</a>`}
       <button type="button" class="big primary see">${icon('deck')}${t(l, 'seeCard')}</button>
@@ -577,7 +600,7 @@ function hatch(): void {
     update(() => {
       if (state.eggDay === today()) return; // the other copy's save, read in just now
       mine = true;
-      state.hatched = [...state.hatched, id];
+      state.hatched = [...state.hatched.filter((x) => x !== id), id];
       state.eggDay = today();
     });
     if (!mine) { dialog.close(); return; }
@@ -587,11 +610,13 @@ function hatch(): void {
     setTimeout(() => dialog.querySelectorAll('.half, .burst').forEach((el) => el.remove()), 1300);
     setTimeout(() => {
       if (!state.muted) chime('win');
-      setTimeout(() => hop(id, baby), 650); // the baby says hello after the fanfare
+      setTimeout(() => hello(id, baby), 650); // the baby says hello after the fanfare
       dialog.querySelector('.hint')!.textContent = '';
       dialog.querySelector<HTMLElement>('.hatched')!.hidden = false;
       dialog.querySelector<HTMLElement>('.first-win, .see')!.focus();
-      if (!state.won.length) setTimeout(() => { if (dialog.open) say('first'); }, 1500);
+      // Not while the child is already listening to something else in here.
+      const first = state.won.length ? 0 : window.setTimeout(() => { if (dialog.open) say('first'); }, 3400);
+      dialog.addEventListener('pointerdown', () => clearTimeout(first), { once: true });
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
   });
   dialog.querySelector('.see')!.addEventListener('click', () => {
@@ -625,7 +650,7 @@ function nestHtml(): string {
   const left = Object.keys(BABIES).filter((id) => !state.hatched.includes(id)).length;
   const waiting = eggToday();
   const babies = [...state.hatched].reverse().map((id) => { const d = byId.get(id); return d ? `<li><button type="button" data-baby="${id}"><img src="${babySrc(id, state.cute)}" alt="" loading="lazy"><span lang="la">${softName(d.name)}</span></button></li>` : ''; });
-  const eggs = Array.from({ length: left }, (_, i) => `<li><button type="button"${waiting && !i ? ' class="ready"' : ''} aria-label="${t(l, waiting && !i ? 'eggToday' : 'anEgg')}"><img src="img/baby/egg.webp" alt="" loading="lazy"></button></li>`);
+  const eggs = Array.from({ length: Math.max(left, waiting ? 1 : 0) }, (_, i) => `<li><button type="button"${waiting && !i ? ' class="ready"' : ''} aria-label="${t(l, waiting && !i ? 'eggToday' : 'anEgg')}"><img src="img/baby/egg.webp" alt="" loading="lazy"></button></li>`);
   if (waiting) babies.unshift(eggs.shift()!); // the one to open comes first
   return `<section class="mine-row nest"><h2>${t(l, 'babies')}</h2><p role="status">${state.hatched.length} / ${Object.keys(BABIES).length}</p><ul>${babies.join('')}${eggs.join('')}</ul></section>`;
 }

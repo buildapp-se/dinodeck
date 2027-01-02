@@ -20,6 +20,8 @@ test('eggChoices: one egg a day, only babies of open cards not yet hatched', () 
   assert.deepEqual(eggChoices('2026-10-26', '2026-10-25', open, ['triceratops']), ['stegosaurus']);
   assert.deepEqual(eggChoices('2026-10-26', '2026-10-26', open, []), []);
   assert.deepEqual(eggChoices('2026-10-26', '', ['spinosaurus'], []), []);
+  assert.deepEqual(eggChoices('2026-10-26', '2026-10-25', open, ['stegosaurus', 'triceratops']), ['triceratops', 'stegosaurus'], 'all hatched: one comes back');
+  assert.deepEqual(eggChoices('2026-10-26', '2026-10-26', open, ['stegosaurus', 'triceratops']), []);
 });
 
 test('a small animal peeps higher than a big one, inside a pleasant range', () => {

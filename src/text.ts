@@ -242,6 +242,7 @@ export const UI = {
   // The five games.
   tiny: { sv: 'En liten', en: 'A little' },
   paintPart: { sv: 'Måla en del av djuret', en: 'Paint one part of the animal' },
+  visits: { sv: 'hälsar på igen', en: 'is back to visit' },
   allWon: { sv: 'Du har vunnit alla kort!', en: 'You have won every card!' },
   // The challenge.
   scientist: { sv: 'Forskare', en: 'Scientist' },

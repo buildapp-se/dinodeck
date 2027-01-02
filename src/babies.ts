@@ -1,8 +1,15 @@
 import type { L } from './dinos.ts';
 
-/** The babies today's egg can hold: none once today's egg is opened, else every open card's baby not yet hatched. */
-export const eggChoices = (today: string, eggDay: string, open: readonly string[], hatched: readonly string[]): string[] =>
-  eggDay === today ? [] : open.filter((id) => id in BABIES && !hatched.includes(id));
+/**
+ * The babies today's egg can hold: none once today's egg is opened, else every open card's baby not yet hatched.
+ * When they all are, one of them comes back for a visit: the daily egg never ends.
+ */
+export function eggChoices(today: string, eggDay: string, open: readonly string[], hatched: readonly string[]): string[] {
+  if (eggDay === today) return [];
+  const all = open.filter((id) => id in BABIES);
+  const fresh = all.filter((id) => !hatched.includes(id));
+  return fresh.length ? fresh : all;
+}
 
 // The babies that hatch from the daily egg: public/img/baby/<id>.webp, one fact each.
 // Checked against the sources in docs/research/babies.md (2026-10-26). Starters first, then the best known.
