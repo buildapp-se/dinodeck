@@ -9,16 +9,18 @@ reviewedAt: 2027-01-02
 
 # Handoff: Dinodeck
 
-## 2027-01-02: första start och utmaning, UX och layout (session, gren `claude/ux-start-2027-01-02`, klart, ej sammanslaget)
+## 2027-01-02: första start och utmaning, UX och layout (session, gren `claude/ux-start-2027-01-02`, klart, utlagt)
 
 - reviewedAt 2027-01-02. Betyg före (UX/design/layout): första start 8,2/8,2/7,4, utmaning 8,4/7,9/7,2. Ny bedömning ej gjord. Vad som ändrats står i CONTEXT.md, raderna Utmaningar, Dagens ägg och Föräldraläge.
 - **Verifierat i Chromium:** `npm test` 257/257, bygget, rundor till vinst på 852x393 och 800x1280 för alla tre åldrarna. **Ej provat:** riktig telefon, Safari, faktafrågan (`know`) på 800, 1280 och 1920, nivå 3 till 5 och 8 till 10 på 360.
 
-## 2027-01-02: allt samlat utlagt, svensk röst läses in (session, gren `claude/fakta-2027-01-01`, pågår)
+## 2027-01-02: målade bilder, hel svensk röst, UX-varv 1 (session, gren `claude/fakta-2027-01-01`, pågår)
 
-- reviewedAt 2027-01-02. Patrik: lägg ut nu. Faktasidor, samling, tidslinje, utmaning, föräldraläge och alla spel ligger på main. Betyg med engelsk röst: tretton av fjorton delar på minst 9, Scen 8,8 (rättad efter det, ny bedömning pågår).
-- **Ute utan hel svensk röst:** läsknappen syns bara när klippet stämmer med texten, så många svenska djursidor saknar den tills inläsningen är klar. Kör `tools/make-voice-sv.py --missing` och sedan `tools/make-read-sv.py` (OmniVoice i WSL, grafikkortet), ffmpeg enligt skriptens inledning, bygg, pusha. Färdiga wav ligger i worktreens ignorerade `audio-src`.
-- Inte provat: riktig telefon, Safari, lyssning med öron.
+- reviewedAt 2027-01-02. Allt nedan ligger på main och live. Alla fjorton delar har fått minst 9 (Scen 9,0), men Patrik underkände skuggbilderna och faktabilderna efter det: de betygen gäller inte bilderna.
+- **Bilder:** alla 70 djur från sidan, barnet och 19 saker är målade, och 81 av 193 faktabilder (11 kartor stannar som SVG). Källor och prompter: `img-src/{side,fact,ting}` i huvudmappen, ej i git. Nya bilder in: `tools/make-pictures.py`. **Kvar att måla:** 112 faktabilder (Iguanodon-1 görs om, tanden var för stor), mus, mat (`src/meals.ts`) och djuren efter dinosaurierna (`src/after.ts`). Codex-kvoten tog slut, tillbaka 16:27. Gemini provat: annan stil, används inte. Driver och beskrivningar: `%TEMP%/aifabriken-lanes/dinodeck-nio/bilder/mala.mjs`.
+- **Röst:** alla svenska texter och repliker är inlästa, alla 70 namn av kortets röst. Att lyssna på: Parasaurolophus, Baryonyx, Tanystropheus, Monolophosaurus, Kunpengopterus, Deinocheirus, Hesperornis.
+- **UX:** varv 1 (elva delar, betyg 7,2 till 8,8) är byggt. Nästa: ny granskare med `dinodeck-nio/ux/RUBRIC-UX.md` när bilderna är klara, tills allt är över 8.
+- **Verifierat i Chromium:** `npm test` 258/258, 13 läsknappar på alla 70 sidor live. **Ej provat:** riktig telefon, Safari, lyssning med öron.
 
 ## 2027-01-02: Spring, Scen och Bada, varv 3 (session, gren `claude/spel3-2027-01-02`, klart)
 
