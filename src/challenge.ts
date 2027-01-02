@@ -601,7 +601,7 @@ function sharedPlace(a: Dino, b: Dino): L | undefined {
   return i < 0 ? undefined : { sv: a.found.sv.split(/, | och /)[i]!, en: placeIn('en', places(a)[i]!) };
 }
 
-/** Could they have met? Yes only for two that lived at the same time and were found in the same country; no only with a clear gap in time. */
+/** Could they have met? Yes only for two that lived at the same time and were found in the same country, both of the sea or neither; no only with a clear gap in time. */
 function meet({ rand, open }: Deal): Question | null {
   const all = shuffle(rand, open);
   const yes = rand() < 0.5;
@@ -609,7 +609,7 @@ function meet({ rand, open }: Deal): Question | null {
     if (a === b) continue;
     const [from, to] = [Math.min(a.fromMya, b.fromMya), Math.max(a.toMya, b.toMya)];
     const place = sharedPlace(a, b);
-    if (yes ? !place || from - to < 1 : a.toMya - b.fromMya < CLEAR_GAP && b.toMya - a.fromMya < CLEAR_GAP) continue;
+    if (yes ? !place || from - to < 1 || (a.group === 'marine') !== (b.group === 'marine') : a.toMya - b.fromMya < CLEAR_GAP && b.toMya - a.fromMya < CLEAR_GAP) continue;
     const [older, younger] = a.fromMya > b.fromMya ? [a, b] : [b, a];
     const span = (l: Lang, d: Dino): string => (d.fromMya === d.toMya ? num(l, d.fromMya) : `${num(l, d.fromMya)} ${l === 'sv' ? 'till' : 'to'} ${num(l, d.toMya)}`);
     const clue: L = both((l) => l === 'sv' ? `${a.name} levde för ${span(l, a)} miljoner år sedan, ${b.name} för ${span(l, b)}.` : `${a.name} lived ${span(l, a)} million years ago, ${b.name} ${span(l, b)}.`);

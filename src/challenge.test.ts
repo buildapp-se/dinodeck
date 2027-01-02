@@ -68,6 +68,7 @@ function trueOptions(q: Question): number[] {
     case 'meaning': return pick((o) => key(o) === a.meaning.sv);
     case 'meet': {
       const together = Math.min(a.fromMya, b.fromMya) > Math.max(a.toMya, b.toMya);
+      if (together) assert.equal(a.group === 'marine', b.group === 'marine', `${a.name} and ${b.name}: one in the sea, one on land`);
       const older = a.fromMya > b.fromMya ? a : b;
       return pick((o) => key(o) === (together ? 'Ja, de levde samtidigt' : `Nej, ${older.name} levde tidigare`));
     }
