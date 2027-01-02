@@ -1046,9 +1046,12 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 @keyframes breathe { 50% { scale: 1.012 1.035; } }
 .sleeper .zzz { position: absolute; bottom: 62%; left: 12%; font-size: 1.75rem; font-weight: 800; letter-spacing: .3em; rotate: -14deg; opacity: .85; }
 /* The last minute of play time. It comes in large, then waits by the parents' button. */
+.top:has(.bedtime) { z-index: 9; } /* on its way it passes in front of the card */
 .bedtime { flex: none; width: 48px; height: 48px; margin: 0 12px 0 auto; transform-origin: 100% 0; animation: moonrise 2.6s var(--ease-out); pointer-events: none; }
 .bedtime svg { display: block; width: 100%; height: 100%; }
-@keyframes moonrise { 0% { translate: -20vw 40vh; scale: .6; opacity: 0; } 35%, 60% { translate: -14vw 12vh; scale: 3; opacity: 1; } }
+@keyframes moonrise { 0% { translate: var(--in, -20vw) 40vh; scale: .6; opacity: 0; } 35%, 60% { translate: var(--in, -14vw) 12vh; scale: 3; opacity: 1; } }
+/* A phone on its side: the menu is as wide as the button, so the moon sits on its corner. */
+@media (orientation: landscape) and (max-height: 540px) { .bedtime { --in: 30vw; position: absolute; top: -6px; right: -12px; width: 28px; height: 28px; margin: 0; } }
 @media (prefers-reduced-motion: reduce) { .bedtime, .sleeper svg { animation: none; } }
 .row.confirm { box-shadow: inset 0 0 0 2px var(--heart); }
 .parent .big { min-height: 56px; font-size: 1.25rem; }
@@ -1096,7 +1099,7 @@ button:focus-visible, a:focus-visible, .card:focus-visible .face { outline: 3px 
 .strip { position: relative; flex: 1; min-height: 320px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; cursor: grab; user-select: none; scrollbar-width: none; }
 .track { position: absolute; top: 0; bottom: 0; left: 0; }
 .band { position: absolute; top: 0; bottom: 0; padding: 6px 12px; box-shadow: inset 2px 0 rgb(0 0 0 / 0.25); }
-.band b { position: sticky; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: min(1.1rem, 18px); color: var(--ink); }
+.band b { position: sticky; z-index: 2; left: 12px; display: inline-block; padding: 2px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .6); font-size: min(1.1rem, 18px); color: var(--ink); }
 .tick { position: absolute; bottom: 6px; padding-left: 6px; border-left: 2px solid var(--ink); background: rgb(255 250 240 / .7); padding-right: 6px; color: var(--ink); font-size: min(.875rem, 15px); font-weight: 700; white-space: nowrap; }
 /* --pitch, --item and --scale come from timelineView.ts. 70px = band label above the rows plus the year ticks below them.
    ponytail: that 70px is fixed, so the band label and the ticks stop growing at 18 and 15 px with 200 % text. */
