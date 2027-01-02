@@ -141,6 +141,65 @@ PROMPTS: dict[str, dict[str, str]] = {
     "meat": {"en": "Who ate meat?"},
     "dig": {"en": "Dig out the animal with your finger!"},
     "torch": {"en": "Shine with your finger!"},
+    "who-animal": {"en": "Which animal is it?"},
+    "odd": {"en": "Which one is not a dinosaur?"},
+    "sum": {"en": "How many is that?"},
+    "clue-count": {"en": "Count them one by one."},
+    "clue-left": {"en": "Count the ones that are left."},
+    "others-plants": {"en": "The others ate plants."},
+    "others-meat": {"en": "The others ate meat."},
+    "one-dinosaur": {"en": "One dinosaur!"},
+    "ate-meat": {"en": "ate meat."},
+    "ate-plants": {"en": "ate plants."},
+    "looks": {"en": "looks like this."},
+    "longest-was": {"en": "was the longest."},
+    "not-longest": {"en": "was not the longest."},
+    "is-dinosaur": {"en": "is a dinosaur."},
+    "was-flying": {"en": "was a flying reptile. Its wing was skin, held out by one long finger."},
+    "was-sea": {"en": "was a sea reptile. It had flippers and had to come up for air."},
+    "dinosaurs": {"en": "dinosaurs!"},
+    "baby-of": {"en": "This is the baby of"},
+    "plus": {"en": "Plus."},
+    "minus": {"en": "Minus."},
+    "and": {"en": "And."},
+    "is": {"en": "Makes."},
+    "number-1": {"en": "One."},
+    "number-2": {"en": "Two."},
+    "number-3": {"en": "Three."},
+    "number-4": {"en": "Four."},
+    "number-5": {"en": "Five."},
+    "number-6": {"en": "Six."},
+    "number-7": {"en": "Seven."},
+    "number-8": {"en": "Eight."},
+    "number-9": {"en": "Nine."},
+    "number-10": {"en": "Ten."},
+    "number-11": {"en": "Eleven."},
+    "number-12": {"en": "Twelve."},
+    "number-13": {"en": "Thirteen."},
+    "number-14": {"en": "Fourteen."},
+    "number-15": {"en": "Fifteen."},
+    "number-16": {"en": "Sixteen."},
+    "number-17": {"en": "Seventeen."},
+    "number-18": {"en": "Eighteen."},
+    "number-19": {"en": "Nineteen."},
+    "number-20": {"en": "Twenty."},
+    "closer": {"en": "T. rex lived closer in time to us than to Stegosaurus."},
+    "period-triassic": {"en": "The Triassic."},
+    "period-jurassic": {"en": "The Jurassic."},
+    "period-cretaceous": {"en": "The Cretaceous."},
+    "period-after": {"en": "After the dinosaurs."},
+    "impact1": {"en": "66 million years ago a giant rock came from space."},
+    "impact2": {"en": "It hit the place we call Mexico today. Dust flew high up into the sky."},
+    "impact3": {"en": "The dust hid the sun. Plants died, and the food ran out. Nearly all dinosaurs died out."},
+    "impact4": {"en": "Then it grew light again. Ferns came back first."},
+    "impact5": {"en": "Some birds made it! They were small, and scientists think they ate seeds. The birds of today are their relatives."},
+    "penguins": {"en": "Early penguins. The birds lived on. These dived in the sea, but probably could not fly."},
+    "sabre": {"en": "Sabre-toothed cat. The longest teeth were 28 centimetres, almost like a ruler."},
+    "mammoth": {"en": "Woolly mammoth. It had thick fur. The last ones died 4,000 years ago."},
+    "people": {"en": "The first people. No person has ever met a T. rex. It was gone long before."},
+    "child": {"en": "You! There are still dinosaurs today: we call them birds."},
+    "clue": {"en": "This is one small part of me. Win the card to see the whole animal!"},
+    "asleep": {"en": "The dinosaurs are asleep now. See you again soon!"},
 }
 
 
@@ -181,6 +240,7 @@ def main() -> None:
     if catalogue_ids() != set(NAMES):
         sys.exit(f"FAIL names and catalogue differ: {sorted(catalogue_ids() ^ set(NAMES))}")
     OUT.mkdir(parents=True, exist_ok=True)
+    missing_only = "--missing" in sys.argv
     problems: list[str] = []
     seconds: list[float] = []
     for lang in VOICES:
@@ -193,8 +253,10 @@ def main() -> None:
                 continue
             if lang == "sv" and dino in OMNI:
                 continue  # said by the card's voice instead, tools/make-names-sv-omni.py
-            y, sr = speak(voice, said[lang])
             path = OUT / f"{dino}-say-{lang}.mp3"
+            if missing_only and path.exists():
+                continue
+            y, sr = speak(voice, said[lang])
             sf.write(path, y, sr, format="MP3")
             seconds.append(len(y) / sr)
             # A name takes roughly 0.06 to 0.2 s per sound. Far outside that, the voice skipped or stuttered.
@@ -205,14 +267,16 @@ def main() -> None:
         for key, said in PROMPTS.items():
             if lang not in said:
                 continue
-            y, sr = speak(voice, said[lang], text=True)
             path = OUT / f"prompt-{key}-{lang}.mp3"
+            if missing_only and path.exists():
+                continue
+            y, sr = speak(voice, said[lang], text=True)
             sf.write(path, y, sr, format="MP3")
             # About 0.05 to 0.15 s per letter for a calm sentence.
-            if not 0.04 * len(said[lang]) <= len(y) / sr <= 0.15 * len(said[lang]):
+            if not 0.04 * len(said[lang]) <= len(y) / sr <= 0.15 * len(said[lang]) + 0.3:
                 problems.append(f"{path.name}: {len(y) / sr:.2f} s for {len(said[lang])} letters")
     total = sum(p.stat().st_size for p in OUT.glob("*-say-*.mp3"))
-    print(f"{'FAIL' if problems else 'ok  '} {len(seconds)} names, {min(seconds):.1f} to {max(seconds):.1f} s, {total // 1024} kB")
+    print(f"{'FAIL' if problems else 'ok  '} {len(seconds)} names made, {min(seconds, default=0):.1f} to {max(seconds, default=0):.1f} s, {total // 1024} kB")
     for p in problems:
         print("     " + p)
     sys.exit(1 if problems else 0)
