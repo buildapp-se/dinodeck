@@ -556,7 +556,7 @@ function renderDeck(): void {
   view.innerHTML = `
     <div id="deck" class="deck">${egg ? `<button type="button" id="egg" class="egg-btn" aria-label="${t(l, 'eggToday')}"><img src="img/baby/egg.webp" alt="">${state.hatched.length ? '' : `<span class="point" aria-hidden="true">${icon('hand')}</span>`}</button>` : ''}</div>
     <div class="controls">
-      <button type="button" id="prev" class="round small" aria-label="${t(l, 'previous')}">${icon('next')}</button>
+      <button type="button" id="prev" class="round small" aria-label="${t(l, 'previous')}">${icon('next')}<b aria-hidden="true">${icon('heart')}</b></button>
       <button type="button" id="flip" class="round small" aria-label="${t(l, 'flip')}">${icon('flip')}</button>
       <button type="button" id="save" class="round heart" aria-label="${t(l, 'save')}">${icon('heart')}</button>
       <button type="button" id="skip" class="round go" aria-label="${t(l, 'next')}">${icon('forward')}</button>
@@ -1056,12 +1056,14 @@ function render(visit = true): void {
       toggleCute() { const cute = !state.cute; saved(() => { state.cute = cute; }); },
       toggleLang() { const to = state.lang === 'sv' ? 'en' : 'sv'; saved(() => { state.lang = to; }); },
       get left() { return minutesLeft(state.played, today(), state.timer); },
-      // Choosing a time gives the whole of it, from now.
-      setTimer: (minutes) => saved(() => { state.timer = minutes; state.played = { day: '', ms: 0 }; }),
+      get asleep() { return asleep(); },
+      // Choosing a time gives the whole of it, from now, and wakes the dinosaurs.
+      setTimer: (minutes) => saved(() => { state.timer = minutes; state.sleptOn = ''; state.played = { day: '', ms: 0 }; }),
+      gate: parentGate,
       reset: () => saved(() => { Object.assign(state, resetCollection(state)); paintings.reset(); }),
       backup: () => JSON.stringify({ ...state, played: undefined, paint: paintings.file() }),
       wonIn: (raw) => collected(parseState(raw, ids, state.lang).won),
-      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played }); paintings.restore(raw); }),
+      restore: (raw) => saved(() => { Object.assign(state, parseState(raw, ids, state.lang), { played: state.played, sleptOn: state.sleptOn }); paintings.restore(raw); }),
     });
   } else if (dino && isOpen(dino)) {
     renderDetail(dino);
@@ -1103,8 +1105,6 @@ attachHold(
   parentBtn,
   () => {
     parentOpen = true;
-    // The parent's long press also wakes the dinosaurs, with the whole play time again. A look in here while there is time left changes nothing.
-    if (state.sleptOn) update(() => { state.sleptOn = ''; state.played = { day: '', ms: 0 }; });
     if (location.hash === '#/foralder') render();
     else location.hash = '#/foralder';
   },
@@ -1200,33 +1200,36 @@ document.addEventListener('click', (e) => { if (!state.muted && (e.target as Ele
 // Links out of the app go through an adult question (app stores' rule for children's apps).
 document.addEventListener('click', (e) => {
   const link = (e.target as Element).closest<HTMLElement>('[data-gate]');
-  if (link) parentGate(link.dataset.gate!);
+  if (link) parentGate('gateAsk', 'open', () => window.open(link.dataset.gate!, '_blank', 'noopener'));
 });
 
-function parentGate(url: string): void {
+/** A multiplication between a child and what only a grown-up should do. */
+function parentGate(ask: UiKey, ok: UiKey, then: () => void): void {
   const l = lang();
   const a = 6 + Math.floor(Math.random() * 4);
   const b = 6 + Math.floor(Math.random() * 4);
   const dialog = document.createElement('dialog');
   dialog.className = 'gate';
   dialog.innerHTML = `
-    <form method="dialog">
-      <p>${t(l, 'gateAsk')}</p>
-      <label>${a} × ${b} = <input name="answer" inputmode="numeric" autocomplete="off" size="3" required></label>
+    <form method="dialog" novalidate>
+      <p>${t(l, ask)}</p>
+      <label>${a} × ${b} = <input name="answer" inputmode="numeric" autocomplete="off" size="3"></label>
       <p class="hint" aria-live="polite"></p>
       <div class="gate-actions">
         <button type="button" class="chip" value="cancel">${t(l, 'cancel')}</button>
-        <button class="chip" value="ok">${t(l, 'open')}</button>
+        <button class="chip" value="ok">${t(l, ok)}</button>
       </div>
     </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form')!;
   dialog.querySelector<HTMLButtonElement>('[value=cancel]')!.addEventListener('click', () => dialog.close());
   form.addEventListener('submit', (e) => {
-    if (Number(form.answer.value) === a * b) { window.open(url, '_blank', 'noopener'); return; }
+    const given = form.answer.value.trim();
+    if (Number(given) === a * b) { then(); return; }
     e.preventDefault();
     form.answer.value = '';
-    dialog.querySelector('.hint')!.textContent = t(l, 'tryAgain');
+    form.answer.focus();
+    dialog.querySelector('.hint')!.textContent = t(l, given ? 'tryAgain' : 'gateEmpty');
   });
   dialog.addEventListener('close', () => dialog.remove());
   dialog.showModal();

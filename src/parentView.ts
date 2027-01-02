@@ -1,6 +1,6 @@
 import type { Lang } from './dinos.ts';
 import { TIMERS, isBackup, type State, type Timer } from './state.ts';
-import { buildTime, t } from './text.ts';
+import { buildTime, t, type UiKey } from './text.ts';
 
 export interface ParentContext {
   state: State;
@@ -18,7 +18,12 @@ export interface ParentContext {
   toggleLang(): void;
   /** Minutes of play left today. */
   left: number;
+  /** Also wakes the dinosaurs. */
   setTimer(minutes: Timer): void;
+  /** The play time is used up and the dinosaurs sleep. */
+  asleep: boolean;
+  /** Asks a multiplication, and goes on when the answer is right. */
+  gate(ask: UiKey, ok: UiKey, then: () => void): void;
   /** The whole saved state as text, for the save file. */
   backup(): string;
   /** How many won cards a save file holds, for the question before it replaces the collection. */
@@ -108,6 +113,7 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
         ${summaryHtml(ctx)}
       </section>
       <section><h3>${t(l, 'playTime')}</h3>
+        ${ctx.asleep ? `<button type="button" class="row" data-timer="${state.timer}">${t(l, 'wake')} <span class="zz" aria-hidden="true">z z z</span></button>` : ''}
         <div class="row timer" role="group" aria-label="${t(l, 'playTime')}">
           <span class="seg">${TIMERS.map((m) => `<button type="button" data-timer="${m}" aria-pressed="${state.timer === m}">${m ? `${m} min` : t(l, 'timerOff')}</button>`).join('')}</span>
           ${state.timer ? `<p>${t(l, 'leftToday')}: ${ctx.left} ${t(l, 'ofMinutes')} ${state.timer} min</p>` : ''}
@@ -141,9 +147,6 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       <p class="source"><a href="integritet.html">${t(l, 'privacy')}</a> · <a href="licenser.txt">${t(l, 'licences')}</a> · ${t(l, 'version')} ${buildTime(l, ctx.build)}</p>
     </section>`;
 
-  let armed = false;
-  let armedAt = 0;
-  let resetTimer = 0;
   const hint = view.querySelector<HTMLElement>('.hint')!;
   const file = view.querySelector<HTMLInputElement>('input[type="file"]')!;
   const load = view.querySelector<HTMLButtonElement>('[data-act="load"]')!;
@@ -187,8 +190,13 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
     }
     const timer = (e.target as Element).closest<HTMLElement>('[data-timer]');
     if (timer) {
-      ctx.setTimer(Number(timer.dataset.timer) as Timer);
-      redraw(`[data-timer="${timer.dataset.timer}"]`);
+      const set = (): void => {
+        ctx.setTimer(Number(timer.dataset.timer) as Timer);
+        redraw(`[data-timer="${timer.dataset.timer}"]`);
+      };
+      // Any choice here wakes them: a child who found the three seconds must not get more time that way.
+      if (ctx.asleep) ctx.gate('gateWake', 'wakeOk', set);
+      else set();
       return;
     }
     const button = (e.target as Element).closest<HTMLElement>('[data-act]');
@@ -214,21 +222,15 @@ export function renderParent(view: HTMLElement, ctx: ParentContext, note = ''): 
       redraw('[data-act="load"]', t(state.lang, 'loadDone'));
       return;
     }
-    if (act === 'reset' && armed && performance.now() - armedAt < 600) return; // a double tap is one tap
-    if (act === 'reset' && !armed) {
-      // Two taps: the only thing in here that cannot be undone.
-      armed = true;
-      armedAt = performance.now();
-      button.textContent = t(l, 'resetSure');
-      button.classList.add('confirm');
-      resetTimer = window.setTimeout(() => { armed = false; button.textContent = t(l, 'reset'); button.classList.remove('confirm'); }, 4000);
+    if (act === 'reset') {
+      // The only thing in here that cannot be undone.
+      ctx.gate('gateReset', 'resetOk', () => { ctx.reset(); redraw('[data-act="reset"]', t(l, 'resetDone')); });
       return;
     }
     if (act === 'unlock') ctx.toggleUnlock();
     if (act === 'mute') ctx.toggleMute();
     if (act === 'cute') ctx.toggleCute();
     if (act === 'lang') ctx.toggleLang();
-    if (act === 'reset') { clearTimeout(resetTimer); ctx.reset(); }
-    redraw(`[data-act="${act}"]`, act === 'reset' ? t(state.lang, 'resetDone') : '');
+    redraw(`[data-act="${act}"]`);
   });
 }
